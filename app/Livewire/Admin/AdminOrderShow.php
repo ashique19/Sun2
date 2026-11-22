@@ -49,11 +49,11 @@ class AdminOrderShow extends Component
 
     public bool $courierLiveSettled = false;
 
-    public string $paymentAmount = '';
+    public string $paymentAmount = '120';
 
-    public string $paymentMethod = 'cash';
+    public string $paymentMethod = 'bkash';
 
-    public string $paymentKind = 'partial';
+    public string $paymentKind = 'advance';
 
     public string $paymentNote = '';
 
@@ -143,10 +143,7 @@ class AdminOrderShow extends Component
             : $courierChargeSync->suggestedConfirmAmount($this->order);
         $this->courierChargeOverride = (string) (int) round($chargeDefault);
 
-        $defaultPaymentMethod = PaymentMethod::query()->active()->value('code');
-        $this->paymentMethod = is_string($defaultPaymentMethod) && $defaultPaymentMethod !== ''
-            ? $defaultPaymentMethod
-            : 'cash';
+        $this->resetPaymentForm();
 
         $apiCouriers = Courier::query()
             ->where('is_active', true)
@@ -484,6 +481,25 @@ class AdminOrderShow extends Component
         }
     }
 
+    private function resetPaymentForm(): void
+    {
+        $this->paymentAmount = '120';
+        $this->paymentKind = 'advance';
+        $this->paymentNote = '';
+
+        $bkash = PaymentMethod::query()->active()->where('code', 'bkash')->value('code');
+        if (is_string($bkash) && $bkash !== '') {
+            $this->paymentMethod = $bkash;
+
+            return;
+        }
+
+        $fallback = PaymentMethod::query()->active()->value('code');
+        $this->paymentMethod = is_string($fallback) && $fallback !== ''
+            ? $fallback
+            : 'bkash';
+    }
+
     public function recordPayment(OrderPaymentRecorder $recorder): void
     {
         AdminAccess::ensureStaffAdmin();
@@ -511,8 +527,7 @@ class AdminOrderShow extends Component
         );
 
         $this->order->refresh()->load(['adjustmentLogs.actor', 'paymentTransactions.receivedBy']);
-        $this->paymentAmount = '';
-        $this->paymentNote = '';
+        $this->resetPaymentForm();
         $this->message = 'Payment recorded.';
     }
 

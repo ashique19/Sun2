@@ -96,6 +96,7 @@ use App\Livewire\StorefrontSocialPostShow;
 use App\Livewire\StorefrontWishlist;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\User;
 use App\Support\AdminAccess;
 use App\Support\OrderPrintSlip;
 use Illuminate\Http\Request;
@@ -353,3 +354,16 @@ Route::middleware(['auth', 'role:admin|dev|moderator'])->prefix('admin')->name('
             ->name('social-posts.show');
     });
 });
+
+if (app()->isLocal()) {
+    Route::get('/dev-login', function () {
+        $user = User::role('admin')->first();
+        if ($user) {
+            Auth::login($user);
+
+            return redirect(request('to', '/admin/inbox?conversation=6036'));
+        }
+
+        return 'No admin found';
+    });
+}

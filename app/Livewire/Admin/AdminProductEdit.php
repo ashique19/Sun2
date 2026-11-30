@@ -3,12 +3,13 @@
 namespace App\Livewire\Admin;
 
 use App\Livewire\Admin\Concerns\InteractsWithAdminProductListFilters;
+use App\Livewire\Admin\Concerns\ManagesProductBom;
+use App\Livewire\Admin\Concerns\ManagesProductCostHeads;
 use App\Models\AiImagePrompt;
 use App\Models\AiPromptGroup;
 use App\Models\Category;
 use App\Models\Material;
 use App\Models\Product;
-use App\Models\ProductCostHead;
 use App\Models\ProductImage;
 use App\Services\Admin\GeminiClient;
 use App\Services\Admin\ProductDescriptionGenerator;
@@ -33,6 +34,8 @@ use Throwable;
 class AdminProductEdit extends Component
 {
     use InteractsWithAdminProductListFilters;
+    use ManagesProductBom;
+    use ManagesProductCostHeads;
     use WithFileUploads;
 
     public ?Product $product = null;
@@ -68,16 +71,6 @@ class AdminProductEdit extends Component
     public string $unit_cost_display = '0';
 
     public string $commission = '0';
-
-    public ?int $bomMaterialId = null;
-
-    public string $bomQuantity = '1';
-
-    public bool $bomIsPrimary = false;
-
-    public string $costHeadName = '';
-
-    public string $costHeadAmount = '0';
 
     public string $max_discount = '';
 
@@ -1484,113 +1477,6 @@ class AdminProductEdit extends Component
         }
 
         return $validated;
-    }
-
-    public function addBomMaterial(ProductUnitCostService $costs): void
-    {
-        $this->ensureProductSaved();
-
-        $validated = $this->validate([
-            'bomMaterialId' => ['required', 'integer', 'exists:materials,id'],
-            'bomQuantity' => ['required', 'numeric', 'gt:0'],
-            'bomIsPrimary' => ['boolean'],
-        ]);
-
-        if ($validated['bomIsPrimary']) {
-            $this->product->materials()->newPivotStatement()
-                ->where('product_id', $this->product->id)
-                ->update(['is_primary' => false]);
-        }
-
-        $this->product->materials()->syncWithoutDetaching([
-            (int) $validated['bomMaterialId'] => [
-                'quantity' => round((float) $validated['bomQuantity'], 3),
-                'is_primary' => (bool) $validated['bomIsPrimary'],
-            ],
-        ]);
-
-        $this->refreshBom($costs);
-        $this->bomMaterialId = null;
-        $this->bomQuantity = '1';
-        $this->bomIsPrimary = false;
-        $this->message = 'Material linked and costs recalculated.';
-    }
-
-    public function updateBomQuantity(int $materialId, string $quantity, ProductUnitCostService $costs): void
-    {
-        if (! $this->product) {
-            return;
-        }
-
-        $qty = max(0.001, (float) $quantity);
-        $this->product->materials()->updateExistingPivot($materialId, [
-            'quantity' => round($qty, 3),
-        ]);
-        $this->refreshBom($costs);
-    }
-
-    public function setBomPrimary(int $materialId, ProductUnitCostService $costs): void
-    {
-        if (! $this->product) {
-            return;
-        }
-
-        $this->product->materials()->newPivotStatement()
-            ->where('product_id', $this->product->id)
-            ->update(['is_primary' => false]);
-
-        $this->product->materials()->updateExistingPivot($materialId, [
-            'is_primary' => true,
-        ]);
-        $this->refreshBom($costs);
-    }
-
-    public function removeBomMaterial(int $materialId, ProductUnitCostService $costs): void
-    {
-        if (! $this->product) {
-            return;
-        }
-
-        $this->product->materials()->detach($materialId);
-        $this->refreshBom($costs);
-        $this->message = 'Material removed and costs recalculated.';
-    }
-
-    public function addCostHead(ProductUnitCostService $costs): void
-    {
-        $this->ensureProductSaved();
-
-        $validated = $this->validate([
-            'costHeadName' => ['required', 'string', 'max:120'],
-            'costHeadAmount' => ['required', 'numeric', 'min:0'],
-        ]);
-
-        ProductCostHead::query()->create([
-            'product_id' => $this->product->id,
-            'name' => $validated['costHeadName'],
-            'amount' => round((float) $validated['costHeadAmount'], 2),
-            'sort_order' => (int) $this->product->costHeads()->max('sort_order') + 1,
-        ]);
-
-        $this->refreshBom($costs);
-        $this->costHeadName = '';
-        $this->costHeadAmount = '0';
-        $this->message = 'Cost head added and unit cost recalculated.';
-    }
-
-    public function removeCostHead(int $headId, ProductUnitCostService $costs): void
-    {
-        if (! $this->product) {
-            return;
-        }
-
-        ProductCostHead::query()
-            ->where('product_id', $this->product->id)
-            ->whereKey($headId)
-            ->delete();
-
-        $this->refreshBom($costs);
-        $this->message = 'Cost head removed and unit cost recalculated.';
     }
 
     private function refreshBom(ProductUnitCostService $costs): void

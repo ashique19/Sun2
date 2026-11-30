@@ -1,0 +1,361 @@
+<?php
+
+namespace App\Livewire\Admin\Concerns;
+
+use App\Models\ChannelConversation;
+use App\Models\ChannelMessage;
+use App\Services\Channels\ChannelReplyService;
+use App\Support\AdminAccess;
+use App\Support\Fileinfo;
+use Illuminate\Http\UploadedFile;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Throwable;
+
+trait ManagesInboxComposer
+{
+    public string $replyText = '';
+
+    public ?int $replyToMessageId = null;
+
+    /**
+     * Composer image attachments (multi-select).
+     *
+     * @var array<int, TemporaryUploadedFile>
+     */
+    public array $replyImages = [];
+
+    /**
+     * Outbound reply staged for a background Graph send so the composer stays responsive.
+     */
+    public string $pendingReplyText = '';
+
+    /**
+     * @var array<int, TemporaryUploadedFile>
+     */
+    public array $pendingReplyImages = [];
+
+    public ?int $pendingReplyToMessageId = null;
+
+    public bool $outboundSending = false;
+
+    /** Conversation the in-flight composer send belongs to. */
+    public ?int $pendingOutboundConversationId = null;
+
+    /**
+     * Last composer Graph send that failed, kept in-thread until Retry or Remove.
+     */
+    public string $failedReplyText = '';
+
+    /**
+     * @var array<int, TemporaryUploadedFile>
+     */
+    public array $failedReplyImages = [];
+
+    public ?int $failedReplyToMessageId = null;
+
+    public bool $outboundFailed = false;
+
+    public ?int $failedOutboundConversationId = null;
+
+    public ?string $failedOutboundError = null;
+
+    public function sendReply(): void
+    {
+        AdminAccess::ensureStaffAdmin();
+
+        $this->error = null;
+        $this->statusMessage = null;
+
+        if ($this->outboundSending) {
+            if ($this->pendingOutboundConversationId !== null
+                && (int) $this->pendingOutboundConversationId !== (int) $this->selectedConversationId) {
+                $this->error = 'Still sending a reply in another conversation.';
+            }
+
+            return;
+        }
+
+        if (! $this->selectedConversationId) {
+            return;
+        }
+
+        $conversation = ChannelConversation::query()->find($this->selectedConversationId);
+
+        if (! $conversation) {
+            $this->error = 'Conversation not found.';
+
+            return;
+        }
+
+        $this->validate([
+            'replyText' => ['nullable', 'string', 'max:2000'],
+            'replyImages' => ['nullable', 'array', 'max:10'],
+            'replyImages.*' => Fileinfo::storedImageItemRules(5120, allowGif: true),
+            'replyToMessageId' => ['nullable', 'integer'],
+        ]);
+
+        $images = array_values(array_filter(
+            $this->replyImages,
+            fn ($file) => $file instanceof TemporaryUploadedFile || $file instanceof UploadedFile,
+        ));
+
+        if (trim($this->replyText) === '' && $images === []) {
+            $this->error = 'Reply text or image is required.';
+
+            return;
+        }
+
+        if ($this->replyToMessageId) {
+            $replyToExists = ChannelMessage::query()
+                ->where('channel_conversation_id', $conversation->id)
+                ->whereKey($this->replyToMessageId)
+                ->exists();
+
+            if (! $replyToExists) {
+                $this->error = 'The message you are replying to was not found.';
+
+                return;
+            }
+        }
+
+        // Clear the composer immediately; Graph Send API runs in a follow-up request.
+        $this->pendingReplyText = $this->replyText;
+        $this->pendingReplyImages = $images;
+        $this->pendingReplyToMessageId = $this->replyToMessageId;
+        $this->pendingOutboundConversationId = (int) $conversation->id;
+        $this->outboundSending = true;
+        $this->resetComposer();
+        $this->dispatchPendingOutboundFlush();
+    }
+
+    /**
+     * Complete a staged composer send against Messenger (background Livewire request).
+     */
+    public function flushPendingOutbound(ChannelReplyService $replies): void
+    {
+        AdminAccess::ensureStaffAdmin();
+
+        if (! $this->outboundSending) {
+            return;
+        }
+
+        $conversationId = $this->pendingOutboundConversationId;
+        if (! $conversationId) {
+            $this->failPendingOutbound('Conversation not found.');
+
+            return;
+        }
+
+        $conversation = ChannelConversation::query()->find($conversationId);
+
+        if (! $conversation) {
+            $this->failPendingOutbound('Conversation not found.');
+
+            return;
+        }
+
+        $replyTo = null;
+        if ($this->pendingReplyToMessageId) {
+            $replyTo = ChannelMessage::query()
+                ->where('channel_conversation_id', $conversation->id)
+                ->whereKey($this->pendingReplyToMessageId)
+                ->first();
+
+            if (! $replyTo) {
+                $this->failPendingOutbound('The message you are replying to was not found.');
+
+                return;
+            }
+        }
+
+        if ($this->pendingReplyImages !== []) {
+            $caption = $this->pendingReplyText;
+            $images = array_values($this->pendingReplyImages);
+
+            foreach ($images as $index => $image) {
+                $result = $replies->sendImage(
+                    $conversation,
+                    $image,
+                    $index === 0 ? $caption : '',
+                    false,
+                    $index === 0 ? $replyTo : null,
+                );
+
+                if (! ($result['ok'] ?? false)) {
+                    $this->pendingReplyImages = array_slice($images, $index);
+                    if ($index > 0) {
+                        $this->pendingReplyText = '';
+                    }
+                    $this->failPendingOutbound($result['error'] ?? 'Failed to send reply.');
+
+                    return;
+                }
+            }
+        } else {
+            $result = $replies->sendText(
+                $conversation,
+                $this->pendingReplyText,
+                false,
+                $replyTo,
+            );
+
+            if (! ($result['ok'] ?? false)) {
+                $this->failPendingOutbound($result['error'] ?? 'Failed to send reply.');
+
+                return;
+            }
+        }
+
+        $this->clearPendingOutbound();
+        $this->markConversationRead($conversation, $replies);
+        $this->statusMessage = 'Reply sent.';
+        $this->keepComposerFocused();
+    }
+
+    private function dispatchPendingOutboundFlush(): void
+    {
+        $this->keepComposerFocused();
+
+        if (app()->runningUnitTests()) {
+            $this->flushPendingOutbound(app(ChannelReplyService::class));
+
+            return;
+        }
+
+        $this->js(<<<'JS'
+            queueMicrotask(() => {
+                const ta = document.querySelector('[data-inbox-reply-text]');
+                if (ta && ! ta.disabled) {
+                    ta.focus({ preventScroll: true });
+                }
+                $wire.flushPendingOutbound();
+            });
+        JS);
+    }
+
+    private function failPendingOutbound(string $error): void
+    {
+        $this->failedReplyText = $this->pendingReplyText;
+        $this->failedReplyImages = array_values($this->pendingReplyImages);
+        $this->failedReplyToMessageId = $this->pendingReplyToMessageId;
+        $this->failedOutboundConversationId = $this->pendingOutboundConversationId;
+        $this->failedOutboundError = $error;
+        $this->outboundFailed = true;
+        $this->clearPendingOutbound();
+        $this->error = null;
+        $this->statusMessage = null;
+    }
+
+    public function retryFailedOutbound(): void
+    {
+        AdminAccess::ensureStaffAdmin();
+
+        if (! $this->outboundFailed || $this->failedOutboundConversationId === null) {
+            return;
+        }
+
+        if ($this->outboundSending) {
+            $this->error = 'Still sending a reply in another conversation.';
+
+            return;
+        }
+
+        $this->pendingReplyText = $this->failedReplyText;
+        $this->pendingReplyImages = array_values($this->failedReplyImages);
+        $this->pendingReplyToMessageId = $this->failedReplyToMessageId;
+        $this->pendingOutboundConversationId = $this->failedOutboundConversationId;
+        $this->outboundSending = true;
+        $this->clearFailedOutbound();
+        $this->dispatchPendingOutboundFlush();
+    }
+
+    public function dismissFailedOutbound(): void
+    {
+        AdminAccess::ensureStaffAdmin();
+
+        if (! $this->isFailedInOpenThread()) {
+            return;
+        }
+
+        $this->clearFailedOutbound();
+    }
+
+    private function keepComposerFocused(): void
+    {
+        $this->js(<<<'JS'
+            queueMicrotask(() => {
+                const ta = document.querySelector('[data-inbox-reply-text]');
+                if (ta && ! ta.disabled) {
+                    ta.focus({ preventScroll: true });
+                }
+            });
+        JS);
+    }
+
+    private function clearPendingOutbound(): void
+    {
+        $this->pendingReplyText = '';
+        $this->pendingReplyImages = [];
+        $this->pendingReplyToMessageId = null;
+        $this->pendingOutboundConversationId = null;
+        $this->outboundSending = false;
+    }
+
+    private function clearFailedOutbound(): void
+    {
+        $this->failedReplyText = '';
+        $this->failedReplyImages = [];
+        $this->failedReplyToMessageId = null;
+        $this->failedOutboundConversationId = null;
+        $this->failedOutboundError = null;
+        $this->outboundFailed = false;
+    }
+
+    public function isSendingInOpenThread(): bool
+    {
+        return $this->outboundSending
+            && $this->pendingOutboundConversationId !== null
+            && (int) $this->pendingOutboundConversationId === (int) $this->selectedConversationId;
+    }
+
+    public function isFailedInOpenThread(): bool
+    {
+        return $this->outboundFailed
+            && $this->failedOutboundConversationId !== null
+            && (int) $this->failedOutboundConversationId === (int) $this->selectedConversationId;
+    }
+
+    private function resetComposer(): void
+    {
+        $this->replyText = '';
+        $this->replyToMessageId = null;
+        $this->suppressComposerImageEditAutoOpen = true;
+        $this->replyImages = [];
+        $this->suppressComposerImageEditAutoOpen = false;
+        $this->closeComposerImageEdit();
+    }
+
+    public function isEditableComposerImage(mixed $file): bool
+    {
+        if (! ($file instanceof TemporaryUploadedFile || $file instanceof UploadedFile)) {
+            return false;
+        }
+
+        $mime = strtolower((string) $file->getMimeType());
+
+        return str_starts_with($mime, 'image/') && ! str_contains($mime, 'gif');
+    }
+
+    public function composerImagePreviewUrl(mixed $image): ?string
+    {
+        if (! is_object($image) || ! method_exists($image, 'temporaryUrl')) {
+            return null;
+        }
+
+        try {
+            return $image->temporaryUrl();
+        } catch (Throwable) {
+            return null;
+        }
+    }
+}

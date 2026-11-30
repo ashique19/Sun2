@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ChannelType;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -10,11 +11,19 @@ use Illuminate\Support\Carbon;
 
 class ChannelConversation extends Model
 {
-    public const CHANNEL_MESSENGER = 'messenger';
+    public const CHANNEL_MESSENGER = ChannelType::Messenger->value;
 
-    public const CHANNEL_WHATSAPP = 'whatsapp';
+    public const CHANNEL_WHATSAPP = ChannelType::WhatsApp->value;
 
     public const META_DRAFT_CATCH_BLOCKED = 'draft_catch_blocked';
+
+    /**
+     * Get the strongly typed ChannelType enum instance.
+     */
+    public function channelEnum(): ?ChannelType
+    {
+        return $this->channel ? ChannelType::tryFrom($this->channel) : null;
+    }
 
     protected $guarded = [];
 

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin;
 
+use App\Livewire\Forms\AdminOrderFormState;
 use App\Models\Area;
 use App\Models\Category;
 use App\Models\City;
@@ -10,7 +11,6 @@ use App\Models\Order;
 use App\Models\OrderProduct;
 use App\Models\Product;
 use App\Models\User;
-use App\Rules\BangladeshMobile;
 use App\Services\Admin\AdminOrderService;
 use App\Services\Admin\CustomerLookupService;
 use App\Services\Admin\OpenNewOrderFinder;
@@ -30,7 +30,6 @@ use App\Services\Storefront\CheckoutPricing;
 use App\Support\Fileinfo;
 use App\Support\PhoneNumber;
 use App\Support\StorefrontAssets;
-use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -1578,8 +1577,7 @@ class AdminOrderForm extends Component
 
     private function guessLocationFromAddress(?AddressLocationGuesser $guesser = null): void
     {
-        $guesser ??= app(AddressLocationGuesser::class);
-        $guess = $guesser->guess($this->address);
+        $guess = $this->formState()->guessLocation($this->address, $guesser);
 
         if (! $guess) {
             $this->addressLocationHint = null;
@@ -1647,20 +1645,14 @@ class AdminOrderForm extends Component
         return (int) round(max(0, (float) $value));
     }
 
+    private function formState(): AdminOrderFormState
+    {
+        return app(AdminOrderFormState::class, ['component' => $this, 'propertyName' => 'form']);
+    }
+
     private function applyExchangePrefix(string $text, bool $enabled): string
     {
-        $prefix = '[EXCHANGE PARCEL]';
-        $without = $text;
-
-        if (preg_match('/^\s*'.preg_quote($prefix, '/').'\s*/u', $text, $matches)) {
-            $without = substr($text, strlen($matches[0]));
-        }
-
-        if (! $enabled) {
-            return $without;
-        }
-
-        return $without === '' ? $prefix : $prefix.' '.$without;
+        return $this->formState()->applyExchangePrefix($text, $enabled);
     }
 
     /**
@@ -1689,11 +1681,15 @@ class AdminOrderForm extends Component
             return;
         }
 
-        $extracted = PhoneNumber::extractFirstBangladeshMobile($this->phone);
+        $state = $this->formState();
+        $state->name = $this->name;
+        $state->phone = $this->phone;
+        $state->address = $this->address;
+        $state->normalizeCustomerFields($pasteParser);
 
-        if ($extracted) {
-            $this->phone = $extracted;
-        }
+        $this->name = $state->name;
+        $this->phone = $state->phone;
+        $this->address = $state->address;
     }
 
     /**
@@ -1701,79 +1697,12 @@ class AdminOrderForm extends Component
      */
     private function rules(): array
     {
-        return [
-            'name' => ['required', 'string', 'max:120'],
-            'phone' => ['required', 'string', 'max:32', new BangladeshMobile],
-            'address' => ['required', 'string', 'max:500'],
-            'orderDate' => [
-                'required',
-                'date_format:Y-m-d',
-                function (string $attribute, mixed $value, \Closure $fail): void {
-                    try {
-                        $date = Carbon::createFromFormat('Y-m-d', (string) $value, 'Asia/Dhaka')->startOfDay();
-                    } catch (\Throwable) {
-                        $fail('Enter a valid order date.');
-
-                        return;
-                    }
-
-                    if ($date->gt(now('Asia/Dhaka')->startOfDay())) {
-                        $fail('Order date cannot be in the future.');
-                    }
-                },
-            ],
-            'cityId' => ['nullable', 'integer', 'exists:cities,id'],
-            'areaId' => ['nullable', 'integer', 'exists:areas,id'],
-            'paymentMethod' => ['required', 'string', 'max:32'],
-            'adminNote' => ['nullable', 'string', 'max:5000'],
-            'courierNote' => ['nullable', 'string', 'max:5000'],
-            'customerNote' => ['nullable', 'string', 'max:2000'],
-            'isExchange' => ['boolean'],
-            'exchangeOfOrderId' => [
-                'nullable',
-                'integer',
-                'exists:orders,id',
-                function (string $attribute, mixed $value, \Closure $fail): void {
-                    if ($value === null || $value === '') {
-                        return;
-                    }
-
-                    if ($this->order && (int) $value === (int) $this->order->id) {
-                        $fail('An exchange cannot link to itself.');
-                    }
-                },
-            ],
-            'deliveryCharge' => ['required', 'integer', 'min:0'],
-            'courierChargeInput' => ['nullable', 'integer', 'min:0'],
-            'adjustmentLines' => ['array'],
-            'adjustmentLines.*.type' => ['required', 'in:charge,discount,coupon'],
-            'adjustmentLines.*.label' => ['nullable', 'string', 'max:120'],
-            'adjustmentLines.*.amount' => ['nullable', 'integer', 'min:0'],
-            'couponCodeInput' => ['nullable', 'string', 'max:64'],
-            // Products optional — rush intake often saves customer details first, lines later.
-            'lines' => ['array'],
-            'lines.*.quantity' => ['required', 'integer', 'min:1'],
-        ];
+        return $this->formState()->rules($this->order);
     }
 
     private function resolvedPlacedAt(): CarbonInterface
     {
-        $dhaka = 'Asia/Dhaka';
-        $selected = Carbon::createFromFormat('Y-m-d', $this->orderDate, $dhaka)->startOfDay();
-        $today = now($dhaka)->startOfDay();
-
-        // Today: keep existing timestamp when editing, otherwise now (UTC instant).
-        if ($selected->equalTo($today)) {
-            if ($this->order?->placed_at && $this->order->placed_at->timezone($dhaka)->toDateString() === $this->orderDate) {
-                return $this->order->placed_at;
-            }
-
-            return now();
-        }
-
-        // Past calendar day in Dhaka — store noon local as a real UTC instant
-        // so Asia/Dhaka day grouping on the dashboard stays correct.
-        return $selected->copy()->setTime(12, 0, 0)->utc();
+        return $this->formState()->resolvePlacedAt($this->orderDate, $this->order);
     }
 
     private function loadAdjustmentLinesFromOrder(Order $source): void

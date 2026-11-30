@@ -2,21 +2,24 @@
 
 namespace App\Services\Channels;
 
+use App\Enums\InboxIntent;
 use App\Models\ChannelConversation;
 use App\Models\ChannelMessage;
 use App\Models\InboxQuickReplyExample;
 use App\Models\Product;
+use App\Services\Channels\Matchers\ColorGuaranteeIntentMatcher;
+use App\Services\Channels\Matchers\GreetingIntentMatcher;
 use Illuminate\Support\Collection;
 
 class InboxQuickReplyMatcher
 {
-    public const INTENT_PRICE = 'price';
+    public const INTENT_PRICE = InboxIntent::Price->value;
 
-    public const INTENT_DELIVERY = 'delivery';
+    public const INTENT_DELIVERY = InboxIntent::Delivery->value;
 
-    public const INTENT_ORDER = 'order';
+    public const INTENT_ORDER = InboxIntent::Order->value;
 
-    public const INTENT_NEGOTIATE = 'negotiate';
+    public const INTENT_NEGOTIATE = InboxIntent::Negotiate->value;
 
     public const VIA_TAGGED = 'tagged';
 
@@ -517,9 +520,7 @@ class InboxQuickReplyMatcher
 
     public function looksLikeHi(string $text): bool
     {
-        $compact = $this->compact($text);
-
-        return $compact !== '' && in_array($compact, self::HI_CUES, true);
+        return (new GreetingIntentMatcher)->matches($text);
     }
 
     /**
@@ -1287,21 +1288,7 @@ class InboxQuickReplyMatcher
 
     public function looksLikeColorGuarantee(string $text): bool
     {
-        $compact = $this->compact($text);
-        if ($compact === '') {
-            return false;
-        }
-
-        foreach (self::COLOR_GUARANTEE_CUES as $cue) {
-            $needle = $this->compact($cue);
-            if ($needle !== '' && str_contains($compact, $needle)) {
-                return true;
-            }
-        }
-
-        $labelNeedle = $this->compact(self::COLOR_GUARANTEE_LABEL);
-
-        return $labelNeedle !== '' && str_contains($compact, $labelNeedle);
+        return (new ColorGuaranteeIntentMatcher)->matches($text);
     }
 
     /**

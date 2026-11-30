@@ -19,6 +19,7 @@ use App\Support\AdminAccess;
 use App\Support\AdminOrderSegment;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -1063,26 +1064,21 @@ class AdminOrders extends Component
         }
 
         $column = $this->segment === 'dispatched' ? 'dispatch_date' : 'placed_at';
-        $tz = 'Asia/Dhaka';
+        $driver = DB::connection()->getDriverName();
 
-        $timestamps = $this->filteredOrdersQuery()
+        $dateExpr = match ($driver) {
+            'sqlite' => "COALESCE(strftime('%Y-%m-%d', datetime({$column}, '+6 hours')), '_none')",
+            default => "IFNULL(DATE(DATE_ADD({$column}, INTERVAL 6 HOUR)), '_none')",
+        };
+
+        return $this->filteredOrdersQuery()
             ->reorder()
             ->toBase()
-            ->pluck($column);
-
-        $counts = [];
-
-        foreach ($timestamps as $raw) {
-            if ($raw === null) {
-                $key = '_none';
-            } else {
-                $key = Carbon::parse($raw, 'UTC')->timezone($tz)->toDateString();
-            }
-
-            $counts[$key] = ($counts[$key] ?? 0) + 1;
-        }
-
-        return $counts;
+            ->selectRaw("{$dateExpr} as date_group, COUNT(*) as aggregate")
+            ->groupBy('date_group')
+            ->pluck('aggregate', 'date_group')
+            ->map(fn ($count) => (int) $count)
+            ->all();
     }
 
     public function updatedPage(): void

@@ -3,6 +3,8 @@
 namespace App\Services\Admin;
 
 use App\Models\ProductImage;
+use App\Services\Admin\Vision\ImagePreprocessor;
+use App\Services\Admin\Vision\PerceptualHasher;
 use App\Support\StorefrontAssets;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
@@ -34,6 +36,14 @@ class ProductImageHashService
     public static function minMatchPercent(): float
     {
         return (float) config('channels.ai_draft.image_match_min_percent', self::MIN_MATCH_PERCENT);
+    }
+
+    public function __construct(
+        private ?PerceptualHasher $hasher = null,
+        private ?ImagePreprocessor $preprocessor = null,
+    ) {
+        $this->hasher ??= new PerceptualHasher;
+        $this->preprocessor ??= new ImagePreprocessor;
     }
 
     /**
@@ -228,13 +238,7 @@ class ProductImageHashService
      */
     public function dctHashBinary(string $binary): string
     {
-        $image = @imagecreatefromstring($binary);
-
-        if ($image === false) {
-            throw new RuntimeException('Unsupported or corrupt image data.');
-        }
-
-        return $this->dctHashGdImage($image);
+        return $this->hasher->dctHashBinary($binary);
     }
 
     private function dctHashGdImage(\GdImage $image): string
@@ -461,27 +465,12 @@ class ProductImageHashService
 
     public function hammingDistance(string $hashA, string $hashB): int
     {
-        $a = hex2bin(str_pad($hashA, 16, '0', STR_PAD_LEFT));
-        $b = hex2bin(str_pad($hashB, 16, '0', STR_PAD_LEFT));
-
-        if ($a === false || $b === false) {
-            return self::HASH_BITS;
-        }
-
-        return $this->hammingPacked($a, $b);
+        return $this->hasher->hammingDistance($hashA, $hashB);
     }
 
     public function hammingPacked(string $packedA, string $packedB): int
     {
-        $popcount = self::popcountTable();
-        $distance = 0;
-        $length = min(strlen($packedA), strlen($packedB));
-
-        for ($i = 0; $i < $length; $i++) {
-            $distance += $popcount[ord($packedA[$i]) ^ ord($packedB[$i])];
-        }
-
-        return $distance;
+        return $this->hasher->hammingPacked($packedA, $packedB);
     }
 
     /**

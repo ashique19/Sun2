@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\OrderPlacedVia;
+use App\Enums\OrderStatus;
 use App\Services\Orders\OrderPaymentSync;
 use App\Services\Orders\OrderTotalCalculator;
 use App\Services\Orders\OrderTotals;
@@ -14,28 +16,41 @@ use Illuminate\Support\Collection;
 
 class Order extends Model
 {
-    public const PLACED_VIA_STOREFRONT = 'storefront';
+    public const PLACED_VIA_STOREFRONT = OrderPlacedVia::Storefront->value;
 
-    public const PLACED_VIA_ADMIN = 'admin';
+    public const PLACED_VIA_ADMIN = OrderPlacedVia::Admin->value;
 
-    public const PLACED_VIA_RESELLER = 'reseller';
+    public const PLACED_VIA_RESELLER = OrderPlacedVia::Reseller->value;
 
-    public const PLACED_VIA_MESSENGER = 'messenger';
+    public const PLACED_VIA_MESSENGER = OrderPlacedVia::Messenger->value;
 
-    public const PLACED_VIA_WHATSAPP = 'whatsapp';
+    public const PLACED_VIA_WHATSAPP = OrderPlacedVia::WhatsApp->value;
 
-    public const STATUS_DRAFT = 'draft';
+    public const STATUS_DRAFT = OrderStatus::Draft->value;
 
-    public const STATUS_NEW = 'new';
-
-    /** @var list<string> */
-    public const CUSTOMER_ACTIVE_STATUSES = ['new', 'confirmed', 'dispatched'];
+    public const STATUS_NEW = OrderStatus::Placed->value;
 
     /** @var list<string> */
-    public const CUSTOMER_TRACKING_STATUSES = ['dispatched', 'delivered', 'returned'];
+    public const CUSTOMER_ACTIVE_STATUSES = [
+        OrderStatus::Placed->value,
+        OrderStatus::Confirmed->value,
+        OrderStatus::Dispatched->value,
+    ];
 
     /** @var list<string> */
-    public const POST_DISPATCH_STATUSES = ['dispatched', 'delivered', 'returned', 'cancelled'];
+    public const CUSTOMER_TRACKING_STATUSES = [
+        OrderStatus::Dispatched->value,
+        OrderStatus::Delivered->value,
+        OrderStatus::Returned->value,
+    ];
+
+    /** @var list<string> */
+    public const POST_DISPATCH_STATUSES = [
+        OrderStatus::Dispatched->value,
+        OrderStatus::Delivered->value,
+        OrderStatus::Returned->value,
+        OrderStatus::Cancelled->value,
+    ];
 
     /** @var list<string> */
     public const PLACED_VIA_OPTIONS = [
@@ -45,6 +60,22 @@ class Order extends Model
         self::PLACED_VIA_MESSENGER,
         self::PLACED_VIA_WHATSAPP,
     ];
+
+    /**
+     * Get the strongly typed OrderStatus enum instance.
+     */
+    public function statusEnum(): OrderStatus
+    {
+        return OrderStatus::from($this->status);
+    }
+
+    /**
+     * Get the strongly typed OrderPlacedVia enum instance if set.
+     */
+    public function placedViaEnum(): ?OrderPlacedVia
+    {
+        return $this->placed_via ? OrderPlacedVia::tryFrom($this->placed_via) : null;
+    }
 
     protected $guarded = [];
 

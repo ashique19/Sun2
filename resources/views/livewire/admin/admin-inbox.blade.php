@@ -965,6 +965,7 @@
                                 data-inbox-msg-bubble
                                 x-data="{
                                     menu: false,
+                                    copied: false,
                                     longPressTimer: null,
                                     touchStartX: 0,
                                     touchStartY: 0,
@@ -995,6 +996,41 @@
                                         }
 
                                         return this.selectedText || '';
+                                    },
+                                    copyText() {
+                                        const toCopy = this.selectionForMap() || (this.$el.querySelector('.inbox-msg-body')?.innerText || '').trim();
+                                        if (! toCopy) {
+                                            return;
+                                        }
+                                        const done = () => {
+                                            this.copied = true;
+                                            setTimeout(() => {
+                                                this.copied = false;
+                                                this.closeMenu();
+                                                $wire.closeMessageMapMenu();
+                                            }, 700);
+                                        };
+                                        if (navigator.clipboard && navigator.clipboard.writeText) {
+                                            navigator.clipboard.writeText(toCopy).then(done).catch(() => {
+                                                this.fallbackCopy(toCopy);
+                                                done();
+                                            });
+                                        } else {
+                                            this.fallbackCopy(toCopy);
+                                            done();
+                                        }
+                                    },
+                                    fallbackCopy(text) {
+                                        const ta = document.createElement('textarea');
+                                        ta.value = text;
+                                        ta.style.position = 'fixed';
+                                        ta.style.opacity = '0';
+                                        document.body.appendChild(ta);
+                                        ta.select();
+                                        try {
+                                            document.execCommand('copy');
+                                        } catch (e) {}
+                                        document.body.removeChild(ta);
                                     },
                                     openMenu() {
                                         if (! this.orderMapEnabled) {
@@ -1086,7 +1122,8 @@
                                             <img
                                                 src="{{ $messageRow->replyTo->staffMediaUrl() }}"
                                                 alt=""
-                                                class="h-10 w-10 shrink-0 rounded-lg object-cover"
+                                                class="h-10 w-10 shrink-0 rounded-lg object-cover cursor-zoom-in transition hover:opacity-90"
+                                                @click.stop.prevent="$dispatch('inbox-zoom-image', { url: @js($messageRow->replyTo->staffMediaUrl()) })"
                                                 loading="lazy">
                                         @elseif ($messageRow->replyTo?->isVideoAttachment())
                                             <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-black/40 text-white" aria-hidden="true">▶</span>
@@ -1115,7 +1152,8 @@
                                         <img
                                             src="{{ $messageRow->staffMediaUrl() }}"
                                             alt="{{ $messageRow->isStickerAttachment() ? 'Sticker' : 'Photo' }}"
-                                            class="{{ $messageRow->isStickerAttachment() ? 'max-h-28 w-auto' : 'max-h-72 w-full' }} object-contain select-none"
+                                            class="{{ $messageRow->isStickerAttachment() ? 'max-h-28 w-auto' : 'max-h-72 w-full' }} object-contain select-none cursor-zoom-in transition hover:opacity-95"
+                                            @click.stop="$dispatch('inbox-zoom-image', { url: @js($messageRow->staffMediaUrl()) })"
                                             draggable="false"
                                             loading="lazy">
                                         @if (! $isOutbound)
@@ -1127,6 +1165,16 @@
                                                 @touchend.stop
                                                 @contextmenu.stop.prevent
                                             >
+                                                <button type="button"
+                                                    @click.stop="$dispatch('inbox-zoom-image', { url: @js($messageRow->staffMediaUrl()) })"
+                                                    title="Zoom photo"
+                                                    aria-label="Zoom photo"
+                                                    class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white shadow hover:bg-black/70">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="pointer-events-none h-4 w-4" aria-hidden="true">
+                                                        <path d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z" clip-rule="evenodd" />
+                                                        <path d="M9 6.5a.75.75 0 01.75.75v1h1a.75.75 0 010 1.5h-1v1a.75.75 0 01-1.5 0v-1h-1a.75.75 0 010-1.5h1v-1A.75.75 0 019 6.5z" />
+                                                    </svg>
+                                                </button>
                                                 <button type="button"
                                                     wire:click.stop="openImageEdit({{ $messageRow->id }})"
                                                     title="Edit &amp; send"
@@ -1143,6 +1191,26 @@
                                                     class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white shadow hover:bg-black/70">
                                                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="pointer-events-none h-4 w-4" aria-hidden="true">
                                                         <path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z" clip-rule="evenodd"/>
+                                                    </svg>
+                                                </button>
+                                            </div>
+                                        @else
+                                            <div
+                                                class="absolute right-2 top-2 z-20 flex gap-1.5"
+                                                @click.stop
+                                                @mousedown.stop
+                                                @touchstart.stop
+                                                @touchend.stop
+                                                @contextmenu.stop.prevent
+                                            >
+                                                <button type="button"
+                                                    @click.stop="$dispatch('inbox-zoom-image', { url: @js($messageRow->staffMediaUrl()) })"
+                                                    title="Zoom photo"
+                                                    aria-label="Zoom photo"
+                                                    class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white shadow hover:bg-black/70">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="pointer-events-none h-4 w-4" aria-hidden="true">
+                                                        <path d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z" clip-rule="evenodd" />
+                                                        <path d="M9 6.5a.75.75 0 01.75.75v1h1a.75.75 0 010 1.5h-1v1a.75.75 0 01-1.5 0v-1h-1a.75.75 0 010-1.5h1v-1A.75.75 0 019 6.5z" />
                                                     </svg>
                                                 </button>
                                             </div>
@@ -1459,8 +1527,21 @@
                                         x-show="mapMenuOpen()"
                                         x-cloak
                                         @click.stop
-                                        class="absolute left-0 right-0 top-full z-30 mt-1 min-w-[11rem] rounded-xl border border-[#E7DFCF] bg-white p-1.5 text-left text-[#1E1E1E] shadow-lg"
+                                        class="absolute left-0 right-0 top-full z-30 mt-1 min-w-[12rem] rounded-xl border border-[#E7DFCF] bg-white p-1.5 text-left text-[#1E1E1E] shadow-lg"
                                     >
+                                        <button type="button"
+                                            @click.stop="copyText()"
+                                            class="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs font-semibold text-[#1E1E1E] transition hover:bg-[#FAF6EF]">
+                                            <span class="inline-flex items-center gap-1.5">
+                                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-3.5 w-3.5 text-[#8C8474]">
+                                                    <path d="M7 3.5A1.5 1.5 0 018.5 2h3.879a1.5 1.5 0 011.06.44l3.122 3.12a1.5 1.5 0 01.439 1.061V16.5A1.5 1.5 0 0115.5 18h-7A1.5 1.5 0 017 16.5v-13z" />
+                                                    <path d="M5 6.5A1.5 1.5 0 016.5 5h.75v1.5H6.5a.5.5 0 00-.5.5v10a.5.5 0 00.5.5h7a.5.5 0 00.5-.5v-.75H16v.75A1.5 1.5 0 0114.5 18h-8A1.5 1.5 0 015 16.5v-10z" />
+                                                </svg>
+                                                <span x-text="selectedText ? 'Copy selected text' : 'Copy message'">Copy</span>
+                                            </span>
+                                            <span x-show="copied" x-cloak class="text-[10px] font-bold text-emerald-600">Copied!</span>
+                                        </button>
+                                        <div class="my-1 border-t border-[#E7DFCF]"></div>
                                         <p class="px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-[#8C8474]">
                                             Add to order fields
                                         </p>
@@ -2358,4 +2439,6 @@
             @endteleport
         </div>
     @endif
+
+    <x-admin.inbox-image-zoom-modal />
 </div>

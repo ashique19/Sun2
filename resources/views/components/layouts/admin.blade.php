@@ -126,5 +126,6 @@
     @livewireScripts
 
     <x-product-image-modal />
+    <x-admin.inbox-image-zoom-modal />
 </body>
 </html>

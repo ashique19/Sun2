@@ -109,7 +109,7 @@ const messageHtml = (message) => {
     let inner = '';
     if (message.reply_preview) {
         const quoteThumb = message.reply_is_image && message.reply_media_url
-            ? `<img src="${escapeHtml(message.reply_media_url)}" alt="" class="h-9 w-9 shrink-0 rounded-lg object-cover" loading="lazy">`
+            ? `<img src="${escapeHtml(message.reply_media_url)}" alt="" class="h-9 w-9 shrink-0 rounded-lg object-cover cursor-zoom-in" style="cursor: zoom-in;" data-inbox-zoom-url="${escapeHtml(message.reply_media_url)}" data-inbox-no-swipe loading="lazy">`
             : '';
         inner += `<div class="mb-2 flex items-center gap-2 rounded-xl px-2 py-1 text-[11px] ${outbound ? 'bg-black/10 text-white/90' : 'border border-[#E7DFCF] bg-[#FAF6EF] text-[#6B6459]'}">`
             + quoteThumb
@@ -121,7 +121,7 @@ const messageHtml = (message) => {
     }
     if (message.is_image && message.media_url) {
         inner += `<div class="relative mt-2 overflow-hidden rounded-xl ${outbound ? 'bg-black/10' : 'bg-[#FAF6EF]'}">`
-            + `<img src="${escapeHtml(message.media_url)}" alt="Photo" class="max-h-72 w-full object-contain" loading="lazy"></div>`;
+            + `<img src="${escapeHtml(message.media_url)}" alt="Photo" class="max-h-72 w-full object-contain cursor-zoom-in" style="cursor: zoom-in;" data-inbox-zoom-url="${escapeHtml(message.media_url)}" data-inbox-no-swipe loading="lazy"></div>`;
     } else if (message.is_audio && message.media_url) {
         inner += `<div class="mt-2 w-full max-w-xs"><audio class="w-full" controls preload="none" playsinline>`
             + `<source src="${escapeHtml(message.media_url)}" type="${escapeHtml(message.media_type || 'audio/mp4')}">`

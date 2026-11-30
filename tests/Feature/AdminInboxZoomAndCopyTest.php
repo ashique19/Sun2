@@ -65,9 +65,16 @@ class AdminInboxZoomAndCopyTest extends TestCase
         Livewire::actingAs($admin)
             ->withQueryParams(['conversation' => $conversation->id])
             ->test(AdminInbox::class)
-            ->assertSeeHtml('Photo zoom viewer')
+            ->assertSeeHtml('data-inbox-zoom-url="'.$inbound->staffMediaUrl().'"')
+            ->assertSeeHtml('data-inbox-zoom-url="'.$outbound->staffMediaUrl().'"')
             ->assertSeeHtml('inbox-zoom-image')
             ->assertSeeHtml('title="Zoom photo"');
+
+        $this->actingAs($admin)
+            ->get(route('admin.inbox', ['conversation' => $conversation->id]))
+            ->assertOk()
+            ->assertSee('Photo zoom viewer', false)
+            ->assertSee('data-inbox-image-zoom-modal', false);
     }
 
     #[Test]

@@ -1123,6 +1123,9 @@
                                                 src="{{ $messageRow->replyTo->staffMediaUrl() }}"
                                                 alt=""
                                                 class="h-10 w-10 shrink-0 rounded-lg object-cover cursor-zoom-in transition hover:opacity-90"
+                                                style="cursor: zoom-in;"
+                                                data-inbox-zoom-url="{{ $messageRow->replyTo->staffMediaUrl() }}"
+                                                data-inbox-no-swipe
                                                 @click.stop.prevent="$dispatch('inbox-zoom-image', { url: @js($messageRow->replyTo->staffMediaUrl()) })"
                                                 loading="lazy">
                                         @elseif ($messageRow->replyTo?->isVideoAttachment())
@@ -1153,6 +1156,9 @@
                                             src="{{ $messageRow->staffMediaUrl() }}"
                                             alt="{{ $messageRow->isStickerAttachment() ? 'Sticker' : 'Photo' }}"
                                             class="{{ $messageRow->isStickerAttachment() ? 'max-h-28 w-auto' : 'max-h-72 w-full' }} object-contain select-none cursor-zoom-in transition hover:opacity-95"
+                                            style="cursor: zoom-in;"
+                                            data-inbox-zoom-url="{{ $messageRow->staffMediaUrl() }}"
+                                            data-inbox-no-swipe
                                             @click.stop="$dispatch('inbox-zoom-image', { url: @js($messageRow->staffMediaUrl()) })"
                                             draggable="false"
                                             loading="lazy">
@@ -1166,6 +1172,8 @@
                                                 @contextmenu.stop.prevent
                                             >
                                                 <button type="button"
+                                                    data-inbox-zoom-url="{{ $messageRow->staffMediaUrl() }}"
+                                                    data-inbox-no-swipe
                                                     @click.stop="$dispatch('inbox-zoom-image', { url: @js($messageRow->staffMediaUrl()) })"
                                                     title="Zoom photo"
                                                     aria-label="Zoom photo"
@@ -1204,6 +1212,8 @@
                                                 @contextmenu.stop.prevent
                                             >
                                                 <button type="button"
+                                                    data-inbox-zoom-url="{{ $messageRow->staffMediaUrl() }}"
+                                                    data-inbox-no-swipe
                                                     @click.stop="$dispatch('inbox-zoom-image', { url: @js($messageRow->staffMediaUrl()) })"
                                                     title="Zoom photo"
                                                     aria-label="Zoom photo"
@@ -2439,6 +2449,4 @@
             @endteleport
         </div>
     @endif
-
-    <x-admin.inbox-image-zoom-modal />
 </div>

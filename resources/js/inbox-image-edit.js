@@ -127,26 +127,26 @@ const registerInboxImageEdit = () => {
             const key = String(position || 'bottom-left');
 
             if (key === 'top-right') {
-                return { x: canvasWidth - boxWidth - pad, y: pad };
+                return { x: Math.max(0, canvasWidth - boxWidth - pad), y: pad };
             }
             if (key === 'bottom-right') {
-                return { x: canvasWidth - boxWidth - pad, y: canvasHeight - boxHeight - pad };
+                return { x: Math.max(0, canvasWidth - boxWidth - pad), y: Math.max(0, canvasHeight - boxHeight - pad) };
             }
             if (key === 'top-left') {
                 return { x: pad, y: pad };
             }
             if (key === 'center') {
                 return {
-                    x: Math.max(pad, Math.round((canvasWidth - boxWidth) / 2)),
-                    y: Math.max(pad, Math.round((canvasHeight - boxHeight) / 2)),
+                    x: Math.max(0, Math.round((canvasWidth - boxWidth) / 2)),
+                    y: Math.max(0, Math.round((canvasHeight - boxHeight) / 2)),
                 };
             }
 
-            return { x: pad, y: canvasHeight - boxHeight - pad };
+            return { x: pad, y: Math.max(0, canvasHeight - boxHeight - pad) };
         },
 
         scaledTextSize(canvasWidth) {
-            const base = Math.max(16, Math.min(120, Number(this.overlayTextSize) || 48));
+            const base = Math.max(16, Math.min(240, Number(this.overlayTextSize) || 48));
 
             return Math.max(12, Math.round(base * (Math.max(1, canvasWidth) / 1600)));
         },

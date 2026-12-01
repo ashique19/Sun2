@@ -2132,8 +2132,11 @@
                                         class="w-full rounded-xl border border-[#E0D6C2] px-3 py-2 text-sm focus:border-[#C9A227] focus:outline-none focus:ring-1 focus:ring-[#C9A227]">
                                 </div>
                                 <div>
-                                    <label class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#8C8474]">Text size</label>
-                                    <input type="range" min="24" max="96" step="2" x-model.number="overlayTextSize" class="w-full">
+                                    <div class="mb-1 flex items-center justify-between gap-2">
+                                        <label class="block text-[11px] font-semibold uppercase tracking-wide text-[#8C8474]">Text size</label>
+                                        <span class="text-[11px] font-semibold tabular-nums text-[#6B6459]" x-text="`${overlayTextSize}px`">48px</span>
+                                    </div>
+                                    <input type="range" min="24" max="240" step="2" x-model.number="overlayTextSize" class="w-full">
                                 </div>
                             </div>
 

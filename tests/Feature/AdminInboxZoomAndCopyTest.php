@@ -116,6 +116,7 @@ class AdminInboxZoomAndCopyTest extends TestCase
             ->assertHasNoErrors()
             ->assertSet('imageEditMessageId', $outbound->id)
             ->assertSeeHtml('data-inbox-image-edit-modal')
+            ->assertSeeHtml('max="240"')
             ->set('editedReplyImage', UploadedFile::fake()->image('edited.jpg', 400, 400))
             ->call('sendEditedImageReply')
             ->assertHasNoErrors()

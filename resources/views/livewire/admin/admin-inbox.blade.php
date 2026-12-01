@@ -1125,8 +1125,9 @@
                                                 class="h-10 w-10 shrink-0 rounded-lg object-cover cursor-zoom-in transition hover:opacity-90"
                                                 style="cursor: zoom-in;"
                                                 data-inbox-zoom-url="{{ $messageRow->replyTo->staffMediaUrl() }}"
+                                                data-inbox-zoom-message-id="{{ $messageRow->replyTo->id }}"
                                                 data-inbox-no-swipe
-                                                @click.stop.prevent="$dispatch('inbox-zoom-image', { url: @js($messageRow->replyTo->staffMediaUrl()) })"
+                                                @click.stop.prevent="$dispatch('inbox-zoom-image', { url: @js($messageRow->replyTo->staffMediaUrl()), messageId: {{ $messageRow->replyTo->id }} })"
                                                 loading="lazy">
                                         @elseif ($messageRow->replyTo?->isVideoAttachment())
                                             <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-black/40 text-white" aria-hidden="true">▶</span>
@@ -1158,8 +1159,9 @@
                                             class="{{ $messageRow->isStickerAttachment() ? 'max-h-28 w-auto' : 'max-h-72 w-full' }} object-contain select-none cursor-zoom-in transition hover:opacity-95"
                                             style="cursor: zoom-in;"
                                             data-inbox-zoom-url="{{ $messageRow->staffMediaUrl() }}"
+                                            data-inbox-zoom-message-id="{{ $messageRow->id }}"
                                             data-inbox-no-swipe
-                                            @click.stop="$dispatch('inbox-zoom-image', { url: @js($messageRow->staffMediaUrl()) })"
+                                            @click.stop="$dispatch('inbox-zoom-image', { url: @js($messageRow->staffMediaUrl()), messageId: {{ $messageRow->id }} })"
                                             draggable="false"
                                             loading="lazy">
                                         @if (! $isOutbound)
@@ -1173,8 +1175,9 @@
                                             >
                                                 <button type="button"
                                                     data-inbox-zoom-url="{{ $messageRow->staffMediaUrl() }}"
+                                                    data-inbox-zoom-message-id="{{ $messageRow->id }}"
                                                     data-inbox-no-swipe
-                                                    @click.stop="$dispatch('inbox-zoom-image', { url: @js($messageRow->staffMediaUrl()) })"
+                                                    @click.stop="$dispatch('inbox-zoom-image', { url: @js($messageRow->staffMediaUrl()), messageId: {{ $messageRow->id }} })"
                                                     title="Zoom photo"
                                                     aria-label="Zoom photo"
                                                     class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white shadow hover:bg-black/70">
@@ -1213,8 +1216,9 @@
                                             >
                                                 <button type="button"
                                                     data-inbox-zoom-url="{{ $messageRow->staffMediaUrl() }}"
+                                                    data-inbox-zoom-message-id="{{ $messageRow->id }}"
                                                     data-inbox-no-swipe
-                                                    @click.stop="$dispatch('inbox-zoom-image', { url: @js($messageRow->staffMediaUrl()) })"
+                                                    @click.stop="$dispatch('inbox-zoom-image', { url: @js($messageRow->staffMediaUrl()), messageId: {{ $messageRow->id }} })"
                                                     title="Zoom photo"
                                                     aria-label="Zoom photo"
                                                     class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white shadow hover:bg-black/70">

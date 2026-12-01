@@ -4,6 +4,7 @@
     x-data="{
         open: false,
         imageUrl: '',
+        messageId: null,
         scale: 1,
         minScale: 0.5,
         maxScale: 5,
@@ -27,9 +28,14 @@
                     if (! url) {
                         return;
                     }
+                    const rawId = trigger.getAttribute('data-inbox-zoom-message-id')
+                        || trigger.closest?.('[data-inbox-msg-id]')?.getAttribute('data-inbox-msg-id')
+                        || '';
+                    const parsedId = Number(rawId);
+                    const messageId = Number.isInteger(parsedId) && parsedId > 0 ? parsedId : null;
                     event.preventDefault();
                     event.stopPropagation();
-                    window.dispatchEvent(new CustomEvent('inbox-zoom-image', { detail: { url } }));
+                    window.dispatchEvent(new CustomEvent('inbox-zoom-image', { detail: { url, messageId } }));
                 }, true);
             }
         },
@@ -37,7 +43,9 @@
         show(detail) {
             const url = typeof detail === 'string' ? detail : (detail?.url || '');
             if (! url) return;
+            const parsedId = Number(detail?.messageId || 0);
             this.imageUrl = url;
+            this.messageId = Number.isInteger(parsedId) && parsedId > 0 ? parsedId : null;
             this.scale = 1;
             this.rotation = 0;
             this.panX = 0;
@@ -51,6 +59,7 @@
         hide() {
             this.open = false;
             this.imageUrl = '';
+            this.messageId = null;
             this.scale = 1;
             this.rotation = 0;
             this.panX = 0;
@@ -58,6 +67,21 @@
             this.isDragging = false;
             this.didDrag = false;
             document.body.classList.remove('overflow-hidden');
+        },
+
+        openEditAndSend() {
+            const id = this.messageId;
+            if (! id) return;
+            const root = document.querySelector('[data-inbox-snapshot-root]');
+            const wireId = root?.getAttribute('wire:id')
+                || root?.getAttribute('data-inbox-priced-image-wire');
+            const wire = wireId && window.Livewire ? window.Livewire.find(wireId) : null;
+            this.hide();
+            if (wire && typeof wire.call === 'function') {
+                wire.call('openImageEdit', id);
+            } else if (wire && typeof wire.openImageEdit === 'function') {
+                wire.openImageEdit(id);
+            }
         },
 
         zoomIn() {
@@ -161,6 +185,23 @@
 
         {{-- Action buttons --}}
         <div class="flex items-center gap-1.5 sm:gap-2">
+            {{-- Edit (crop, text) & send to customer --}}
+            <button
+                type="button"
+                x-show="messageId !== null"
+                x-cloak
+                x-on:click.stop="openEditAndSend()"
+                title="Edit (crop, add text) and send to customer"
+                aria-label="Edit and send to customer"
+                data-inbox-zoom-edit-send
+                class="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#C9A227] px-3.5 text-xs font-semibold text-white shadow transition hover:bg-[#b59020] active:scale-95"
+            >
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-3.5 w-3.5 shrink-0" aria-hidden="true">
+                    <path d="M2.695 14.763l-1.262 3.154a.5.5 0 00.65.65l3.155-1.262a4 4 0 001.343-.885L17.5 5.5a2.121 2.121 0 00-3-3L3.58 13.42a4 4 0 00-.885 1.343z"/>
+                </svg>
+                <span>Edit &amp; send</span>
+            </button>
+
             {{-- Zoom In --}}
             <button
                 type="button"

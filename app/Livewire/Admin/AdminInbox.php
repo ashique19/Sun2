@@ -1242,7 +1242,7 @@ class AdminInbox extends Component
         $this->error = null;
         $this->statusMessage = null;
 
-        $message = $this->inboundImageMessage($messageId);
+        $message = $this->threadImageMessage($messageId);
         if (! $message) {
             $this->error = 'Image message not found.';
 
@@ -1273,15 +1273,15 @@ class AdminInbox extends Component
             return;
         }
 
-        $replyTo = $this->inboundImageMessage($this->imageEditMessageId);
-        if (! $replyTo) {
+        $sourceMessage = $this->threadImageMessage($this->imageEditMessageId);
+        if (! $sourceMessage) {
             $this->error = 'Image message not found.';
             $this->closeImageEdit();
 
             return;
         }
 
-        $this->ensureConversationSelected((int) $replyTo->channel_conversation_id);
+        $this->ensureConversationSelected((int) $sourceMessage->channel_conversation_id);
 
         $conversation = ChannelConversation::query()->find($this->selectedConversationId);
         if (! $conversation) {
@@ -1293,6 +1293,10 @@ class AdminInbox extends Component
         $this->validate([
             'editedReplyImage' => ['required', 'image', 'max:5120'],
         ]);
+
+        $replyTo = $sourceMessage->direction === ChannelMessage::DIRECTION_INBOUND
+            ? $sourceMessage
+            : null;
 
         $result = $replies->sendImage(
             $conversation,
@@ -2247,6 +2251,27 @@ class AdminInbox extends Component
         }
 
         return $values;
+    }
+
+    private function threadImageMessage(int $messageId): ?ChannelMessage
+    {
+        if ($messageId <= 0) {
+            return null;
+        }
+
+        $message = ChannelMessage::query()->whereKey($messageId)->first();
+
+        if (! $message || ! $message->isImageAttachment()) {
+            return null;
+        }
+
+        // When a conversation is explicitly selected, keep tools scoped to it.
+        if ($this->selectedConversationId
+            && (int) $message->channel_conversation_id !== (int) $this->selectedConversationId) {
+            return null;
+        }
+
+        return $message;
     }
 
     private function inboundImageMessage(int $messageId): ?ChannelMessage

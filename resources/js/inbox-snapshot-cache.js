@@ -121,7 +121,7 @@ const messageHtml = (message) => {
     }
     if (message.is_image && message.media_url) {
         inner += `<div class="relative mt-2 overflow-hidden rounded-xl ${outbound ? 'bg-black/10' : 'bg-[#FAF6EF]'}">`
-            + `<img src="${escapeHtml(message.media_url)}" alt="Photo" class="max-h-72 w-full object-contain cursor-zoom-in" style="cursor: zoom-in;" data-inbox-zoom-url="${escapeHtml(message.media_url)}" data-inbox-no-swipe loading="lazy"></div>`;
+            + `<img src="${escapeHtml(message.media_url)}" alt="Photo" class="max-h-72 w-full object-contain cursor-zoom-in" style="cursor: zoom-in;" data-inbox-zoom-url="${escapeHtml(message.media_url)}" data-inbox-zoom-message-id="${escapeHtml(message.id || '')}" data-inbox-no-swipe loading="lazy"></div>`;
     } else if (message.is_audio && message.media_url) {
         inner += `<div class="mt-2 w-full max-w-xs"><audio class="w-full" controls preload="none" playsinline>`
             + `<source src="${escapeHtml(message.media_url)}" type="${escapeHtml(message.media_type || 'audio/mp4')}">`

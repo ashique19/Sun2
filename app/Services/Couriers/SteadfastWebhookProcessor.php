@@ -111,6 +111,7 @@ class SteadfastWebhookProcessor
                 $order->fresh(),
                 $message,
                 $payload['updated_at'] ?? null,
+                $payload,
             );
         });
 

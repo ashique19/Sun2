@@ -243,4 +243,64 @@ class ReturnHubArrivalServiceTest extends TestCase
         $this->assertSame(1, $this->service()->countArrivedAtHub());
         $this->assertSame(2, $this->service()->countOnTheWay());
     }
+
+    #[Test]
+    public function detects_steadfast_return_status_rider_assigned_payload(): void
+    {
+        $service = $this->service();
+
+        $this->assertTrue($service->isHubArrivalMessage(
+            'Consignment Return status has been updated to Rider Assigned'
+        ));
+        $this->assertTrue($service->isHubArrivalPayload([
+            'notification_type' => 'tracking_update',
+            'original_notification_type' => 'return_status',
+            'return_status' => 'assigned',
+            'tracking_message' => 'Consignment Return status has been updated to Rider Assigned',
+        ]));
+        $this->assertFalse($service->isHubArrivalPayload([
+            'notification_type' => 'tracking_update',
+            'original_notification_type' => 'return_status',
+            'return_status' => 'pending',
+            'tracking_message' => 'Consignment Return status has been updated to Pending',
+        ]));
+    }
+
+    #[Test]
+    public function exchange_parcel_with_return_status_assigned_log_appears_in_orders_awaiting_receive(): void
+    {
+        $order = Order::query()->create([
+            'order_number' => '27795',
+            'name' => 'Exchange Customer',
+            'phone' => '01700000001',
+            'address' => 'Dhaka',
+            'status' => 'delivered',
+            'subtotal' => 800,
+            'total' => 800,
+            'has_return' => true,
+            'is_replacement' => true,
+            'placed_at' => now()->subDay(),
+        ]);
+
+        CourierData::query()->create([
+            'order_id' => $order->id,
+            'courier_id' => null,
+            'api_data' => [
+                'notification_type' => 'tracking_update',
+                'original_notification_type' => 'return_status',
+                'consignment_id' => 327408874,
+                'invoice' => '27795',
+                'tracking_id' => 'SFR261130STEED8D7BBD',
+                'updated_at' => '2026-12-04 09:22:10',
+                'return_status' => 'assigned',
+                'tracking_message' => 'Consignment Return status has been updated to Rider Assigned',
+            ],
+            'created_at' => now(),
+        ]);
+
+        $awaiting = $this->service()->ordersAwaitingReceive();
+
+        $this->assertTrue($awaiting->contains('id', $order->id));
+        $this->assertNotNull($order->fresh()->return_hub_arrived_at);
+    }
 }

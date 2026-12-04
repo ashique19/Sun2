@@ -14,6 +14,14 @@ class ReturnHubArrivalService
 {
     public const HUB_NAME = 'RAMPURA';
 
+    /** @var list<string> */
+    private const ARRIVED_RETURN_STATUSES = [
+        'assigned',
+        'rider_assigned',
+        'completed',
+        'delivered',
+    ];
+
     public function isHubArrivalMessage(string $message): bool
     {
         $message = trim($message);
@@ -22,7 +30,26 @@ class ReturnHubArrivalService
             return false;
         }
 
-        return (bool) preg_match('/received\s+at\s+rampura\b/i', $message);
+        if (preg_match('/received\s+at\s+rampura\b/i', $message)) {
+            return true;
+        }
+
+        return (bool) preg_match('/return\s+status\s+has\s+been\s+updated\s+to\s+rider\s+assigned/i', $message);
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    public function isHubArrivalPayload(array $payload): bool
+    {
+        $message = trim((string) ($payload['tracking_message'] ?? ''));
+        if ($this->isHubArrivalMessage($message)) {
+            return true;
+        }
+
+        $returnStatus = strtolower(trim((string) ($payload['return_status'] ?? '')));
+
+        return $returnStatus !== '' && in_array($returnStatus, self::ARRIVED_RETURN_STATUSES, true);
     }
 
     public function markArrived(Order $order, ?Carbon $arrivedAt = null): Order
@@ -43,10 +70,15 @@ class ReturnHubArrivalService
      * Applies to every inbound (`has_return`): product returns, partials, exchanges, H/R-only.
      * Auto-flags known inbound types first so Rampura arrivals are not dropped
      * while admin still needs to enter returned quantities.
+     *
+     * @param  array<string, mixed>|null  $payload
      */
-    public function observeMessage(Order $order, string $message, mixed $timestamp = null): bool
+    public function observeMessage(Order $order, string $message, mixed $timestamp = null, ?array $payload = null): bool
     {
-        if (! $this->isHubArrivalMessage($message)) {
+        $matched = $this->isHubArrivalMessage($message)
+            || ($payload !== null && $this->isHubArrivalPayload($payload));
+
+        if (! $matched) {
             return false;
         }
 
@@ -113,7 +145,7 @@ class ReturnHubArrivalService
 
     public function isExchangeInbound(Order $order): bool
     {
-        if ((bool) $order->is_replacement) {
+        if ((bool) $order->is_replacement || $order->exchange_of_order_id !== null) {
             return true;
         }
 
@@ -133,9 +165,8 @@ class ReturnHubArrivalService
 
         foreach ($order->courierLogs as $log) {
             $data = is_array($log->api_data) ? $log->api_data : [];
-            $message = trim((string) ($data['tracking_message'] ?? ''));
 
-            if (! $this->isHubArrivalMessage($message)) {
+            if (! $this->isHubArrivalPayload($data)) {
                 continue;
             }
 
@@ -274,9 +305,8 @@ class ReturnHubArrivalService
 
         foreach ($order->courierLogs as $log) {
             $data = is_array($log->api_data) ? $log->api_data : [];
-            $message = trim((string) ($data['tracking_message'] ?? ''));
 
-            if ($this->isHubArrivalMessage($message)) {
+            if ($this->isHubArrivalPayload($data)) {
                 return true;
             }
         }

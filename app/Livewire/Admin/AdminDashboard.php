@@ -22,6 +22,7 @@ use App\Support\AdminDashboardMetrics;
 use App\Support\AdminOrderSegment;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -466,7 +467,30 @@ class AdminDashboard extends Component
             'showEveningExpensePrompt' => $showEveningExpensePrompt,
             'expenseCategories' => Expense::CATEGORIES,
             'steadfastExpectedApiBalance' => $steadfastExpectedApiBalance,
+            'lowStockFastMovers' => $this->lowStockFastMovers(),
         ]);
+    }
+
+    /**
+     * Published products with <= 3 units left that have sold in the last 14 days.
+     *
+     * @return Collection<int, \stdClass>
+     */
+    private function lowStockFastMovers(): \Illuminate\Support\Collection
+    {
+        return DB::table('order_products')
+            ->join('orders', 'orders.id', '=', 'order_products.order_id')
+            ->join('products', 'products.id', '=', 'order_products.product_id')
+            ->where('products.is_published', true)
+            ->where('products.stock_quantity', '<=', 3)
+            ->whereNotIn('orders.status', [Order::STATUS_DRAFT, 'cancelled', 'returned'])
+            ->where('orders.created_at', '>=', now()->subDays(14))
+            ->groupBy('products.id', 'products.name', 'products.sku', 'products.stock_quantity')
+            ->selectRaw('products.id, products.name, products.sku, products.stock_quantity, SUM(order_products.quantity) as sold_14d')
+            ->orderByDesc('sold_14d')
+            ->orderBy('products.stock_quantity')
+            ->limit(10)
+            ->get();
     }
 
     /**
@@ -481,7 +505,17 @@ class AdminDashboard extends Component
                 'courier:id,name,slug,charge,osd_charge',
                 'items:id,order_id,name,quantity,product_image',
             ])
-            ->where('status', 'dispatched')
+            ->where(function ($q) {
+                $q->where('status', 'dispatched')
+                    ->orWhere(function ($delivered) {
+                        $delivered->where('status', 'delivered')
+                            ->whereNotNull('courier_id')
+                            ->where(function ($zero) {
+                                $zero->whereNull('courier_charge')
+                                    ->orWhere('courier_charge', '<=', 0);
+                            });
+                    });
+            })
             ->whereNull('courier_charge_confirmed_at')
             ->orderByDesc('dispatch_date')
             ->orderByDesc('id')

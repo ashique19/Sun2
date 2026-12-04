@@ -381,6 +381,41 @@
         </div>
     @endif
 
+    @if (($lowStockFastMovers ?? collect())->isNotEmpty())
+        <div data-low-stock-fast-movers class="mb-6 rounded-xl border border-amber-200 bg-amber-50/70 p-4">
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-sm font-semibold text-amber-950">Low-Stock Fast Movers ({{ $lowStockFastMovers->count() }})</h2>
+                    <p class="text-xs text-amber-800/80">Published products with ≤ 3 units left that sold in the last 14 days</p>
+                </div>
+                <a href="{{ route('admin.products') }}" wire:navigate class="text-xs font-medium text-amber-900 hover:underline">
+                    Manage stock &rarr;
+                </a>
+            </div>
+            <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                @foreach ($lowStockFastMovers as $item)
+                    <a href="{{ route('admin.products.edit', $item->id) }}" wire:navigate
+                        class="flex items-center justify-between gap-2 rounded-lg border border-amber-200/80 bg-white px-3 py-2 text-xs transition hover:border-[#C9A227]">
+                        <div class="min-w-0">
+                            <div class="truncate font-semibold text-[#1E1E1E]">{{ $item->name }}</div>
+                            <div class="text-[11px] text-[#8C8474]">
+                                @if ($item->sku) {{ $item->sku }} · @endif
+                                {{ (int) $item->sold_14d }} sold (14d)
+                            </div>
+                        </div>
+                        <span @class([
+                            'shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold tabular-nums',
+                            'bg-rose-100 text-rose-800' => (int) $item->stock_quantity <= 0,
+                            'bg-amber-100 text-amber-800' => (int) $item->stock_quantity > 0,
+                        ])>
+                            {{ (int) $item->stock_quantity }} left
+                        </span>
+                    </a>
+                @endforeach
+            </div>
+        </div>
+    @endif
+
     @if (($steadfastWebhookInbox ?? collect())->isEmpty())
         <div class="mb-6 rounded-xl border border-[#E0D6C2] bg-white px-4 py-3">
             <div class="flex flex-wrap items-center justify-between gap-2">

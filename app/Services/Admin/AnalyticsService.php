@@ -198,6 +198,15 @@ class AnalyticsService
             ->groupByRaw($expenseMonthExpr)
             ->pluck('indirect', 'month');
 
+        $returnLossByMonth = Order::query()
+            ->whereIn('orders.status', ['cancelled', 'returned'])
+            ->whereBetween('orders.created_at', [$start, $end])
+            ->where('orders.created_at', 'not like', '0000-00-00%')
+            ->selectRaw("{$monthExpr} as month")
+            ->selectRaw('COALESCE(SUM(COALESCE(orders.courier_charge, 0) + COALESCE(orders.packaging_cost, 0)), 0) as return_loss')
+            ->groupByRaw($monthExpr)
+            ->pluck('return_loss', 'month');
+
         $byMonth = [];
 
         for ($month = 1; $month <= 12; $month++) {
@@ -207,7 +216,8 @@ class AnalyticsService
                 (float) ($row->cogs ?? 0)
                 + (float) ($row->packaging ?? 0)
                 + (float) ($row->courier ?? 0)
-                + (float) ($row->cod ?? 0),
+                + (float) ($row->cod ?? 0)
+                + (float) ($returnLossByMonth[$month] ?? 0),
                 2,
             );
             $indirect = round((float) ($indirectByMonth[$month] ?? 0), 2);

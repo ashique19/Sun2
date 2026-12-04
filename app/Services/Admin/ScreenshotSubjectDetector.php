@@ -53,6 +53,27 @@ class ScreenshotSubjectDetector
      */
     public function detectCropFractions(string $binary, ?string $mime = null): ?array
     {
+        $subject = $this->detectSubject($binary, $mime);
+        if ($subject === null || $subject['crop'] === null) {
+            return null;
+        }
+
+        return $subject['crop'];
+    }
+
+    /**
+     * Ask Gemini for both the tight product photograph bounding box AND any visible
+     * website URL slug / SKU / product title (useful for sundoritoma.com screenshots).
+     *
+     * @return array{
+     *     crop: array{left: float, top: float, width: float, height: float, strategy: string}|null,
+     *     visible_sku: ?string,
+     *     visible_url_slug: ?string,
+     *     visible_title: ?string
+     * }|null
+     */
+    public function detectSubject(string $binary, ?string $mime = null): ?array
+    {
         if (! $this->isEnabled()) {
             return null;
         }
@@ -63,10 +84,12 @@ class ScreenshotSubjectDetector
         }
 
         $system = <<<'PROMPT'
-You locate the main product photograph inside a mobile screenshot.
-The screenshot often includes Facebook / Messenger / Android UI noise:
-status bars, "X / n of m" headers, profile rows, "Send message" buttons,
-like/comment bars, chat bubbles, ad thumbnails, and navigation chrome.
+You locate the main product photograph inside a mobile or desktop screenshot from a Bangladeshi jewelry/fashion store (Sundoritoma).
+Screenshots often include:
+- Website UI: browser address bar (e.g. sundoritoma.com/product/...), site header/navbar, product title, price, Add-to-Cart buttons, thumbnail strips, floating chat/cart icons.
+- Facebook Posts & Carousel/Collection Ads: profile rows, "Sponsored", adjacent clipped carousel cards, "Send message" / "Shop Now" CTA buttons, like/comment/share bars, thumbnail strips.
+- Facebook Stories & Reels: top progress bars, profile header, bottom reply/reaction bars, overlaid text stickers or price tags.
+- Messenger / Android / iOS chrome: status bars, chat bubbles, navigation bars.
 
 Return JSON only:
 {
@@ -74,19 +97,25 @@ Return JSON only:
   "top": 0.0-1.0,
   "width": 0.0-1.0,
   "height": 0.0-1.0,
-  "confidence": 0.0-1.0
+  "confidence": 0.0-1.0,
+  "visible_sku": string|null,
+  "visible_url_slug": string|null,
+  "visible_title": string|null
 }
 
 Rules:
-- Box must cover the product photo / jewelry subject only.
-- Exclude UI chrome, captions, buttons, and thumbnail strips under ads.
+- Box must cover the main product photograph / jewelry subject ONLY.
+- Exclude all website UI, browser chrome, captions, price/CTA sections, adjacent carousel cards, and thumbnail strips.
 - Prefer the largest central product image when several photos appear.
-- If no product photo is visible, return {"left":0,"top":0,"width":0,"height":0,"confidence":0}.
+- If a sundoritoma.com product URL slug (e.g. from ".../product/<slug>" or ".../p/<slug>") is clearly visible, put just the slug in visible_url_slug; otherwise null.
+- If a product SKU/code is clearly visible, put it in visible_sku; otherwise null.
+- If a product title is clearly visible on a website screenshot, put it in visible_title; otherwise null.
+- If no product photo is visible, return {"left":0,"top":0,"width":0,"height":0,"confidence":0,"visible_sku":null,"visible_url_slug":null,"visible_title":null}.
 PROMPT;
 
         try {
             $json = $this->gemini->generateJsonFromParts($system, [
-                ['text' => 'Locate the product photograph bounding box in this customer screenshot.'],
+                ['text' => 'Locate the product photograph bounding box and any visible product SKU, URL slug, or title in this customer screenshot.'],
                 [
                     'inline_data' => [
                         'mime_type' => $payload['mime'],
@@ -104,7 +133,57 @@ PROMPT;
             return null;
         }
 
-        return $this->normalizeFractions($json);
+        $crop = $this->normalizeFractions($json);
+        $visibleSku = $this->cleanText($json['visible_sku'] ?? null, 80);
+        $visibleUrlSlug = $this->cleanSlug($json['visible_url_slug'] ?? null);
+        $visibleTitle = $this->cleanText($json['visible_title'] ?? null, 160);
+
+        if ($crop === null && $visibleSku === null && $visibleUrlSlug === null && $visibleTitle === null) {
+            return null;
+        }
+
+        return [
+            'crop' => $crop,
+            'visible_sku' => $visibleSku,
+            'visible_url_slug' => $visibleUrlSlug,
+            'visible_title' => $visibleTitle,
+        ];
+    }
+
+    private function cleanText(mixed $value, int $maxLength): ?string
+    {
+        if (! is_string($value)) {
+            return null;
+        }
+
+        $clean = trim(preg_replace('/\s+/u', ' ', $value) ?? $value);
+        if ($clean === '' || mb_strlen($clean) > $maxLength) {
+            return null;
+        }
+
+        return $clean;
+    }
+
+    private function cleanSlug(mixed $value): ?string
+    {
+        if (! is_string($value)) {
+            return null;
+        }
+
+        $clean = trim($value);
+        if ($clean === '') {
+            return null;
+        }
+
+        if (preg_match('~(?:^|/)(?:products?|p)/([a-z0-9][a-z0-9\-_]{2,120})~i', $clean, $m)) {
+            return strtolower($m[1]);
+        }
+
+        if (preg_match('/^[a-z0-9][a-z0-9\-_]{2,120}$/i', $clean)) {
+            return strtolower($clean);
+        }
+
+        return null;
     }
 
     /**

@@ -12,6 +12,7 @@ use App\Services\Admin\ProductImageMatcher;
 use App\Services\Admin\ProductImageMatchIndex;
 use App\Services\Admin\ProductImageService;
 use App\Services\Admin\ProductImageSignatureService;
+use App\Services\Admin\ScreenshotSubjectDetector;
 use App\Support\StorefrontAssets;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
@@ -510,8 +511,18 @@ class ChannelMessageImageMatchService
      */
     public function searchBinary(string $bytes, ?array $regionFractions = null, int $limit = 5, array $excludeProductIds = []): array
     {
-        $result = $this->matcher->match($bytes, $regionFractions, $limit + count($excludeProductIds) + 3);
-        $candidates = array_slice($this->publishedCandidates($result['candidates'], $excludeProductIds), 0, $limit);
+        $fetchLimit = $limit + count($excludeProductIds) + 3;
+        $result = $this->matcher->match($bytes, $regionFractions, $fetchLimit);
+        $rawCandidates = $result['candidates'];
+
+        if ($regionFractions === null) {
+            $publishedPreview = $this->publishedCandidates($rawCandidates, $excludeProductIds);
+            if (! ProductImageMatcher::isConfident($publishedPreview)) {
+                $rawCandidates = $this->refineWithScreenshotVision($bytes, $rawCandidates, $fetchLimit);
+            }
+        }
+
+        $candidates = array_slice($this->publishedCandidates($rawCandidates, $excludeProductIds), 0, $limit);
         $confident = ProductImageMatcher::isConfident($candidates);
         $suggestible = array_values(array_filter(
             $candidates,
@@ -785,16 +796,99 @@ class ChannelMessageImageMatchService
      */
     private function rankedCandidates(string $bytes, string $stamp): array
     {
-        $cacheKey = 'inbox-image-visual-match:v1:'.sha1($bytes.'|'.$stamp);
+        $cacheKey = 'inbox-image-visual-match:v2:'.sha1($bytes.'|'.$stamp);
         $stored = Cache::get($cacheKey);
         if (is_array($stored)) {
             return $stored;
         }
 
-        $candidates = $this->matcher->match($bytes, null, self::STORED_CANDIDATES + 8)['candidates'];
+        $fetchLimit = self::STORED_CANDIDATES + 8;
+        $candidates = $this->matcher->match($bytes, null, $fetchLimit)['candidates'];
+        if (! ProductImageMatcher::isConfident($candidates)) {
+            $candidates = $this->refineWithScreenshotVision($bytes, $candidates, $fetchLimit);
+        }
+
         Cache::put($cacheKey, $candidates, now()->addDays(14));
 
         return $candidates;
+    }
+
+    /**
+     * When full-frame visual matching is not confident (e.g. website, FB Story, or FB Ad
+     * screenshot with heavy UI chrome), ask ScreenshotSubjectDetector for the tight product
+     * photo box and any visible website slug/SKU, then merge direct + cropped matches.
+     *
+     * @param  list<array{product_id:int, score:float, source:string, source_id:int, region?: ?array}>  $baseCandidates
+     * @return list<array{product_id:int, score:float, source:string, source_id:int, region?: ?array}>
+     */
+    private function refineWithScreenshotVision(string $bytes, array $baseCandidates, int $limit): array
+    {
+        $detector = app(ScreenshotSubjectDetector::class);
+        if (! $detector->isEnabled()) {
+            return $baseCandidates;
+        }
+
+        $subject = $detector->detectSubject($bytes);
+        if ($subject === null) {
+            return $baseCandidates;
+        }
+
+        $merged = [];
+        foreach ($baseCandidates as $candidate) {
+            $pid = (int) $candidate['product_id'];
+            $merged[$pid] = $candidate;
+        }
+
+        // Priority 1: Direct match from visible website URL slug or SKU.
+        $directProduct = $this->findProductFromScreenshotText(
+            $subject['visible_url_slug'],
+            $subject['visible_sku'],
+        );
+        if ($directProduct !== null) {
+            $merged[(int) $directProduct->id] = [
+                'product_id' => (int) $directProduct->id,
+                'score' => 0.99,
+                'source' => 'screenshot_ocr',
+                'source_id' => (int) $directProduct->id,
+                'region' => $subject['crop'],
+            ];
+        }
+
+        // Priority 2: Re-run visual matcher on the tight cropped product box.
+        if ($subject['crop'] !== null) {
+            $croppedCandidates = $this->matcher->match($bytes, $subject['crop'], $limit)['candidates'];
+            foreach ($croppedCandidates as $candidate) {
+                $pid = (int) $candidate['product_id'];
+                if (! isset($merged[$pid]) || (float) $candidate['score'] > (float) $merged[$pid]['score']) {
+                    $candidate['region'] = $subject['crop'];
+                    $merged[$pid] = $candidate;
+                }
+            }
+        }
+
+        $ranked = array_values($merged);
+        usort($ranked, static fn (array $a, array $b): int => (float) $b['score'] <=> (float) $a['score']);
+
+        return array_slice($ranked, 0, $limit);
+    }
+
+    private function findProductFromScreenshotText(?string $slug, ?string $sku): ?Product
+    {
+        if ($slug !== null && $slug !== '') {
+            $bySlug = Product::query()->published()->where('slug', $slug)->first(['id']);
+            if ($bySlug) {
+                return $bySlug;
+            }
+        }
+
+        if ($sku !== null && $sku !== '') {
+            $bySku = Product::query()->published()->whereRaw('LOWER(sku) = ?', [strtolower($sku)])->first(['id']);
+            if ($bySku) {
+                return $bySku;
+            }
+        }
+
+        return null;
     }
 
     /**

@@ -137,6 +137,59 @@ class AdminAttentionService
     }
 
     /**
+     * Record a deduplicated system alert (e.g. SMS gateway failure or unhandled site error)
+     * so it surfaces on the admin dashboard Attention card without flooding duplicates.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function recordSystemAlert(string $fingerprint, string $title, string $description, array $data = []): ?AdminAttentionItem
+    {
+        try {
+            $existing = AdminAttentionItem::query()
+                ->unresolved()
+                ->byIssueType(AdminAttentionItem::ISSUE_TYPE_SYSTEM_ALERT)
+                ->latest('id')
+                ->limit(50)
+                ->get()
+                ->first(fn (AdminAttentionItem $item): bool => ($item->data['fingerprint'] ?? null) === $fingerprint);
+
+            $nowIso = now()->toIso8601String();
+
+            if ($existing) {
+                $existingData = is_array($existing->data) ? $existing->data : [];
+                $occurrences = ((int) ($existingData['occurrences'] ?? 1)) + 1;
+
+                $existing->update([
+                    'title' => $title,
+                    'description' => $description,
+                    'data' => array_merge($existingData, $data, [
+                        'fingerprint' => $fingerprint,
+                        'occurrences' => $occurrences,
+                        'last_seen_at' => $nowIso,
+                    ]),
+                ]);
+
+                return $existing->fresh();
+            }
+
+            return $this->createGenericIssue(
+                issueType: AdminAttentionItem::ISSUE_TYPE_SYSTEM_ALERT,
+                title: $title,
+                description: $description,
+                order: null,
+                data: array_merge($data, [
+                    'fingerprint' => $fingerprint,
+                    'occurrences' => 1,
+                    'first_seen_at' => $nowIso,
+                    'last_seen_at' => $nowIso,
+                ]),
+            );
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
      * Mark an attention item as resolved.
      */
     public function markAsResolved(AdminAttentionItem $item, ?string $resolutionNotes = null): void

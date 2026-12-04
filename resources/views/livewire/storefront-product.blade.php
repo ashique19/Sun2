@@ -132,6 +132,28 @@
                     </button>
                 </div>
 
+                @php
+                    $whatsappBase = rtrim((string) config('seo.whatsapp_url', ''), '/');
+                    $whatsappText = trim(implode("\n", array_filter([
+                        'আসসালামু আলাইকুম, আমি এই প্রোডাক্টটি সম্পর্কে জানতে / অর্ডার করতে চাই:',
+                        $product->name.($product->sku ? ' (Code: '.$product->sku.')' : ''),
+                        'Price: ৳'.number_format((float) $product->price),
+                        route('product.show', $product->slug),
+                    ])));
+                    $whatsappProductUrl = $whatsappBase !== '' ? $whatsappBase.'?text='.rawurlencode($whatsappText) : null;
+                @endphp
+                @if ($whatsappProductUrl)
+                    <div class="mt-3">
+                        <a href="{{ $whatsappProductUrl }}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            data-product-whatsapp-cta
+                            class="inline-flex w-full items-center justify-center gap-2 rounded-full border border-emerald-600/30 bg-emerald-50/70 px-5 py-2.5 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-100/80 sm:w-auto">
+                            <span>Order / Ask on WhatsApp</span>
+                        </a>
+                    </div>
+                @endif
+
                 @if ($descriptionHtml)
                     <div class="mt-6"
                         @if ($descriptionHasBoth)
@@ -290,6 +312,37 @@
                     </p>
                 @endauth
             </div>
+        </div>
+    </div>
+
+    {{-- Mobile sticky bottom CTA bar --}}
+    <div
+        data-product-mobile-sticky-cta
+        class="fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-2.5 border-t border-[#E0D6C2] bg-white/95 px-3 py-2.5 shadow-[0_-4px_16px_rgba(30,30,30,0.08)] backdrop-blur sm:hidden"
+    >
+        <div class="min-w-0 shrink-0">
+            <div class="text-base font-bold leading-tight text-[#1E1E1E] tabular-nums">৳{{ number_format((float) $product->price) }}</div>
+            @if ($product->isInStock())
+                <div class="text-[11px] font-medium text-emerald-700">In stock</div>
+            @else
+                <div class="text-[11px] font-medium text-rose-600">Out of stock</div>
+            @endif
+        </div>
+        <div class="flex min-w-0 flex-1 items-center justify-end gap-2">
+            @if ($whatsappProductUrl)
+                <a href="{{ $whatsappProductUrl }}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Order or ask on WhatsApp"
+                    class="inline-flex h-10 shrink-0 items-center justify-center rounded-full border border-emerald-600/30 bg-emerald-50 px-3 text-xs font-semibold text-emerald-800">
+                    WhatsApp
+                </a>
+            @endif
+            <button type="button" wire:click="addToCart"
+                @disabled(! $product->isInStock())
+                class="h-10 flex-1 truncate rounded-full bg-[#8F7218] px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-[#7A6114] disabled:cursor-not-allowed disabled:opacity-50">
+                {{ __('storefront.add_to_cart') }}
+            </button>
         </div>
     </div>
 </x-storefront.shell>

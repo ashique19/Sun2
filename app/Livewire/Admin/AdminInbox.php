@@ -1370,7 +1370,14 @@ class AdminInbox extends Component
     {
         AdminAccess::ensureStaffAdmin();
 
+        $beforeState = $this->inboundImageMatchState;
+        $beforeNotices = $this->imageMatchNotices;
+
         $this->syncInboundImageMatchState();
+
+        if ($this->inboundImageMatchState === $beforeState && $this->imageMatchNotices === $beforeNotices) {
+            $this->skipRender();
+        }
     }
 
     /**
@@ -1691,12 +1698,22 @@ class AdminInbox extends Component
     {
         AdminAccess::ensureStaffAdmin();
 
+        $beforeToast = $this->syncToast;
         $result = $sync->poll();
         $this->recordSyncResult($result, announceSuccess: false);
 
         // Local read-state only before render. Defer Graph mark_seen so a slow
         // Facebook call cannot delay Livewire morphing newly synced messages.
         $this->touchOpenThreadAfterSync($result);
+
+        if (
+            ($result['ok'] ?? false)
+            && (int) ($result['messages'] ?? 0) === 0
+            && (int) ($result['conversations'] ?? 0) === 0
+            && $this->syncToast === $beforeToast
+        ) {
+            $this->skipRender();
+        }
     }
 
     /**

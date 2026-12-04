@@ -554,6 +554,7 @@
                         wire:key="inbox-conversation-{{ $conversation->id }}"
                         data-inbox-conversation-id="{{ $conversation->id }}"
                         data-inbox-conversation-name="{{ $displayName }}"
+                        data-inbox-latest-message-id="{{ $latest?->id ?? 0 }}"
                         wire:loading.class="opacity-60"
                         wire:target="selectConversation({{ $conversation->id }})"
                         @click="typeof window.__inboxPrepareThreadHistory === 'function' && window.__inboxPrepareThreadHistory($wire.mobileThreadOpen, {{ $conversation->id }}); $wire.selectConversation({{ $conversation->id }})"

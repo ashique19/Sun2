@@ -310,6 +310,15 @@ const persistFromDom = () => {
     host.querySelectorAll('[data-inbox-conversation-id]').forEach((button) => {
         const id = Number(button.getAttribute('data-inbox-conversation-id') || '0');
         if (id > 0) {
+            const latestMessageId = Number(button.getAttribute('data-inbox-latest-message-id') || '0');
+            const cachedThread = cache.threads[String(id)];
+            if (latestMessageId > 0 && cachedThread && Array.isArray(cachedThread.messages)) {
+                const cachedLastId = Number(cachedThread.messages[cachedThread.messages.length - 1]?.id || '0');
+                if (latestMessageId > cachedLastId) {
+                    delete cache.threads[String(id)];
+                }
+            }
+
             cache.list.push({
                 id,
                 name: (button.getAttribute('data-inbox-conversation-name') || button.textContent || '').trim(),

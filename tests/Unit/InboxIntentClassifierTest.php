@@ -3,15 +3,21 @@
 namespace Tests\Unit;
 
 use App\Enums\InboxIntent;
+use App\Models\ChannelConversation;
+use App\Models\ChannelMessage;
 use App\Services\Admin\GeminiClient;
 use App\Services\Channels\InboxIntentClassifier;
+use App\Services\Channels\InboxQuickReplyMatcher;
 use App\Services\Channels\Text\BanglishNormalizer;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Mockery;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 class InboxIntentClassifierTest extends TestCase
 {
+    use RefreshDatabase;
+
     #[Test]
     public function returns_empty_when_gemini_is_not_configured(): void
     {
@@ -62,5 +68,46 @@ class InboxIntentClassifierTest extends TestCase
 
         $this->assertNull($result['intent']);
         $this->assertNull($result['secondary_intent']);
+    }
+
+    #[Test]
+    public function matcher_surfaces_llm_suggestion_when_flag_is_enabled_and_local_rules_miss(): void
+    {
+        config()->set('channels.inbox.llm_intent_fallback', true);
+
+        $classifier = Mockery::mock(InboxIntentClassifier::class);
+        $classifier->shouldReceive('classify')
+            ->once()
+            ->with('apu amar bashay pathate koto khroch porbe?', [])
+            ->andReturn([
+                'intent' => InboxIntent::Delivery->value,
+                'confidence' => 0.88,
+                'secondary_intent' => null,
+                'reason' => 'Asking delivery cost to home.',
+            ]);
+        $this->app->instance(InboxIntentClassifier::class, $classifier);
+
+        $conversation = new ChannelConversation(['channel' => ChannelConversation::CHANNEL_MESSENGER]);
+        $message = new ChannelMessage([
+            'direction' => ChannelMessage::DIRECTION_INBOUND,
+            'body' => 'apu amar bashay pathate koto khroch porbe?',
+            'sent_at' => now(),
+        ]);
+        $message->id = 999;
+        $conversation->setRelation('messages', collect([$message]));
+
+        $replies = [
+            [
+                'id' => 'qr-delivery',
+                'label' => InboxQuickReplyMatcher::DELIVERY_CHARGE_LABEL,
+                'body' => 'ঢাকার ভিতরে ৮০ টাকা, বাইরে ১৩০ টাকা।',
+            ],
+        ];
+
+        $matches = app(InboxQuickReplyMatcher::class)->matchThread($conversation, $replies);
+
+        $this->assertArrayHasKey(999, $matches);
+        $this->assertSame(InboxQuickReplyMatcher::VIA_LLM, $matches[999]['via']);
+        $this->assertSame('qr-delivery', $matches[999]['id']);
     }
 }

@@ -28,6 +28,8 @@ class InboxQuickReplyMatcher
 
     public const VIA_INTENT = 'intent';
 
+    public const VIA_LLM = 'llm';
+
     /** Send every unreplied inbound photo whose catalog match is strictly above this. */
     public const PRICED_IMAGE_BULK_MIN_PERCENT = 84.0;
 
@@ -167,7 +169,96 @@ class InboxQuickReplyMatcher
             }
         }
 
+        if (config('channels.inbox.llm_intent_fallback', false)) {
+            $latestInbound = $messages->last();
+            if (
+                $latestInbound instanceof ChannelMessage
+                && ! isset($out[(int) $latestInbound->id])
+                && trim((string) ($latestInbound->body ?? '')) !== ''
+            ) {
+                $llmMatch = $this->matchViaLlmFallback($conversation, $latestInbound, $replies, $hasInboundProductImages);
+                if ($llmMatch !== null && ! $this->shouldSuppressColorGuaranteeMatch($conversation, $llmMatch)) {
+                    $out[(int) $latestInbound->id] = $llmMatch;
+                }
+            }
+        }
+
         return $out;
+    }
+
+    /**
+     * Opt-in suggestion-only LLM fallback for the latest unmatched inbound message.
+     *
+     * @param  list<array{id: string, label: string, body: string}>  $replies
+     * @return array{id: string, label: string, body: string, via: string, intent: ?string, tagged: bool}|null
+     */
+    private function matchViaLlmFallback(
+        ChannelConversation $conversation,
+        ChannelMessage $message,
+        array $replies,
+        bool $hasInboundProductImages,
+    ): ?array {
+        $context = $conversation->messages
+            ->sortBy(fn (ChannelMessage $m) => [$m->sent_at?->getTimestamp() ?? 0, $m->id])
+            ->filter(fn (ChannelMessage $m): bool => $m->id !== $message->id && trim((string) ($m->body ?? '')) !== '')
+            ->take(-3)
+            ->map(fn (ChannelMessage $m): string => ($m->direction === ChannelMessage::DIRECTION_OUTBOUND ? 'Staff: ' : 'Customer: ').trim((string) $m->body))
+            ->values()
+            ->all();
+
+        $classification = app(InboxIntentClassifier::class)->classify((string) $message->body, $context);
+        $intent = $classification['intent'];
+
+        if ($intent === null || $classification['confidence'] < InboxIntentClassifier::SUGGEST_MIN_CONFIDENCE) {
+            return null;
+        }
+
+        $reply = $this->findReplyForLlmIntent($intent, $replies);
+        if ($reply === null) {
+            return null;
+        }
+
+        $candidate = [
+            'id' => $reply['id'],
+            'label' => $reply['label'],
+            'body' => $reply['body'],
+            'via' => self::VIA_LLM,
+            'intent' => $intent,
+            'tagged' => false,
+        ];
+
+        if ($this->shouldSuppressWhichProductMatch($message, $candidate, $hasInboundProductImages)) {
+            return null;
+        }
+
+        return $candidate;
+    }
+
+    /**
+     * @param  list<array{id: string, label: string, body: string}>  $replies
+     * @return array{id: string, label: string, body: string}|null
+     */
+    private function findReplyForLlmIntent(string $intent, array $replies): ?array
+    {
+        foreach ($replies as $reply) {
+            $matched = match ($intent) {
+                InboxIntent::Greeting->value => $this->isHiReply($reply),
+                InboxIntent::ColorGuarantee->value => $this->isColorGuaranteeReply($reply),
+                InboxIntent::Delivery->value => $this->isDeliveryChargeReply($reply),
+                InboxIntent::Order->value => $this->isOrderProcessReply($reply),
+                InboxIntent::Negotiate->value => $this->isPriceNegotiateReply($reply),
+                InboxIntent::Price->value => $this->isWhichProductReply($reply),
+                'location' => $this->isLocationReply($reply),
+                'advance' => $this->isAdvanceReply($reply),
+                default => false,
+            };
+
+            if ($matched) {
+                return $reply;
+            }
+        }
+
+        return null;
     }
 
     /**

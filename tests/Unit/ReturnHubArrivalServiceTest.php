@@ -303,4 +303,51 @@ class ReturnHubArrivalServiceTest extends TestCase
         $this->assertTrue($awaiting->contains('id', $order->id));
         $this->assertNotNull($order->fresh()->return_hub_arrived_at);
     }
+
+    #[Test]
+    public function linked_replacement_return_status_routes_hub_arrival_to_original_without_duplicating_return_pending(): void
+    {
+        $original = Order::query()->create([
+            'order_number' => '27700',
+            'name' => 'Exchange Customer',
+            'phone' => '01700000002',
+            'address' => 'Dhaka',
+            'status' => 'delivered',
+            'subtotal' => 800,
+            'total' => 800,
+            'has_return' => true,
+            'placed_at' => now()->subDays(5),
+        ]);
+
+        $replacement = Order::query()->create([
+            'order_number' => '27795',
+            'name' => 'Exchange Customer',
+            'phone' => '01700000002',
+            'address' => 'Dhaka',
+            'status' => 'delivered',
+            'subtotal' => 0,
+            'total' => 0,
+            'has_return' => false,
+            'is_replacement' => true,
+            'exchange_of_order_id' => $original->id,
+            'placed_at' => now()->subDay(),
+        ]);
+
+        $observed = $this->service()->observeMessage(
+            $replacement,
+            'Consignment Return status has been updated to Rider Assigned',
+            '2026-12-04 09:22:10',
+            [
+                'notification_type' => 'tracking_update',
+                'original_notification_type' => 'return_status',
+                'return_status' => 'assigned',
+                'tracking_message' => 'Consignment Return status has been updated to Rider Assigned',
+            ],
+        );
+
+        $this->assertTrue($observed);
+        $this->assertNotNull($original->fresh()->return_hub_arrived_at);
+        $this->assertFalse((bool) $replacement->fresh()->has_return);
+        $this->assertNull($replacement->fresh()->return_hub_arrived_at);
+    }
 }

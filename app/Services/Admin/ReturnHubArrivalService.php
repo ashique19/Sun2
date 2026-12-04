@@ -82,19 +82,43 @@ class ReturnHubArrivalService
             return false;
         }
 
-        if (! $order->has_return && $this->shouldAutoFlagReturnPending($order)) {
-            app(OrderDeliveryReturnService::class)->setHasReturn($order, true);
-            $order = $order->fresh();
+        $target = $this->resolveHubArrivalTarget($order);
+
+        if (! $target->has_return && $this->shouldAutoFlagReturnPending($target)) {
+            app(OrderDeliveryReturnService::class)->setHasReturn($target, true);
+            $target = $target->fresh();
         }
 
-        if (! $order->has_return) {
+        if (! $target->has_return) {
             return false;
         }
 
         $arrivedAt = $this->parseTimestamp($timestamp) ?? now();
-        $this->markArrived($order, $arrivedAt);
+        $this->markArrived($target, $arrivedAt);
 
         return true;
+    }
+
+    /**
+     * When a linked replacement parcel carries the customer's exchange return back
+     * under its own Steadfast consignment, attribute hub arrival to the original
+     * order so the same exchange parcel is not listed twice on Return Pending.
+     */
+    private function resolveHubArrivalTarget(Order $order): Order
+    {
+        if (
+            (bool) $order->is_replacement
+            && $order->exchange_of_order_id !== null
+            && ! in_array($order->status, ['cancelled', 'returned'], true)
+        ) {
+            $original = Order::query()->find((int) $order->exchange_of_order_id);
+
+            if ($original) {
+                return $original;
+            }
+        }
+
+        return $order;
     }
 
     /**
@@ -153,7 +177,8 @@ class ReturnHubArrivalService
     }
 
     /**
-     * Scan stored courier_data logs and stamp hub arrival when found.
+     * Scan stored courier_data logs (including linked replacement consignments)
+     * and stamp hub arrival when found.
      */
     public function syncFromCourierLogs(Order $order): bool
     {
@@ -161,9 +186,13 @@ class ReturnHubArrivalService
             return false;
         }
 
-        $order->loadMissing('courierLogs');
+        $order->loadMissing(['courierLogs', 'replacements.courierLogs']);
 
-        foreach ($order->courierLogs as $log) {
+        $logs = $order->courierLogs->concat(
+            $order->replacements->flatMap(fn (Order $replacement) => $replacement->courierLogs)
+        );
+
+        foreach ($logs as $log) {
             $data = is_array($log->api_data) ? $log->api_data : [];
 
             if (! $this->isHubArrivalPayload($data)) {
@@ -187,7 +216,7 @@ class ReturnHubArrivalService
         $orders = Order::query()
             ->where('has_return', true)
             ->whereNull('return_hub_arrived_at')
-            ->with('courierLogs')
+            ->with(['courierLogs', 'replacements.courierLogs'])
             ->orderByDesc('id')
             ->limit($limit)
             ->get();

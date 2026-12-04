@@ -9,6 +9,7 @@ use App\Models\InboxQuickReplyExample;
 use App\Models\Product;
 use App\Services\Channels\Matchers\ColorGuaranteeIntentMatcher;
 use App\Services\Channels\Matchers\GreetingIntentMatcher;
+use App\Services\Channels\Text\BanglishNormalizer;
 use Illuminate\Support\Collection;
 
 class InboxQuickReplyMatcher
@@ -1499,17 +1500,7 @@ class InboxQuickReplyMatcher
 
     public function normalize(string $text): string
     {
-        $text = mb_strtolower($text);
-        $text = strtr($text, [
-            '০' => '0', '১' => '1', '২' => '2', '৩' => '3', '৪' => '4',
-            '৫' => '5', '৬' => '6', '৭' => '7', '৮' => '8', '৯' => '9',
-            "\u{200C}" => '', "\u{200D}" => '',
-        ]);
-        // Keep combining marks (Bengali matras). Stripping them collapsed
-        // “টাকা” to “টক”, which then matched inside গ্যারান্টি+কালার / প্রডাক্ট.
-        $text = preg_replace('/[^\p{L}\p{M}\p{N}\s]+/u', ' ', $text) ?? $text;
-
-        return trim(preg_replace('/\s+/u', ' ', $text) ?? $text);
+        return app(BanglishNormalizer::class)->normalize($text);
     }
 
     public function compact(string $text): string

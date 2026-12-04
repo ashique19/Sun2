@@ -175,7 +175,7 @@
     data-inbox-image-zoom-modal
 >
     {{-- Top Control Bar --}}
-    <div class="z-10 flex w-full flex-wrap items-center justify-between gap-2 bg-gradient-to-b from-black/80 to-transparent px-3 py-2.5 text-white sm:flex-nowrap sm:px-6 sm:py-3">
+    <div class="z-10 flex w-full items-center justify-between gap-2 bg-gradient-to-b from-black/80 to-transparent px-3 py-3 text-white sm:px-6">
         <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <span class="rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold tabular-nums text-white/90 sm:px-3">
                 <span x-text="Math.round(scale * 100) + '%'">100%</span>
@@ -183,8 +183,8 @@
             <span x-show="rotation !== 0" x-cloak class="rounded-full bg-white/10 px-2 py-1 text-[11px] text-white/70" x-text="rotation + '°'"></span>
         </div>
 
-        {{-- Primary actions (always visible on top-right on mobile) --}}
-        <div class="order-2 flex shrink-0 items-center gap-1.5 sm:order-3 sm:gap-2">
+        {{-- Action buttons --}}
+        <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {{-- Edit (crop, text) & send to customer --}}
             <button
                 type="button"
@@ -194,50 +194,34 @@
                 title="Edit (crop, add text) and send to customer"
                 aria-label="Edit and send to customer"
                 data-inbox-zoom-edit-send
-                class="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#C9A227] px-3 text-xs font-semibold text-white shadow transition hover:bg-[#b59020] active:scale-95 sm:px-3.5"
+                class="inline-flex h-9 w-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#C9A227] text-xs font-semibold text-white shadow transition hover:bg-[#b59020] active:scale-95 sm:w-auto sm:px-3.5"
             >
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-3.5 w-3.5 shrink-0" aria-hidden="true">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4 shrink-0 sm:h-3.5 sm:w-3.5" aria-hidden="true">
                     <path d="M2.695 14.763l-1.262 3.154a.5.5 0 00.65.65l3.155-1.262a4 4 0 001.343-.885L17.5 5.5a2.121 2.121 0 00-3-3L3.58 13.42a4 4 0 00-.885 1.343z"/>
                 </svg>
-                <span>Edit &amp; send</span>
+                <span class="hidden sm:inline">Edit &amp; send</span>
             </button>
 
-            {{-- Close --}}
-            <button
-                type="button"
-                x-on:click.stop="hide()"
-                title="Close (Esc)"
-                aria-label="Close viewer"
-                class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/25 text-white transition hover:bg-white/40 active:scale-95"
-            >
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-5 w-5">
-                    <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
-                </svg>
-            </button>
-        </div>
-
-        {{-- Viewport controls (second row on mobile, inline before primary actions on desktop) --}}
-        <div class="order-3 flex w-full items-center justify-center gap-1.5 sm:order-2 sm:ml-auto sm:w-auto sm:justify-end sm:gap-2">
-            {{-- Zoom In --}}
+            {{-- Zoom In (desktop only; mobile uses pinch/tap) --}}
             <button
                 type="button"
                 x-on:click.stop="zoomIn()"
                 title="Zoom in (+)"
                 aria-label="Zoom in"
-                class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25 active:scale-95"
+                class="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25 active:scale-95 sm:inline-flex"
             >
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4">
                     <path d="M10.75 4.75a.75.75 0 00-1.5 0v4.5h-4.5a.75.75 0 000 1.5h4.5v4.5a.75.75 0 001.5 0v-4.5h4.5a.75.75 0 000-1.5h-4.5v-4.5z" />
                 </svg>
             </button>
 
-            {{-- Zoom Out --}}
+            {{-- Zoom Out (desktop only; mobile uses pinch/tap) --}}
             <button
                 type="button"
                 x-on:click.stop="zoomOut()"
                 title="Zoom out (-)"
                 aria-label="Zoom out"
-                class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25 active:scale-95"
+                class="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25 active:scale-95 sm:inline-flex"
             >
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4">
                     <path fill-rule="evenodd" d="M4 10a.75.75 0 01.75-.75h10.5a.75.75 0 010 1.5H4.75A.75.75 0 014 10z" clip-rule="evenodd" />
@@ -282,6 +266,19 @@
                     <path fill-rule="evenodd" d="M6.194 12.753a.75.75 0 001.06.053L16.5 4.44v2.81a.75.75 0 001.5 0v-4.5a.75.75 0 00-.75-.75h-4.5a.75.75 0 000 1.5h2.553l-9.156 8.194a.75.75 0 00-.053 1.06z" clip-rule="evenodd" />
                 </svg>
             </a>
+
+            {{-- Close --}}
+            <button
+                type="button"
+                x-on:click.stop="hide()"
+                title="Close (Esc)"
+                aria-label="Close viewer"
+                class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/25 text-white transition hover:bg-white/40 active:scale-95"
+            >
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-5 w-5">
+                    <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
+                </svg>
+            </button>
         </div>
     </div>
 
@@ -308,7 +305,7 @@
             alt="Zoomed photo"
             x-on:click="toggleZoom()"
             :style="`transform: translate3d(${panX}px, ${panY}px, 0) scale(${scale}) rotate(${rotation}deg); transition: ${isDragging ? 'none' : 'transform 180ms cubic-bezier(0.2, 0, 0.2, 1)'};`"
-            class="max-h-[calc(100dvh-10rem)] max-w-[calc(100vw-2rem)] select-none object-contain pointer-events-auto sm:max-h-[calc(100dvh-7rem)]"
+            class="max-h-[calc(100dvh-7rem)] max-w-[calc(100vw-2rem)] select-none object-contain pointer-events-auto"
             draggable="false"
         >
     </div>
@@ -316,6 +313,6 @@
     {{-- Bottom hint bar --}}
     <div class="z-10 py-2.5 text-center text-xs text-white/50 bg-gradient-to-t from-black/80 to-transparent">
         <span class="hidden sm:inline">Click image to toggle 2x zoom · Scroll wheel to zoom · Drag to pan when zoomed · Esc to close</span>
-        <span class="sm:hidden">Pinch or tap buttons to zoom · Drag to pan</span>
+        <span class="sm:hidden">Pinch or tap to zoom · Drag to pan</span>
     </div>
 </div>

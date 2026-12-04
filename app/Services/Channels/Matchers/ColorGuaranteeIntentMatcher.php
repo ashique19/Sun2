@@ -4,6 +4,7 @@ namespace App\Services\Channels\Matchers;
 
 use App\Enums\InboxIntent;
 use App\Services\Channels\Contracts\IntentMatcherInterface;
+use App\Services\Channels\Text\BanglishNormalizer;
 
 class ColorGuaranteeIntentMatcher implements IntentMatcherInterface
 {
@@ -45,7 +46,14 @@ class ColorGuaranteeIntentMatcher implements IntentMatcherInterface
 
         $labelNeedle = $this->compact(self::COLOR_GUARANTEE_LABEL);
 
-        return $labelNeedle !== '' && str_contains($compact, $labelNeedle);
+        if ($labelNeedle !== '' && str_contains($compact, $labelNeedle)) {
+            return true;
+        }
+
+        $normalizer = app(BanglishNormalizer::class);
+
+        return $normalizer->fuzzyContainsKeyword($text, ['color', 'colour', 'kalar'])
+            && $normalizer->fuzzyContainsKeyword($text, ['guarantee', 'warranty']);
     }
 
     private function compact(string $value): string

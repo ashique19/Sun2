@@ -387,7 +387,25 @@ class InboxQuickReplyMatcher
             }
         }
 
-        return $bestIntent;
+        if ($bestIntent !== null) {
+            return $bestIntent;
+        }
+
+        $normalizer = app(BanglishNormalizer::class);
+        $fuzzyIntents = [
+            self::INTENT_NEGOTIATE => ['discount', 'negotiate', 'bargain', 'cheaper', 'komaben'],
+            self::INTENT_DELIVERY => ['delivery', 'pouchabe', 'shipping', 'courier'],
+            self::INTENT_ORDER => ['booking', 'orderkorbo', 'kivabe'],
+            self::INTENT_PRICE => ['price', 'prize', 'kototaka'],
+        ];
+
+        foreach ($fuzzyIntents as $intent => $keywords) {
+            if ($normalizer->fuzzyContainsKeyword($text, $keywords)) {
+                return $intent;
+            }
+        }
+
+        return null;
     }
 
     public function looksLikePriceQuery(string $text): bool
@@ -416,7 +434,10 @@ class InboxQuickReplyMatcher
             }
         }
 
-        return false;
+        return app(BanglishNormalizer::class)->fuzzyContainsKeyword(
+            $text,
+            ['discount', 'negotiate', 'bargain', 'cheaper', 'komaben'],
+        );
     }
 
     /**

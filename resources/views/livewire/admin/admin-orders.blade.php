@@ -118,6 +118,14 @@
                         <div class="min-w-0 sm:flex-1">
                             <div class="font-medium text-[#1E1E1E]">{{ $order->name }}</div>
                             <div class="text-sm text-[#8C8474]">{{ $order->phone }}</div>
+                            @if ($customerRisk = $customerRiskByOrderId[$order->id] ?? null)
+                                <span data-customer-risk="{{ $customerRisk['level'] }}" @class([
+                                    'mt-1 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold',
+                                    'bg-rose-100 text-rose-800' => $customerRisk['level'] === 'high_risk',
+                                    'bg-amber-100 text-amber-800' => $customerRisk['level'] === 'caution',
+                                    'bg-emerald-100 text-emerald-800' => $customerRisk['level'] === 'repeat',
+                                ])>{{ $customerRisk['label'] }}</span>
+                            @endif
                             <x-admin.order-placed-by :order="$order" class="mt-0.5" />
                             @php($areaCity = collect([$order->area, $order->city])->filter()->implode(', '))
                             @if ($areaCity !== '' || filled($order->address))
@@ -296,6 +304,14 @@
                                     <div class="flex flex-wrap items-center gap-1.5 text-sm text-[#8C8474]">
                                         <span>{{ $order->phone }}</span>
                                         <span data-copy-feedback class="hidden text-[10px] font-semibold uppercase text-emerald-600">Copied</span>
+                                        @if ($customerRisk = $customerRiskByOrderId[$order->id] ?? null)
+                                            <span data-customer-risk="{{ $customerRisk['level'] }}" @class([
+                                                'inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold',
+                                                'bg-rose-100 text-rose-800' => $customerRisk['level'] === 'high_risk',
+                                                'bg-amber-100 text-amber-800' => $customerRisk['level'] === 'caution',
+                                                'bg-emerald-100 text-emerald-800' => $customerRisk['level'] === 'repeat',
+                                            ])>{{ $customerRisk['label'] }}</span>
+                                        @endif
                                     </div>
                                 </div>
                                 @if ($areaCity !== '' || filled($order->address))

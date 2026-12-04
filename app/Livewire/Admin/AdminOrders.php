@@ -6,6 +6,7 @@ use App\Livewire\Concerns\ManagesProductImagePreview;
 use App\Models\Courier;
 use App\Models\Order;
 use App\Services\Admin\AdminOrderService;
+use App\Services\Admin\CustomerOrderRiskService;
 use App\Services\Admin\OpenNewOrderFinder;
 use App\Services\Admin\OrderDeliveryReturnService;
 use App\Services\Admin\OrderDispatchService;
@@ -1225,9 +1226,14 @@ class AdminOrders extends Component
             ? app(OpenNewOrderFinder::class)->mapForOrders($orders->getCollection())
             : [];
 
+        $customerRiskByOrderId = in_array($this->segment, ['new', 'draft-ai', 'all'], true)
+            ? app(CustomerOrderRiskService::class)->summarizeForOrders($orders->getCollection())
+            : [];
+
         return view('livewire.admin.admin-orders', [
             'orders' => $orders,
             'openNewByOrderId' => $openNewByOrderId,
+            'customerRiskByOrderId' => $customerRiskByOrderId,
             'segment' => $this->segment,
             'segmentLabel' => AdminOrderSegment::label($this->segment),
             'segments' => AdminOrderSegment::SEGMENTS,

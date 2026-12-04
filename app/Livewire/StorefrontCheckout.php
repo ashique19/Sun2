@@ -7,6 +7,7 @@ use App\Models\City;
 use App\Models\Coupon;
 use App\Services\Orders\CouponStackingService;
 use App\Services\Reseller\ResellerResolver;
+use App\Services\Storefront\AbandonedCheckoutService;
 use App\Services\Storefront\AddressLocationGuesser;
 use App\Services\Storefront\CartService;
 use App\Services\Storefront\CheckoutOtpService;
@@ -364,10 +365,22 @@ class StorefrontCheckout extends Component
                 'reseller_id' => $resolvedReseller?->id,
             ], $appliedCoupons);
 
+            app(AbandonedCheckoutService::class)->clearForPhone($this->phone);
+
             $this->redirect(route('checkout.confirmation', $order), navigate: true);
         } catch (\Throwable $e) {
             $this->otpError = $e->getMessage();
         }
+    }
+
+    public function updatedPhone(string $value): void
+    {
+        app(AbandonedCheckoutService::class)->capture(
+            $value,
+            $this->name,
+            $this->address,
+            app(CartService::class),
+        );
     }
 
     public function backToDetails(): void

@@ -10,6 +10,7 @@ use App\Services\Admin\AdminAttentionService;
 use App\Services\Admin\OrderDeliveryReturnService;
 use App\Services\Admin\OrderStatusService;
 use App\Services\Admin\ReturnHubArrivalService;
+use App\Services\Channels\CourierHoldFollowUpService;
 use App\Services\Orders\OrderCourierChargeSync;
 use App\Services\Orders\OrderDeliverySettlement;
 use App\Services\Orders\OrderPaymentSync;
@@ -134,6 +135,10 @@ class SteadfastWebhookProcessor
             $this->recordHistory($order, $order->status, $message);
 
             return;
+        }
+
+        if ($steadfastStatus === 'hold') {
+            app(CourierHoldFollowUpService::class)->notifyIfEligible($order);
         }
 
         $extra = [];

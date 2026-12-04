@@ -175,6 +175,9 @@ return [
         // Opt-in Gemini intent classifier fallback for suggestion chips when local rules miss.
         'llm_intent_fallback' => filter_var(env('CHANNEL_INBOX_LLM_INTENT_FALLBACK', false), FILTER_VALIDATE_BOOL),
 
+        // Auto-send a single Messenger follow-up when Steadfast reports a parcel as hold.
+        'auto_hold_followup' => filter_var(env('CHANNEL_INBOX_AUTO_HOLD_FOLLOWUP', true), FILTER_VALIDATE_BOOL),
+
         // Composer chips — label shown in UI, body inserted into the reply box.
         'quick_replies' => [
             ['label' => 'Salaam', 'body' => 'আসসালামু আলাইকুম'],

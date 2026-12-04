@@ -12,7 +12,7 @@ import { inboxDesiredConversationId, shouldKeepCachedThread } from './inbox-thre
 const VERSION = 2;
 const MAX_THREADS = 40;
 const MAX_BYTES = 3_500_000;
-const PREFETCH_BATCH = 6;
+const PREFETCH_BATCH = 12;
 const PREFETCH_GAP_MS = 8000;
 const HOVER_PREFETCH_DELAY_MS = 80;
 const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;

@@ -17,10 +17,13 @@ class SocialPostPublication extends Model
     }
 
     public const CHANNEL_FACEBOOK = 'facebook';
+
     public const CHANNEL_INSTAGRAM = 'instagram';
 
     public const STATUS_PENDING = 'pending';
+
     public const STATUS_SUCCESS = 'success';
+
     public const STATUS_FAILED = 'failed';
 
     public function socialPost(): BelongsTo
@@ -28,4 +31,3 @@ class SocialPostPublication extends Model
         return $this->belongsTo(SocialPost::class, 'social_post_id');
     }
 }
-

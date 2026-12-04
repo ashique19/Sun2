@@ -35,4 +35,3 @@ return new class extends Migration
         Schema::dropIfExists('social_post_publications');
     }
 };
-

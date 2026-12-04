@@ -3,9 +3,9 @@
 namespace App\Livewire;
 
 use App\Models\SocialPost;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
-use Illuminate\Support\Str;
 
 #[Layout('components.layouts.app')]
 class StorefrontSocialPostShow extends Component
@@ -41,4 +41,3 @@ class StorefrontSocialPostShow extends Component
         ])->title(trim((string) Str::limit(strip_tags($post->body), 65, '')) ?: (string) config('seo.default_title'));
     }
 }
-

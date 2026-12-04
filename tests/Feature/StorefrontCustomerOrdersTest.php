@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Livewire\StorefrontAccount;
 use App\Livewire\StorefrontOrderDetail;
+use App\Livewire\StorefrontOrderHistory;
 use App\Models\Courier;
 use App\Models\CourierData;
 use App\Models\Order;
@@ -75,7 +76,7 @@ class StorefrontCustomerOrdersTest extends TestCase
 
         $this->actingAs($user);
 
-        Livewire::test(\App\Livewire\StorefrontOrderHistory::class)
+        Livewire::test(StorefrontOrderHistory::class)
             ->assertSee(__('storefront.view_details_tracking_btn'))
             ->assertSee('#4001');
     }

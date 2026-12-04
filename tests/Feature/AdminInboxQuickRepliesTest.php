@@ -43,7 +43,7 @@ class AdminInboxQuickRepliesTest extends TestCase
             ->assertSeeHtml('data-admin-shortcut="products"')
             ->assertSeeHtml('data-admin-shortcut="orders"')
             ->assertSeeHtml('data-admin-shortcut="inbox"')
-            ->assertDontSeeHtml('data-inbox-snapshot-root')
+            ->assertDontSeeHtml('data-inbox-snapshot-url=')
             ->assertDontSeeHtml('data-inbox-mobile-thread="1"')
             ->getContent();
 

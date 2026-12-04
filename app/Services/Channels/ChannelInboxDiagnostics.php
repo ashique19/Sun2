@@ -6,6 +6,7 @@ use App\Models\ChannelConversation;
 use App\Models\Setting;
 use App\Services\Facebook\FacebookPageTokenService;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 
 class ChannelInboxDiagnostics
 {
@@ -30,10 +31,9 @@ class ChannelInboxDiagnostics
      */
     public function forInbox(array $filters = []): array
     {
-        $total = ChannelConversation::query()->count();
-        $messengerCount = ChannelConversation::query()
-            ->where('channel', ChannelConversation::CHANNEL_MESSENGER)
-            ->count();
+        $counts = $this->conversationCounts();
+        $total = $counts['total'];
+        $messengerCount = $counts['messenger'];
 
         $filtersActive = ($filters['channel'] ?? '') !== ''
             || ($filters['unread'] ?? '') !== ''
@@ -266,5 +266,34 @@ class ChannelInboxDiagnostics
         } catch (\Throwable) {
             return $iso;
         }
+    }
+
+    /**
+     * @return array{total: int, messenger: int}
+     */
+    private function conversationCounts(): array
+    {
+        $compute = static function (): array {
+            $row = ChannelConversation::query()
+                ->selectRaw('COUNT(*) as total_count, SUM(CASE WHEN channel = ? THEN 1 ELSE 0 END) as messenger_count', [
+                    ChannelConversation::CHANNEL_MESSENGER,
+                ])
+                ->first();
+
+            return [
+                'total' => (int) ($row?->total_count ?? 0),
+                'messenger' => (int) ($row?->messenger_count ?? 0),
+            ];
+        };
+
+        if (app()->runningUnitTests()) {
+            return $compute();
+        }
+
+        return Cache::remember(
+            'channels.inbox.diagnostics.counts',
+            now()->addSeconds(15),
+            $compute,
+        );
     }
 }

@@ -2576,7 +2576,17 @@ class AdminInbox extends Component
         $query = ChannelConversation::query()
             ->with([
                 'draftOrder:id,order_number,status,name,phone,address,total',
-                'latestMessage',
+                'latestMessage' => fn ($q) => $q->select([
+                    'channel_messages.id',
+                    'channel_messages.channel_conversation_id',
+                    'channel_messages.direction',
+                    'channel_messages.body',
+                    'channel_messages.media_url',
+                    'channel_messages.media_path',
+                    'channel_messages.media_mime',
+                    'channel_messages.raw_payload',
+                    'channel_messages.sent_at',
+                ]),
             ])
             ->orderByRaw('COALESCE(last_inbound_at, last_outbound_at, created_at) desc');
 
@@ -2634,7 +2644,7 @@ class AdminInbox extends Component
                     'user:id,phone',
                     'messages' => function ($q) use ($threadSearch, $threadSince) {
                         $q->with([
-                            'replyTo',
+                            'replyTo:id,channel_conversation_id,direction,body,media_url,media_path,media_mime,raw_payload,sent_at',
                             'matchedProduct:id,name,sku,price,slug',
                             'matchedProduct.images' => fn ($images) => $images->orderByDesc('is_primary')->orderBy('sort_order')->limit(1),
                         ])->orderBy('sent_at')->orderBy('id');

@@ -14,46 +14,89 @@ const MAX_THREADS = 40;
 const MAX_BYTES = 3_500_000;
 const PREFETCH_BATCH = 6;
 const PREFETCH_GAP_MS = 8000;
+const HOVER_PREFETCH_DELAY_MS = 80;
 const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 let paintedConversationId = 0;
 let prefetchTimer = null;
+let hoverPrefetchTimer = null;
+let flushTimer = null;
 let lastPrefetchAt = 0;
+let memoryCache = null;
+const inFlightPrefetch = new Set();
 
 const root = () => document.querySelector('[data-inbox-snapshot-root]');
 
 const storageKey = (userId) => `sun-inbox-cache:v${VERSION}:${userId}`;
 
+const emptyCache = (userId) => ({ userId, savedAt: 0, list: [], threads: {} });
+
 const readCache = (userId) => {
     if (! userId) {
-        return { userId, savedAt: 0, list: [], threads: {} };
+        return emptyCache(userId);
+    }
+
+    if (memoryCache && memoryCache.userId === userId) {
+        return memoryCache;
     }
 
     try {
         const raw = localStorage.getItem(storageKey(userId));
         if (! raw) {
-            return { userId, savedAt: 0, list: [], threads: {} };
+            memoryCache = emptyCache(userId);
+
+            return memoryCache;
         }
 
         const parsed = JSON.parse(raw);
         if (! parsed || parsed.userId !== userId || typeof parsed.threads !== 'object') {
-            return { userId, savedAt: 0, list: [], threads: {} };
+            memoryCache = emptyCache(userId);
+
+            return memoryCache;
         }
 
         if (parsed.savedAt && Date.now() - Number(parsed.savedAt) > CACHE_TTL_MS) {
             localStorage.removeItem(storageKey(userId));
+            memoryCache = emptyCache(userId);
 
-            return { userId, savedAt: 0, list: [], threads: {} };
+            return memoryCache;
         }
 
-        return {
+        memoryCache = {
             userId,
             savedAt: Number(parsed.savedAt) || 0,
             list: Array.isArray(parsed.list) ? parsed.list : [],
             threads: parsed.threads && typeof parsed.threads === 'object' ? parsed.threads : {},
         };
+
+        return memoryCache;
     } catch {
-        return { userId, savedAt: 0, list: [], threads: {} };
+        memoryCache = emptyCache(userId);
+
+        return memoryCache;
+    }
+};
+
+const flushCacheToStorage = (cache) => {
+    if (! cache?.userId) {
+        return;
+    }
+
+    try {
+        let payload = JSON.stringify(cache);
+        while (payload.length > MAX_BYTES) {
+            const oldest = Object.keys(cache.threads)
+                .map((id) => ({ id, at: Number(cache.threads[id]?.savedAt) || 0 }))
+                .sort((a, b) => a.at - b.at)[0];
+            if (! oldest) {
+                break;
+            }
+            delete cache.threads[oldest.id];
+            payload = JSON.stringify(cache);
+        }
+        localStorage.setItem(storageKey(cache.userId), payload);
+    } catch {
+        // Quota or private mode — skip cache; Livewire still works.
     }
 };
 
@@ -73,22 +116,23 @@ const writeCache = (cache) => {
     }
 
     cache.savedAt = Date.now();
+    memoryCache = cache;
 
-    try {
-        let payload = JSON.stringify(cache);
-        while (payload.length > MAX_BYTES) {
-            const oldest = Object.keys(cache.threads)
-                .map((id) => ({ id, at: Number(cache.threads[id]?.savedAt) || 0 }))
-                .sort((a, b) => a.at - b.at)[0];
-            if (! oldest) {
-                break;
-            }
-            delete cache.threads[oldest.id];
-            payload = JSON.stringify(cache);
+    if (flushTimer !== null) {
+        return;
+    }
+
+    const run = () => {
+        flushTimer = null;
+        if (memoryCache) {
+            flushCacheToStorage(memoryCache);
         }
-        localStorage.setItem(storageKey(cache.userId), payload);
-    } catch {
-        // Quota or private mode — skip cache; Livewire still works.
+    };
+
+    if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
+        flushTimer = window.requestIdleCallback(run, { timeout: 1000 });
+    } else {
+        flushTimer = setTimeout(run, 0);
     }
 };
 
@@ -199,6 +243,15 @@ const hideOverlay = (options = {}) => {
     }, OVERLAY_FADE_MS);
 };
 
+const skeletonHtml = () => (
+    '<div class="space-y-3 py-2 animate-pulse" aria-hidden="true">'
+    + '<div class="flex justify-start"><div class="h-10 w-48 rounded-2xl rounded-bl-md bg-[#EFE7D6]/80"></div></div>'
+    + '<div class="flex justify-end"><div class="h-9 w-40 rounded-2xl rounded-br-md bg-[#C9A227]/35"></div></div>'
+    + '<div class="flex justify-start"><div class="h-14 w-56 rounded-2xl rounded-bl-md bg-[#EFE7D6]/80"></div></div>'
+    + '<div class="flex justify-end"><div class="h-10 w-36 rounded-2xl rounded-br-md bg-[#C9A227]/35"></div></div>'
+    + '</div>'
+);
+
 const showOverlay = (thread) => {
     const el = overlay();
     if (! el || ! thread) {
@@ -208,14 +261,21 @@ const showOverlay = (thread) => {
     const name = el.querySelector('[data-inbox-cache-thread-name]');
     const windowEl = el.querySelector('[data-inbox-cache-thread-window]');
     const scroller = el.querySelector('[data-inbox-cache-thread-messages]');
+    const hasMessages = Array.isArray(thread.messages);
     if (name) {
         name.textContent = thread.name || 'Conversation';
     }
     if (windowEl) {
-        windowEl.textContent = thread.window ? 'Within 24h' : 'Outside 24h window';
+        if (! hasMessages) {
+            windowEl.textContent = 'Loading conversation…';
+        } else {
+            windowEl.textContent = thread.window ? 'Within 24h' : 'Outside 24h window';
+        }
     }
     if (scroller) {
-        scroller.innerHTML = (thread.messages || []).map(messageHtml).join('');
+        scroller.innerHTML = hasMessages
+            ? thread.messages.map(messageHtml).join('')
+            : skeletonHtml();
         scroller.scrollTop = scroller.scrollHeight;
     }
 
@@ -298,7 +358,7 @@ const schedulePrefetch = (host, cache) => {
 
     const missing = cache.list
         .map((row) => Number(row.id))
-        .filter((id) => id > 0 && ! cache.threads[String(id)])
+        .filter((id) => id > 0 && ! cache.threads[String(id)] && ! inFlightPrefetch.has(id))
         .slice(0, PREFETCH_BATCH);
 
     if (missing.length === 0) {
@@ -309,16 +369,25 @@ const schedulePrefetch = (host, cache) => {
     prefetchTimer = setTimeout(() => prefetch(url, missing, cache.userId), 400);
 };
 
-const prefetch = async (url, ids, userId) => {
-    if (Date.now() - lastPrefetchAt < PREFETCH_GAP_MS) {
+const prefetch = async (url, ids, userId, { immediate = false } = {}) => {
+    const pendingIds = ids.filter((id) => id > 0 && ! inFlightPrefetch.has(id));
+    if (pendingIds.length === 0) {
         return;
     }
 
-    lastPrefetchAt = Date.now();
+    if (! immediate && Date.now() - lastPrefetchAt < PREFETCH_GAP_MS) {
+        return;
+    }
+
+    if (! immediate) {
+        lastPrefetchAt = Date.now();
+    }
+
+    pendingIds.forEach((id) => inFlightPrefetch.add(id));
 
     try {
         const query = new URL(url, window.location.origin);
-        ids.forEach((id) => query.searchParams.append('ids[]', String(id)));
+        pendingIds.forEach((id) => query.searchParams.append('ids[]', String(id)));
 
         const response = await fetch(query.toString(), {
             method: 'GET',
@@ -343,12 +412,57 @@ const prefetch = async (url, ids, userId) => {
         body.threads.forEach((thread) => {
             if (thread?.id) {
                 cache.threads[String(thread.id)] = { ...thread, savedAt: Date.now() };
+                if (paintedConversationId === Number(thread.id) && overlay() && ! overlay().hidden) {
+                    showOverlay(thread);
+                }
             }
         });
         writeCache(cache);
     } catch {
         // Prefetch is optional.
+    } finally {
+        pendingIds.forEach((id) => inFlightPrefetch.delete(id));
     }
+};
+
+const prefetchFromButton = (button) => {
+    const host = root();
+    if (! host || ! button || ! host.contains(button)) {
+        return;
+    }
+
+    const conversationId = Number(button.getAttribute('data-inbox-conversation-id') || '0');
+    const userId = Number(host.getAttribute('data-inbox-user-id') || '0');
+    const url = host.getAttribute('data-inbox-snapshot-url') || '';
+    if (! conversationId || ! userId || ! url) {
+        return;
+    }
+
+    const cache = readCache(userId);
+    if (cache.threads[String(conversationId)]?.messages || inFlightPrefetch.has(conversationId)) {
+        return;
+    }
+
+    prefetch(url, [conversationId], userId, { immediate: true });
+};
+
+const onConversationPointerOver = (event) => {
+    const button = event.target?.closest?.('[data-inbox-conversation-id]');
+    if (! button || ! root()?.contains(button)) {
+        return;
+    }
+
+    clearTimeout(hoverPrefetchTimer);
+    hoverPrefetchTimer = setTimeout(() => prefetchFromButton(button), HOVER_PREFETCH_DELAY_MS);
+};
+
+const onConversationTouchStart = (event) => {
+    const button = event.target?.closest?.('[data-inbox-conversation-id]');
+    if (! button || ! root()?.contains(button)) {
+        return;
+    }
+
+    prefetchFromButton(button);
 };
 
 const onConversationClick = (event) => {
@@ -364,11 +478,14 @@ const onConversationClick = (event) => {
     }
 
     const thread = readCache(userId).threads[String(conversationId)];
-    if (! thread?.messages) {
+    if (thread?.messages) {
+        showOverlay(thread);
+
         return;
     }
 
-    showOverlay(thread);
+    const name = (button.getAttribute('data-inbox-conversation-name') || '').trim() || 'Conversation';
+    showOverlay({ id: conversationId, name, messages: null });
 };
 
 const boot = () => {
@@ -381,6 +498,8 @@ const boot = () => {
 
 if (typeof document !== 'undefined') {
     document.addEventListener('click', onConversationClick, true);
+    document.addEventListener('pointerover', onConversationPointerOver, { passive: true });
+    document.addEventListener('touchstart', onConversationTouchStart, { passive: true });
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', boot);

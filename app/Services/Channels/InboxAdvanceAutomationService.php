@@ -23,7 +23,7 @@ class InboxAdvanceAutomationService
 
     public const RAW_KIND = 'auto_advance_kind';
 
-    public const BODY_ASK_LOCATION = 'ডেলিভারি কোন লোকেশনে হবে?';
+    public const BODY_ASK_LOCATION = 'আপু, ডেলিভারি কোন এলাকায় হবে একটু বলবেন?';
 
     public const AREA_LIST_DISPLAY = 'কুমিল্লা, আলিকদম, থানচি, চিম্বুক, লামা, রামগর, মহালছড়ি, লক্ষিছড়ি, নানিয়ারচর, বিলাইছড়ি, বরকল, জুড়াছড়ি, গুইমারা, নাইক্ষংছড়ি, উখিয়া, টেকনাফ, হোয়াইকং';
 

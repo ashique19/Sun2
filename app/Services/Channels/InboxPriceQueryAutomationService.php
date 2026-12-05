@@ -15,7 +15,7 @@ class InboxPriceQueryAutomationService
 {
     public const PHOTO_REQUEST_BODY = 'প্রডাক্টের ছবি দিবেন প্লিজ';
 
-    public const LOW_MATCH_WAIT_BODY = 'এই প্রডাক্টের দাম জানানোর জন্য কিছুক্ষন সময় দিবেন কাইন্ডলি';
+    public const LOW_MATCH_WAIT_BODY = 'এই প্রডাক্টের দাম জানানোর জন্য কিছুক্ষণ সময় দিবেন কাইন্ডলি';
 
     public const MATCH_MIN_PERCENT = 90.0;
 

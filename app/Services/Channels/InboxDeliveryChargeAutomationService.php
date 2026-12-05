@@ -20,7 +20,7 @@ class InboxDeliveryChargeAutomationService
 
     public const BODY = self::BODY_DHAKA."\n\n".self::BODY_OUTSIDE;
 
-    public const BODY_KOBE_ASK = 'ডেলিভারি এরিয়া কোথায়?';
+    public const BODY_KOBE_ASK = 'আপু, আপনার ডেলিভারি এরিয়াটা কোথায়?';
 
     public const RAW_FLAG = 'auto_delivery_charge';
 

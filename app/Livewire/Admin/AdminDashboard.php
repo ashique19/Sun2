@@ -8,6 +8,7 @@ use App\Models\CourierData;
 use App\Models\Expense;
 use App\Models\ExpenseRecurringReminder;
 use App\Models\Order;
+use App\Models\Product;
 use App\Services\Admin\AdminAttentionService;
 use App\Services\Admin\CourierBalanceService;
 use App\Services\Admin\ExpenseAssistantService;
@@ -491,6 +492,19 @@ class AdminDashboard extends Component
             ->orderBy('products.stock_quantity')
             ->limit(10)
             ->get();
+    }
+
+    public function quickRestockProduct(int $productId, int $delta): void
+    {
+        AdminAccess::ensureStaffAdmin();
+
+        if ($delta <= 0 || $delta > 500) {
+            return;
+        }
+
+        Product::query()
+            ->whereKey($productId)
+            ->increment('stock_quantity', $delta);
     }
 
     /**

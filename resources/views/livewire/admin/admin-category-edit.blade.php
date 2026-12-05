@@ -33,6 +33,13 @@
                 <label class="block text-sm font-medium mb-1">Summary</label>
                 <textarea wire:model="summary" rows="2" class="w-full rounded-lg border border-[#E0D6C2] px-4 py-2 text-sm"></textarea>
             </div>
+            <div class="sm:col-span-2">
+                <label class="block text-sm font-medium mb-1">Inbox Reply Bullet Points (Category Knowledge)</label>
+                <textarea wire:model="ai_reply_notes" rows="4"
+                    placeholder="- এক লাইনে একটি করে পয়েন্ট লিখুন (যেমন: কালার গ্যারান্টি আছে, পানি/পারফিউম এড়িয়ে চললে ভালো থাকে)"
+                    class="w-full rounded-lg border border-[#E0D6C2] px-4 py-2 text-sm"></textarea>
+                <p class="mt-1 text-xs text-[#8C8474]">One bullet per line. Shown as 1-tap reply chips in Admin Inbox whenever a product from this category is matched.</p>
+            </div>
 
             <div class="sm:col-span-2 space-y-3">
                 <label class="block text-sm font-medium">Thumbnail</label>

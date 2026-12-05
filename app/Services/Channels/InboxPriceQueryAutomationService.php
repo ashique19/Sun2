@@ -6,6 +6,7 @@ use App\Models\ChannelConversation;
 use App\Models\ChannelMessage;
 use App\Models\Product;
 use App\Services\Admin\InboxPricedImageSender;
+use App\Support\Bangla;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -330,7 +331,11 @@ class InboxPriceQueryAutomationService
 
     private function sendPricedImage(ChannelConversation $conversation, ChannelMessage $photo, int $productId): ?ChannelMessage
     {
-        $product = Product::query()->published()->whereKey($productId)->first();
+        $product = Product::query()
+            ->with('category')
+            ->published()
+            ->whereKey($productId)
+            ->first();
         if (! $product) {
             return null;
         }
@@ -346,10 +351,64 @@ class InboxPriceQueryAutomationService
                 return null;
             }
 
-            return $this->flagOutbound($stored, self::RAW_PRICED_IMAGE, [
+            $flagged = $this->flagOutbound($stored, self::RAW_PRICED_IMAGE, [
                 self::RAW_PRICED_PRODUCT_ID => $productId,
             ]);
+
+            $pairNote = $this->banglePiecePairNote($product);
+            if ($pairNote !== null) {
+                $this->replies->sendText($conversation, $pairNote, false, $photo);
+            }
+
+            return $flagged;
         });
+    }
+
+    /**
+     * For bangles priced per piece, follow the priced image with a clear 1-piece / 1-pair breakdown.
+     */
+    public function banglePiecePairNote(Product $product): ?string
+    {
+        $unit = strtolower(trim((string) ($product->price_unit ?? '')));
+        if ($unit !== 'piece') {
+            return null;
+        }
+
+        $price = (float) ($product->price ?? 0);
+        if ($price <= 0 || ! $this->isBanglesProduct($product)) {
+            return null;
+        }
+
+        $single = $this->formatBanglaPrice($price);
+        $pair = $this->formatBanglaPrice($price * 2);
+
+        return "১ পিসের দাম {$single} টাকা।\n১ জোড়ার দাম {$pair} টাকা।";
+    }
+
+    private function isBanglesProduct(Product $product): bool
+    {
+        $category = $product->category;
+        $names = array_filter([
+            (string) ($category?->name ?? ''),
+            (string) ($category?->slug ?? ''),
+        ]);
+
+        foreach ($names as $label) {
+            if (preg_match('/bangle|চুড়ি|চুড়ি|বালা|\bbala\b/iu', $label)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function formatBanglaPrice(float $amount): string
+    {
+        $formatted = fmod($amount, 1.0) === 0.0
+            ? number_format($amount, 0, '.', '')
+            : rtrim(rtrim(number_format($amount, 2, '.', ''), '0'), '.');
+
+        return Bangla::digits($formatted);
     }
 
     private function sendWaitText(ChannelConversation $conversation, ChannelMessage $photo): ?ChannelMessage

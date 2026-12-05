@@ -1800,6 +1800,21 @@
                             +P
                         </button>
                         <div class="min-w-0 flex-1 self-center">
+                            @if (! empty($categoryReplyNotes))
+                                <div data-inbox-category-notes class="mb-1.5 flex flex-wrap items-center gap-1">
+                                    @foreach ($categoryReplyNotes as $group)
+                                        <span class="text-[10px] font-semibold uppercase tracking-wide text-[#8C8474]">{{ $group['category'] }}:</span>
+                                        @foreach ($group['bullets'] as $bullet)
+                                            <button type="button"
+                                                @click="$wire.set('replyText', ($wire.replyText ? $wire.replyText + '\n' : '') + @js($bullet))"
+                                                class="max-w-[14rem] truncate rounded-full border border-[#E0D6C2] bg-[#FAF6EF] px-2.5 py-0.5 text-[11px] text-[#1E1E1E] transition hover:border-[#C9A227] hover:bg-white"
+                                                title="{{ $bullet }}">
+                                                {{ $bullet }}
+                                            </button>
+                                        @endforeach
+                                    @endforeach
+                                </div>
+                            @endif
                             <div wire:loading wire:target="replyImages" class="mb-1 text-[11px] text-[#8C8474]">Uploading images…</div>
                             @php
                                 $replyRows = max(1, min(8, substr_count((string) $replyText, "\n") + 1));

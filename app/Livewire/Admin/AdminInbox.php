@@ -2662,7 +2662,8 @@ class AdminInbox extends Component
                     'messages' => function ($q) use ($threadSearch, $threadSince) {
                         $q->with([
                             'replyTo:id,channel_conversation_id,direction,body,media_url,media_path,media_mime,raw_payload,sent_at',
-                            'matchedProduct:id,name,sku,price,slug',
+                            'matchedProduct:id,category_id,name,sku,price,slug',
+                            'matchedProduct.category:id,name,ai_reply_notes',
                             'matchedProduct.images' => fn ($images) => $images->orderByDesc('is_primary')->orderBy('sort_order')->limit(1),
                         ])->orderBy('sent_at')->orderBy('id');
 
@@ -2746,9 +2747,31 @@ class AdminInbox extends Component
                 ->get(['id', 'name', 'slug', 'thumb_image'])
             : collect();
 
+        $categoryReplyNotes = [];
+        if ($selectedConversation) {
+            foreach ($selectedConversation->messages as $threadMessage) {
+                $cat = $threadMessage->matchedProduct?->category;
+                $rawNotes = trim((string) ($cat?->ai_reply_notes ?? ''));
+                if (! $cat || $rawNotes === '' || isset($categoryReplyNotes[$cat->id])) {
+                    continue;
+                }
+                $bullets = array_values(array_filter(array_map(
+                    static fn (string $line): string => ltrim(trim($line), "-•* \t"),
+                    preg_split('/\r\n|\r|\n/', $rawNotes) ?: [],
+                )));
+                if ($bullets !== []) {
+                    $categoryReplyNotes[$cat->id] = [
+                        'category' => $cat->name,
+                        'bullets' => array_slice($bullets, 0, 8),
+                    ];
+                }
+            }
+        }
+
         return view('livewire.admin.admin-inbox', [
             'conversations' => $conversations,
             'selectedConversation' => $selectedConversation,
+            'categoryReplyNotes' => array_values($categoryReplyNotes),
             'recentConversationOrders' => $selectedConversation
                 ? app(InboxRecentOrders::class)->recent($selectedConversation)
                 : collect(),

@@ -26,6 +26,8 @@ class AdminCategoryEdit extends Component
 
     public string $summary = '';
 
+    public string $ai_reply_notes = '';
+
     public ?string $thumb_image = null;
 
     public int $display_order = 0;
@@ -51,6 +53,7 @@ class AdminCategoryEdit extends Component
             $this->slug = $category->slug;
             $this->headline = (string) ($category->headline ?? '');
             $this->summary = (string) ($category->summary ?? '');
+            $this->ai_reply_notes = (string) ($category->ai_reply_notes ?? '');
             $this->thumb_image = $category->thumb_image;
             $this->display_order = (int) $category->display_order;
             $this->is_active = (bool) $category->is_active;
@@ -100,6 +103,7 @@ class AdminCategoryEdit extends Component
             'slug' => ['required', 'string', 'max:120', $slugUnique],
             'headline' => ['nullable', 'string', 'max:255'],
             'summary' => ['nullable', 'string', 'max:500'],
+            'ai_reply_notes' => ['nullable', 'string', 'max:2000'],
             'display_order' => ['integer', 'min:0', 'max:32767'],
             'is_active' => ['boolean'],
             'is_homepage' => ['boolean'],
@@ -115,6 +119,7 @@ class AdminCategoryEdit extends Component
             'slug' => $validated['slug'],
             'headline' => $validated['headline'] ?: null,
             'summary' => $validated['summary'] ?: null,
+            'ai_reply_notes' => trim((string) ($validated['ai_reply_notes'] ?? '')) ?: null,
             'display_order' => $validated['display_order'],
             'is_active' => $validated['is_active'],
             'is_homepage' => $validated['is_homepage'],

@@ -109,9 +109,11 @@ class InboxQuickReplyMatcher
             'price', 'prize', 'pris', 'prce', 'prate', 'rate',
             'dam', 'damm', 'damkoto', 'kotodam', 'koto tk', 'kototk', 'kototaka',
             'howmuch', 'hmuch', 'pricekoto', 'prizkoto', 'prizekoto',
-            'etakoto', 'eitakoto', 'eidakoto', 'eitakoto', 'idakoto',
+            'etakoto', 'eitakoto', 'eidakoto', 'idakoto',
+            'etakto', 'eitakto', 'eidakto', 'egulokto', 'egulokoto', 'eigulokto', 'eigulokoto',
             'দাম', 'কত', 'কতো', 'টাকা', 'মূল্য', 'দামকত', 'দামকতো',
             'এটাকত', 'এটাকতো', 'এইটাকত', 'এইটাকতো', 'এইডাকত', 'এটারদাম',
+            'এগুলোকত', 'এগুলোকতো', 'এইগুলোকত', 'এইগুলোকতো',
         ],
         self::INTENT_DELIVERY => [
             'delivery', 'delivary', 'dilevary', 'dilevery', 'delivry', 'delevery',
@@ -480,6 +482,11 @@ class InboxQuickReplyMatcher
 
         if ($bestIntent !== null) {
             return $bestIntent;
+        }
+
+        $normalized = $this->normalize($text);
+        if (preg_match('/\b(pp|kto|koto)\b/i', $normalized) === 1) {
+            return self::INTENT_PRICE;
         }
 
         $normalizer = app(BanglishNormalizer::class);

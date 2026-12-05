@@ -298,6 +298,7 @@ class InboxQuickReplyMatcher
         $exampleHit = $this->matchExamples($haystack, $examples, $repliesById);
         if (
             $exampleHit !== null
+            && ! ($this->isOrderDecline($haystack) && $this->isOrderProcessReply($exampleHit))
             && ! $this->exampleContradictsClearIntent($haystack, $exampleHit)
             && ! $this->shouldSuppressWhichProductMatch($message, $exampleHit, $hasInboundProductImages)
         ) {
@@ -309,7 +310,12 @@ class InboxQuickReplyMatcher
             return $colorHit;
         }
 
-        return $this->matchIntent($haystack, $replies, $message, $hasInboundProductImages);
+        $intentHit = $this->matchIntent($haystack, $replies, $message, $hasInboundProductImages);
+        if ($intentHit !== null && $this->isOrderDecline($haystack) && $this->isOrderProcessReply($intentHit)) {
+            return null;
+        }
+
+        return $intentHit;
     }
 
     /**
@@ -753,6 +759,10 @@ class InboxQuickReplyMatcher
         }
 
         $text = trim((string) ($message->body ?? ''));
+        if ($text !== '' && $this->isOrderDecline($text)) {
+            return false;
+        }
+
         if ($text !== '' && $this->looksLikeOrderProcess($text)) {
             return true;
         }
@@ -769,10 +779,38 @@ class InboxQuickReplyMatcher
         return is_array($match) && $this->isOrderProcessReply($match);
     }
 
-    public function looksLikeOrderProcess(string $text): bool
+    public function isOrderDecline(string $text): bool
     {
         $compact = $this->compact($text);
         if ($compact === '') {
+            return false;
+        }
+
+        $declineCues = [
+            'নিবনা', 'নিবোনা', 'নিবেনা', 'নিবোনা',
+            'নিতেচাইনা', 'নিতেচাচ্ছিনা',
+            'অর্ডারকরবনা', 'অর্ডারকরবোনা', 'অর্ডারদিবনা', 'অর্ডারদিবোনা',
+            'লাগবেনা', 'দরকারনেই', 'দরকারনাই', 'বাদদেন', 'বাদদিন', 'ক্যান্সেল',
+            'nibona', 'nibenna', 'orderkorbona', 'orderdibona',
+            'lagbena', 'dorkarnei', 'dorkarnai', 'badden', 'baddin',
+            'dontwant', 'notinterested', 'nothanks', 'cancelorder',
+        ];
+
+        foreach ($declineCues as $cue) {
+            if (str_contains($compact, $this->compact($cue))) {
+                return true;
+            }
+        }
+
+        $normalized = $this->normalize($text);
+
+        return preg_match('/\b(nibo\s+na|lagbe\s+na|order\s+korbo\s+na|order\s+dibo\s+na|cancel)\b/i', $normalized) === 1;
+    }
+
+    public function looksLikeOrderProcess(string $text): bool
+    {
+        $compact = $this->compact($text);
+        if ($compact === '' || $this->isOrderDecline($text)) {
             return false;
         }
 

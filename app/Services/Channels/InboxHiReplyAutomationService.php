@@ -9,7 +9,7 @@ use Throwable;
 
 class InboxHiReplyAutomationService
 {
-    public const BODY = 'হ্যালো আপু, সুন্দরীতমায় স্বাগতম! কোনো প্রোডাক্টের দাম জানতে বা অর্ডার করতে ছবি পাঠিয়ে দিন 😊';
+    public const BODY = 'হ্যালো আপু, সুন্দরিতমায় স্বাগতম! কোনো প্রোডাক্টের দাম জানতে বা অর্ডার করতে ছবি পাঠিয়ে দিন 😊';
 
     public const RAW_FLAG = 'auto_hi_reply';
 

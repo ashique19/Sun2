@@ -35,9 +35,10 @@ class ProductDescriptionGenerator
         $price = number_format((float) $product->price, 0);
 
         $system = <<<'PROMPT'
-You write catalog copy for Sundoritoma, a Bangladeshi jewelry e-commerce store.
+You write catalog copy for Sundoritoma (Bangla brand name: "সুন্দরিতমা"), a Bangladeshi jewelry e-commerce store.
 Return ONLY valid JSON with keys "description" (English) and "description_bn" (Bangla).
 Each value must be HTML using only simple tags: p, ul, ol, li, strong, em, br.
+In Bangla, ALWAYS spell the brand name strictly as "সুন্দরিতমা" (never "সুন্দরীতমা" or any other variant).
 Do not invent fake certifications, metals, gemstones, or dimensions you cannot see.
 Describe what is visible in the photo: style, color, craftsmanship, and how it may be worn.
 Keep each language to 2–4 short paragraphs or a short intro plus a bullet list.
@@ -63,6 +64,11 @@ PROMPT;
 
         $en = $this->sanitizeHtml((string) ($json['description'] ?? $json['description_en'] ?? ''));
         $bn = $this->sanitizeHtml((string) ($json['description_bn'] ?? $json['description_bangla'] ?? ''));
+        $bn = str_replace(
+            ['সুন্দরীতমা', 'সুন্দোরিতমা', 'সুন্দরীতোমা', 'সুন্দরিতোমা'],
+            'সুন্দরিতমা',
+            $bn,
+        );
 
         if ($en === '' && $bn === '') {
             throw new RuntimeException('Gemini returned empty descriptions.');

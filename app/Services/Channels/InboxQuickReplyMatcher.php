@@ -1704,6 +1704,9 @@ class InboxQuickReplyMatcher
             return null;
         }
 
+        $normalizer = app(BanglishNormalizer::class);
+        $phoneticCompact = str_replace(' ', '', $normalizer->phoneticFold($text));
+
         $best = null;
         $bestScore = 0.0;
 
@@ -1720,11 +1723,13 @@ class InboxQuickReplyMatcher
             $sampleCompact = str_replace(' ', '', $sample);
             $foldedCompact = $this->stripMarks($compact);
             $sampleFolded = $this->stripMarks($sampleCompact);
+            $samplePhoneticCompact = str_replace(' ', '', $normalizer->phoneticFold($sample));
             $score = 0.0;
             if (
                 $sample === $normalized
                 || $sampleCompact === $compact
                 || ($foldedCompact !== '' && $sampleFolded === $foldedCompact)
+                || ($phoneticCompact !== '' && $samplePhoneticCompact === $phoneticCompact)
             ) {
                 $score = 1.0;
             } else {

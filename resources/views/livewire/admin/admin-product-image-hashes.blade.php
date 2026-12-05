@@ -47,6 +47,16 @@
                 <span wire:loading wire:target="openRebuildModal">Opening…</span>
                 <span wire:loading wire:target="confirmRebuild">Starting…</span>
             </button>
+            @if ($active)
+                <button
+                    type="button"
+                    wire:click="cancelActiveRun"
+                    wire:loading.attr="disabled"
+                    class="rounded-full border border-rose-300 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-800 hover:bg-rose-100 disabled:opacity-50"
+                >
+                    Cancel run
+                </button>
+            @endif
         </div>
     </div>
 

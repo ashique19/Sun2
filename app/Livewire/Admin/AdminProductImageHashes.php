@@ -5,6 +5,7 @@ namespace App\Livewire\Admin;
 use App\Models\ImageHashRun;
 use App\Services\Admin\ProductImageHashRebuildService;
 use App\Services\Admin\ProductImageMatchIndex;
+use Illuminate\Support\Facades\Cache;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -99,6 +100,29 @@ class AdminProductImageHashes extends Component
     public function startRebuild(ProductImageHashRebuildService $hashes): void
     {
         $this->openRebuildModal($hashes);
+    }
+
+    public function cancelActiveRun(ProductImageHashRebuildService $hashes): void
+    {
+        $active = $hashes->activeRun();
+        if ($active) {
+            $active->update([
+                'status' => 'failed',
+                'phase' => 'failed',
+                'message' => 'Cancelled by admin',
+                'error' => 'Cancelled by admin',
+                'finished_at' => now(),
+            ]);
+        }
+
+        try {
+            Cache::lock('image-hash-rebuild-tick')->forceRelease();
+        } catch (\Throwable) {
+        }
+
+        $this->activeRunId = null;
+        $this->statusMessage = 'Active rebuild cancelled. You can start a fresh run now.';
+        $this->errorMessage = null;
     }
 
     public function tickRebuild(ProductImageHashRebuildService $hashes): void

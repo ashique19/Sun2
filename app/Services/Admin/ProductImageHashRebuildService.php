@@ -168,7 +168,7 @@ class ProductImageHashRebuildService
 
         $lock = null;
         try {
-            $lock = Cache::lock('image-hash-rebuild-tick', self::tickBudgetSeconds() + 60);
+            $lock = Cache::lock('image-hash-rebuild-tick', self::tickBudgetSeconds() + 10);
             if (! $lock->get()) {
                 return false;
             }
@@ -187,13 +187,14 @@ class ProductImageHashRebuildService
     }
 
     /**
-     * Seconds one tick may spend hashing: well inside max_execution_time (min 2s, max 8s).
+     * Seconds one tick may spend hashing: well inside max_execution_time (min 2s, max 4s)
+     * so each Livewire poll returns smoothly without freezing the browser or timing out.
      */
     public static function tickBudgetSeconds(): int
     {
         $limit = (int) ini_get('max_execution_time');
 
-        return $limit > 0 ? max(2, min(8, (int) floor($limit * 0.3))) : 8;
+        return $limit > 0 ? max(2, min(4, (int) floor($limit * 0.2))) : 4;
     }
 
     private function processChunkLocked(ImageHashRun $run): bool

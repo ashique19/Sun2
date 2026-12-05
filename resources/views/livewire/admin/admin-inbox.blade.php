@@ -1799,22 +1799,51 @@
                             class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#E0D6C2] bg-[#FAF6EF] text-sm font-bold text-[#6B6459] hover:border-[#C9A227] hover:text-[#C9A227] xl:h-11 xl:w-11">
                             +P
                         </button>
-                        <div class="min-w-0 flex-1 self-center">
-                            @if (! empty($categoryReplyNotes))
-                                <div data-inbox-category-notes class="mb-1.5 flex flex-wrap items-center gap-1">
+                        @if (! empty($categoryReplyNotes))
+                            <div
+                                data-inbox-category-notes
+                                x-data="{ open: false }"
+                                @click.outside="open = false"
+                                @keydown.escape.window="open = false"
+                                class="relative shrink-0"
+                            >
+                                <button type="button"
+                                    @click="open = ! open"
+                                    :aria-expanded="open ? 'true' : 'false'"
+                                    title="Category quick notes"
+                                    aria-label="Category quick notes"
+                                    class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#E0D6C2] bg-[#FAF6EF] text-[#6B6459] transition hover:border-[#C9A227] hover:text-[#C9A227] xl:h-11 xl:w-11"
+                                    :class="open ? 'border-[#C9A227] bg-white text-[#C9A227]' : ''">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-5 w-5" aria-hidden="true">
+                                        <path fill-rule="evenodd" d="M4.5 2A2.5 2.5 0 0 0 2 4.5v3.879a2.5 2.5 0 0 0 .732 1.767l7.5 7.5a2.5 2.5 0 0 0 3.536 0l3.878-3.878a2.5 2.5 0 0 0 0-3.536l-7.5-7.5A2.5 2.5 0 0 0 8.38 2H4.5ZM5 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" clip-rule="evenodd" />
+                                    </svg>
+                                </button>
+                                <div
+                                    x-show="open"
+                                    x-cloak
+                                    x-transition.opacity.duration.120ms
+                                    class="absolute bottom-full -left-24 z-30 mb-2 max-h-64 w-72 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-2xl border border-[#E0D6C2] bg-white p-2 shadow-xl sm:left-0"
+                                >
                                     @foreach ($categoryReplyNotes as $group)
-                                        <span class="text-[10px] font-semibold uppercase tracking-wide text-[#8C8474]">{{ $group['category'] }}:</span>
-                                        @foreach ($group['bullets'] as $bullet)
-                                            <button type="button"
-                                                @click="$wire.set('replyText', ($wire.replyText ? $wire.replyText + '\n' : '') + @js($bullet))"
-                                                class="max-w-[14rem] truncate rounded-full border border-[#E0D6C2] bg-[#FAF6EF] px-2.5 py-0.5 text-[11px] text-[#1E1E1E] transition hover:border-[#C9A227] hover:bg-white"
-                                                title="{{ $bullet }}">
-                                                {{ $bullet }}
-                                            </button>
-                                        @endforeach
+                                        <div class="mb-1.5 last:mb-0">
+                                            <div class="px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-[#8C8474]">
+                                                {{ $group['category'] }}
+                                            </div>
+                                            <div class="space-y-1">
+                                                @foreach ($group['bullets'] as $bullet)
+                                                    <button type="button"
+                                                        @click="$wire.set('replyText', ($wire.replyText ? $wire.replyText + '\n' : '') + @js($bullet)); open = false"
+                                                        class="block w-full rounded-xl px-2.5 py-2 text-left text-xs leading-snug text-[#1E1E1E] transition hover:bg-[#FAF6EF]">
+                                                        {{ $bullet }}
+                                                    </button>
+                                                @endforeach
+                                            </div>
+                                        </div>
                                     @endforeach
                                 </div>
-                            @endif
+                            </div>
+                        @endif
+                        <div class="min-w-0 flex-1 self-center">
                             <div wire:loading wire:target="replyImages" class="mb-1 text-[11px] text-[#8C8474]">Uploading images…</div>
                             @php
                                 $replyRows = max(1, min(8, substr_count((string) $replyText, "\n") + 1));

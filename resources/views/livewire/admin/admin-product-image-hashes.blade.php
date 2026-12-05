@@ -301,7 +301,7 @@
                     </div>
 
                     <label class="flex items-start gap-3 rounded-xl border border-[#E7DFCF] px-4 py-3 text-sm text-[#6B6459]">
-                        <input type="checkbox" wire:model="forceRehash" class="mt-0.5 rounded border-[#E0D6C2] text-[#C9A227] focus:ring-[#C9A227]">
+                        <input type="checkbox" wire:model.live="forceRehash" class="mt-0.5 rounded border-[#E0D6C2] text-[#C9A227] focus:ring-[#C9A227]">
                         <span>
                             <span class="font-semibold text-[#1E1E1E]">Re-hash all images</span>
                             <span class="mt-1 block">

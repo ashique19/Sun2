@@ -902,6 +902,10 @@ class InboxQuickReplyMatcher
         }
 
         $text = trim((string) ($message->body ?? ''));
+        if ($text !== '' && $this->looksLikeDeliveryReceipt($text)) {
+            return false;
+        }
+
         if ($text !== '' && $this->looksLikeDeliveryCharge($text)) {
             return true;
         }
@@ -926,9 +930,45 @@ class InboxQuickReplyMatcher
         return is_array($exampleHit) && $this->isDeliveryChargeReply($exampleHit);
     }
 
+    public function looksLikeDeliveryReceipt(string $text): bool
+    {
+        $compact = $this->compactYa($text);
+        if ($compact === '') {
+            return false;
+        }
+
+        foreach (['পাইনি', 'পাইনাই', 'পাইনা', 'পেয়েছিনা', 'পেয়েছিনা', 'কবেপাব', 'paini', 'notreceived', 'didntreceive', 'haventreceived', 'kobepabo'] as $neg) {
+            if (str_contains($compact, $this->compactYa($neg))) {
+                return false;
+            }
+        }
+
+        $receiptCues = [
+            'ডেলিভারিপেয়েছি', 'ডেলিভারিপাইছি', 'ডেলিভারিপেয়েগেছি',
+            'পার্সেলপেয়েছি', 'পার্সেলপাইছি', 'পার্সেলপেয়েগেছি',
+            'প্রোডাক্টপেয়েছি', 'প্রোডাক্টপাইছি', 'প্রোডাক্টপেয়েগেছি',
+            'পণ্যপেয়েছি', 'পণ্যপাইছি', 'হাতেপেয়েছি', 'হাতেপাইছি',
+            'অর্ডারপেয়েছি', 'অর্ডারপাইছি', 'রিসিভকরেছি', 'রিসিভকরছি', 'রিসিভড',
+            'deliverypeyechi', 'deliverypaichi', 'deliverypeyegechi', 'deliveryreceived',
+            'parcelpeyechi', 'parcelpaichi', 'parcelpeyegechi', 'parcelreceived',
+            'productpeyechi', 'productpaichi', 'productreceived',
+            'orderpeyechi', 'orderpaichi', 'orderreceived',
+            'hatepeyechi', 'hatepaichi', 'receivekorechi', 'receivekorchi',
+            'gotmyparcel', 'gotmyorder', 'gottheparcel', 'gotthedelivery', 'receivedtheparcel', 'receivedmyorder',
+        ];
+
+        foreach ($receiptCues as $cue) {
+            if (str_contains($compact, $this->compactYa($cue))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function looksLikeDeliveryCharge(string $text): bool
     {
-        if ($this->looksLikeAdvance($text) || $this->looksLikeCodPush($text)) {
+        if ($this->looksLikeDeliveryReceipt($text) || $this->looksLikeAdvance($text) || $this->looksLikeCodPush($text)) {
             return false;
         }
 

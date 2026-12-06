@@ -69,42 +69,44 @@
 
             @if ($canManage)
                 <div class="share-no-print mb-4 rounded-xl border border-[#EFE7D6] bg-white p-3 sm:p-4">
-                    <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
                         <select
                             wire:model.live="filterCategoryId"
                             aria-label="Category"
-                            class="min-w-[150px] flex-1 rounded-lg border border-[#E0D6C2] bg-white px-3 py-2 text-sm focus:border-[#C9A227] focus:outline-none"
+                            class="w-full sm:min-w-[160px] sm:flex-1 rounded-lg border border-[#E0D6C2] bg-white px-3 py-2 text-sm focus:border-[#C9A227] focus:outline-none"
                         >
                             <option value="">All categories</option>
                             @foreach ($categories as $category)
                                 <option value="{{ $category->id }}">{{ $category->name }}</option>
                             @endforeach
                         </select>
-                        <input
-                            type="number"
-                            min="0"
-                            wire:model.live.debounce.250ms="minPrice"
-                            placeholder="Min ৳"
-                            aria-label="Minimum price"
-                            class="w-24 rounded-lg border border-[#E0D6C2] px-2.5 py-2 text-sm tabular-nums focus:border-[#C9A227] focus:outline-none"
-                        >
-                        <input
-                            type="number"
-                            min="0"
-                            wire:model.live.debounce.250ms="maxPrice"
-                            placeholder="Max ৳"
-                            aria-label="Maximum price"
-                            class="w-24 rounded-lg border border-[#E0D6C2] px-2.5 py-2 text-sm tabular-nums focus:border-[#C9A227] focus:outline-none"
-                        >
-                        <div class="flex items-center gap-1.5">
-                            <label class="text-xs text-[#6B6459]">Qty</label>
+                        <div class="flex items-center gap-2">
                             <input
                                 type="number"
-                                min="1"
-                                max="999"
-                                wire:model="addQuantity"
-                                class="w-16 rounded-lg border border-[#E0D6C2] px-2 py-2 text-center text-sm tabular-nums focus:border-[#C9A227] focus:outline-none"
+                                min="0"
+                                wire:model.live.debounce.250ms="minPrice"
+                                placeholder="Min ৳"
+                                aria-label="Minimum price"
+                                class="min-w-0 flex-1 sm:w-24 sm:flex-none rounded-lg border border-[#E0D6C2] px-2.5 py-2 text-sm tabular-nums focus:border-[#C9A227] focus:outline-none"
                             >
+                            <input
+                                type="number"
+                                min="0"
+                                wire:model.live.debounce.250ms="maxPrice"
+                                placeholder="Max ৳"
+                                aria-label="Maximum price"
+                                class="min-w-0 flex-1 sm:w-24 sm:flex-none rounded-lg border border-[#E0D6C2] px-2.5 py-2 text-sm tabular-nums focus:border-[#C9A227] focus:outline-none"
+                            >
+                            <div class="flex shrink-0 items-center gap-1.5">
+                                <label class="text-xs text-[#6B6459]">Qty</label>
+                                <input
+                                    type="number"
+                                    min="1"
+                                    max="999"
+                                    wire:model="addQuantity"
+                                    class="w-14 rounded-lg border border-[#E0D6C2] px-2 py-2 text-center text-sm tabular-nums focus:border-[#C9A227] focus:outline-none"
+                                >
+                            </div>
                         </div>
                     </div>
                     @if ($searchResults->isNotEmpty())
@@ -157,8 +159,8 @@
                         $isTaken = (bool) ($item['taken'] ?? false);
                     @endphp
                     <div wire:key="share-item-{{ $item['key'] }}"
-                        class="flex items-start gap-3 rounded-xl border p-3 sm:gap-4 sm:p-4 {{ $isTaken ? 'border-emerald-300 bg-emerald-50/40' : 'border-[#EFE7D6] bg-white' }}">
-                        <div class="h-20 w-20 shrink-0 overflow-hidden rounded-lg border border-[#E7DFCF] bg-[#FAF6EF] sm:h-24 sm:w-24">
+                        class="flex {{ $canManage ? 'items-start' : 'items-center' }} gap-3 rounded-xl border p-3 sm:gap-4 sm:p-4 {{ $isTaken ? 'border-emerald-300 bg-emerald-50/40' : 'border-[#EFE7D6] bg-white' }}">
+                        <div class="{{ $canManage ? 'h-20 w-20 sm:h-24 sm:w-24' : 'h-28 w-28 sm:h-32 sm:w-32' }} shrink-0 overflow-hidden rounded-lg border border-[#E7DFCF] bg-[#FAF6EF]">
                             @if ($thumb && $large)
                                 <button type="button"
                                     class="h-full w-full cursor-zoom-in p-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A227]"
@@ -189,10 +191,10 @@
                         </div>
 
                         <div class="min-w-0 flex-1">
-                            <p class="line-clamp-3 text-sm font-medium text-[#1E1E1E]" title="{{ $item['name'] ?? '' }}">
-                                {{ $item['name'] ?? '' }}
-                            </p>
                             @if ($canManage)
+                                <p class="line-clamp-3 text-sm font-medium text-[#1E1E1E]" title="{{ $item['name'] ?? '' }}">
+                                    {{ $item['name'] ?? '' }}
+                                </p>
                                 <div class="share-no-print mt-2 inline-flex items-center overflow-hidden rounded-lg border border-[#E0D6C2] bg-[#FAF6EF]">
                                     <button type="button"
                                         wire:click="adjustQuantity('{{ $item['key'] }}', -1)"
@@ -215,7 +217,7 @@
                                     &times;{{ number_format((int) ($item['quantity'] ?? 0)) }}
                                 </p>
                             @else
-                                <p class="mt-1 text-xl font-semibold tabular-nums text-[#1E1E1E]">
+                                <p class="text-3xl font-bold tabular-nums text-[#1E1E1E] sm:text-4xl">
                                     &times;{{ number_format((int) ($item['quantity'] ?? 0)) }}
                                 </p>
                             @endif

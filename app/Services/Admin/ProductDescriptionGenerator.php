@@ -81,6 +81,107 @@ PROMPT;
     }
 
     /**
+     * Generate SEO meta_title, meta_description, and optionally English + Bangla HTML descriptions.
+     *
+     * @return array{meta_title: string, meta_description: string, description: string, description_bn: string}
+     */
+    public function generateSeoBundle(Product $product, bool $includeDescriptions = true): array
+    {
+        if (! $this->gemini->isConfigured()) {
+            throw new RuntimeException('Gemini API key is not configured (GEMINI_API_KEY).');
+        }
+
+        $name = trim((string) $product->name);
+        $category = trim((string) ($product->category?->name ?? ''));
+        $price = number_format((float) $product->price, 0);
+        $existingEn = trim(strip_tags((string) ($product->description ?? '')));
+        $existingBn = trim(strip_tags((string) ($product->description_bn ?? '')));
+
+        $keysInstruction = $includeDescriptions
+            ? 'Return ONLY valid JSON with keys "meta_title", "meta_description", "description" (English HTML), and "description_bn" (Bangla HTML).'
+            : 'Return ONLY valid JSON with keys "meta_title" and "meta_description".';
+
+        $system = <<<PROMPT
+You are an SEO copywriter for Sundoritoma (Bangla brand name: "সুন্দরিতমা"), a Bangladeshi jewelry e-commerce store delivering nationwide with Cash on Delivery.
+{$keysInstruction}
+Rules:
+- "meta_title": 45–60 characters max. Include the product name, relevant BD jewelry keyword (Bangla or English), and "| Sundoritoma".
+- "meta_description": 120–155 characters max. Natural, click-worthy copy mentioning price (৳{$price}) and Cash on Delivery across Bangladesh. Plain text only (no HTML).
+- For "description" and "description_bn" (when requested): use only simple HTML tags: p, ul, ol, li, strong, em, br. Keep each to 2–3 short paragraphs or intro + bullet list.
+- In Bangla, ALWAYS spell the brand name strictly as "সুন্দরিতমা" (never "সুন্দরীতমা" or any other variant).
+- Do not invent fake certifications, metals, gemstones, or dimensions. No markdown fences.
+PROMPT;
+
+        $userLines = [
+            "Product name: {$name}",
+            'Category: '.($category !== '' ? $category : 'Jewelry'),
+            "Price (BDT): ৳{$price}",
+        ];
+        if ($existingEn !== '') {
+            $userLines[] = 'Existing English context: '.mb_substr($existingEn, 0, 400);
+        }
+        if ($existingBn !== '') {
+            $userLines[] = 'Existing Bangla context: '.mb_substr($existingBn, 0, 400);
+        }
+        $userLines[] = $includeDescriptions
+            ? 'Generate SEO meta_title, meta_description, and matching English + Bangla descriptions.'
+            : 'Generate SEO meta_title and meta_description.';
+
+        $parts = [['text' => implode("\n", $userLines)]];
+
+        try {
+            $image = $this->primaryImagePayload($product);
+            if ($image !== null) {
+                $parts[] = [
+                    'inline_data' => [
+                        'mime_type' => $image['mime'],
+                        'data' => $image['base64'],
+                    ],
+                ];
+            }
+        } catch (RuntimeException) {
+            // Fall back to text-only SEO generation if image is oversized/unreadable.
+        }
+
+        $json = $this->gemini->generateJsonFromParts($system, $parts, [
+            'temperature' => 0.35,
+        ]);
+
+        $metaTitle = $this->normalizeBrandSpelling(trim(strip_tags((string) ($json['meta_title'] ?? ''))));
+        $metaDescription = $this->normalizeBrandSpelling(trim(strip_tags((string) ($json['meta_description'] ?? ''))));
+
+        $metaTitle = mb_substr($metaTitle, 0, 160);
+        $metaDescription = mb_substr($metaDescription, 0, 255);
+
+        $en = $includeDescriptions
+            ? $this->sanitizeHtml((string) ($json['description'] ?? $json['description_en'] ?? ''))
+            : '';
+        $bn = $includeDescriptions
+            ? $this->normalizeBrandSpelling($this->sanitizeHtml((string) ($json['description_bn'] ?? $json['description_bangla'] ?? '')))
+            : '';
+
+        if ($metaTitle === '' && $metaDescription === '' && $en === '' && $bn === '') {
+            throw new RuntimeException('Gemini returned empty SEO data.');
+        }
+
+        return [
+            'meta_title' => $metaTitle,
+            'meta_description' => $metaDescription,
+            'description' => $en,
+            'description_bn' => $bn,
+        ];
+    }
+
+    private function normalizeBrandSpelling(string $text): string
+    {
+        return str_replace(
+            ['সুন্দরীতমা', 'সুন্দোরিতমা', 'সুন্দরীতোমা', 'সুন্দরিতোমা'],
+            'সুন্দরিতমা',
+            $text,
+        );
+    }
+
+    /**
      * @return array{mime: string, base64: string}|null
      */
     private function primaryImagePayload(Product $product): ?array

@@ -128,9 +128,13 @@ class InboxQuickReplyMatcher
             'placeorder', 'wanttoorder', 'wannaorder', 'orderplease',
             'orderkorte', 'orderkortechai', 'orderdibo', 'orderdao', 'orderden',
             'amiorder',
+            'nitechai', 'nitechachi', 'nitechacchi', 'etanibo', 'atanibo', 'aminibo', 'niboeta',
+            'kintechai', 'kinbo', 'wanttobuy', 'wannabuy', 'buykorbo', 'iwantthis', 'iwanttobuy',
             'কিভাবে', 'কিভাবেঅর্ডার', 'অর্ডারকরব', 'অর্ডারকরবো', 'কিভাবেনিব', 'কিভাবেঅর্ডারকরব',
             'অর্ডারকিভাবে', 'অর্ডারপ্রসেস', 'অর্ডারকরতে', 'অর্ডারকরতেচাই',
             'অর্ডারদিব', 'অর্ডারদিতেচাই', 'অর্ডারচাই',
+            'নিতেচাই', 'নিতেচাচ্ছি', 'এটানিব', 'এটানিবো', 'আমিনিব', 'আমিনিবো',
+            'কিনতেচাই', 'কিনব', 'কিনবো',
         ],
         self::INTENT_NEGOTIATE => self::PRICE_NEGOTIATE_CUES,
     ];
@@ -788,10 +792,11 @@ class InboxQuickReplyMatcher
 
         $declineCues = [
             'নিবনা', 'নিবোনা', 'নিবেনা', 'নিবোনা',
-            'নিতেচাইনা', 'নিতেচাচ্ছিনা',
+            'নিতেচাইনা', 'নিতেচাচ্ছিনা', 'কিনবনা', 'কিনবোনা', 'কিনতেচাইনা',
             'অর্ডারকরবনা', 'অর্ডারকরবোনা', 'অর্ডারদিবনা', 'অর্ডারদিবোনা',
             'লাগবেনা', 'দরকারনেই', 'দরকারনাই', 'বাদদেন', 'বাদদিন', 'ক্যান্সেল',
-            'nibona', 'nibenna', 'orderkorbona', 'orderdibona',
+            'nibona', 'nibenna', 'nitechaina', 'kinbona', 'kintechaina',
+            'orderkorbona', 'orderdibona',
             'lagbena', 'dorkarnei', 'dorkarnai', 'badden', 'baddin',
             'dontwant', 'notinterested', 'nothanks', 'cancelorder',
         ];
@@ -804,7 +809,7 @@ class InboxQuickReplyMatcher
 
         $normalized = $this->normalize($text);
 
-        return preg_match('/\b(nibo\s+na|lagbe\s+na|order\s+korbo\s+na|order\s+dibo\s+na|cancel)\b/i', $normalized) === 1;
+        return preg_match('/\b(nibo\s+na|nite\s+chai\s+na|kinbo\s+na|kinte\s+chai\s+na|lagbe\s+na|order\s+korbo\s+na|order\s+dibo\s+na|cancel)\b/i', $normalized) === 1;
     }
 
     public function looksLikeOrderProcess(string $text): bool

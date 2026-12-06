@@ -364,6 +364,19 @@ class InboxOrderProcessAutomationTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_buy_intent_phrases_trigger_order_process_and_negations_do_not(): void
+    {
+        $matcher = app(InboxQuickReplyMatcher::class);
+
+        foreach (['Apu nite chai', 'এটা নিতে চাই', 'eta nibo', 'kinte chai', 'want to buy'] as $phrase) {
+            $this->assertTrue($matcher->looksLikeOrderProcess($phrase), "Expected buy intent for: {$phrase}");
+        }
+
+        foreach (['Apu nite chai na', 'নিতে চাই না', 'kinbo na', 'এটা নিবো না'] as $decline) {
+            $this->assertFalse($matcher->looksLikeOrderProcess($decline), "Expected decline to be ignored: {$decline}");
+        }
+    }
+
     private function conversation(string $psid): ChannelConversation
     {
         return ChannelConversation::query()->create([

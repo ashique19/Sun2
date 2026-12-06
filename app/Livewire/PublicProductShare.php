@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductShareList;
 use Livewire\Attributes\Layout;
@@ -16,7 +17,11 @@ class PublicProductShare extends Component
 
     public bool $expired = false;
 
-    public string $productSearch = '';
+    public string $filterCategoryId = '';
+
+    public string $minPrice = '';
+
+    public string $maxPrice = '';
 
     public int $addQuantity = 1;
 
@@ -39,6 +44,18 @@ class PublicProductShare extends Component
         }
 
         $this->share->removeItem($key);
+        $this->share->refresh();
+    }
+
+    public function toggleTaken(string $key): void
+    {
+        $this->loadShare();
+
+        if (! $this->share || $this->expired) {
+            return;
+        }
+
+        $this->share->toggleItemTaken($key);
         $this->share->refresh();
     }
 
@@ -104,30 +121,39 @@ class PublicProductShare extends Component
 
         $this->share->addProduct($product, max(1, $this->addQuantity));
         $this->share->refresh();
-        $this->productSearch = '';
         $this->addQuantity = 1;
     }
 
     public function render()
     {
         $canManage = $this->canManageList();
-        $term = trim($this->productSearch);
-        $searchResults = ($canManage && ! $this->expired && $term !== '')
+        $categoryId = trim($this->filterCategoryId);
+        $min = trim($this->minPrice);
+        $max = trim($this->maxPrice);
+        $hasFilter = $categoryId !== '' || $min !== '' || $max !== '';
+
+        $categories = ($canManage && ! $this->expired)
+            ? Category::query()->orderBy('name')->get(['id', 'name'])
+            : collect();
+
+        $searchResults = ($canManage && ! $this->expired && $hasFilter)
             ? Product::query()
                 ->with(['images' => fn ($q) => $q->orderByDesc('is_primary')->orderBy('sort_order')->limit(1)])
-                ->where(function ($q) use ($term): void {
-                    $q->where('name', 'like', '%'.$term.'%')
-                        ->orWhere('sku', 'like', '%'.$term.'%');
-                })
+                ->when($categoryId !== '', fn ($q) => $q->where('category_id', (int) $categoryId))
+                ->when($min !== '' && is_numeric($min), fn ($q) => $q->where('price', '>=', (float) $min))
+                ->when($max !== '' && is_numeric($max), fn ($q) => $q->where('price', '<=', (float) $max))
+                ->orderBy('price')
                 ->orderByDesc('id')
-                ->limit(8)
+                ->limit(24)
                 ->get(['id', 'name', 'sku', 'price'])
             : collect();
 
         return view('livewire.public-product-share', [
             'items' => $this->share?->items ?? [],
             'canManage' => $canManage,
+            'categories' => $categories,
             'searchResults' => $searchResults,
+            'hasFilter' => $hasFilter,
         ])->title($this->expired ? __('storefront.share_expired_title') : __('storefront.share_title'));
     }
 

@@ -70,11 +70,31 @@
             @if ($canManage)
                 <div class="share-no-print mb-4 rounded-xl border border-[#EFE7D6] bg-white p-3 sm:p-4">
                     <div class="flex flex-wrap items-center gap-2">
+                        <select
+                            wire:model.live="filterCategoryId"
+                            aria-label="Category"
+                            class="min-w-[150px] flex-1 rounded-lg border border-[#E0D6C2] bg-white px-3 py-2 text-sm focus:border-[#C9A227] focus:outline-none"
+                        >
+                            <option value="">All categories</option>
+                            @foreach ($categories as $category)
+                                <option value="{{ $category->id }}">{{ $category->name }}</option>
+                            @endforeach
+                        </select>
                         <input
-                            type="search"
-                            wire:model.live.debounce.250ms="productSearch"
-                            placeholder="Search product name or SKU to add…"
-                            class="min-w-0 flex-1 rounded-lg border border-[#E0D6C2] px-3 py-2 text-sm focus:border-[#C9A227] focus:outline-none"
+                            type="number"
+                            min="0"
+                            wire:model.live.debounce.250ms="minPrice"
+                            placeholder="Min ৳"
+                            aria-label="Minimum price"
+                            class="w-24 rounded-lg border border-[#E0D6C2] px-2.5 py-2 text-sm tabular-nums focus:border-[#C9A227] focus:outline-none"
+                        >
+                        <input
+                            type="number"
+                            min="0"
+                            wire:model.live.debounce.250ms="maxPrice"
+                            placeholder="Max ৳"
+                            aria-label="Maximum price"
+                            class="w-24 rounded-lg border border-[#E0D6C2] px-2.5 py-2 text-sm tabular-nums focus:border-[#C9A227] focus:outline-none"
                         >
                         <div class="flex items-center gap-1.5">
                             <label class="text-xs text-[#6B6459]">Qty</label>
@@ -88,7 +108,7 @@
                         </div>
                     </div>
                     @if ($searchResults->isNotEmpty())
-                        <div class="mt-2 divide-y divide-[#F1EADB] rounded-lg border border-[#E7DFCF] bg-[#FAF6EF]/50">
+                        <div class="mt-2 max-h-72 overflow-y-auto divide-y divide-[#F1EADB] rounded-lg border border-[#E7DFCF] bg-[#FAF6EF]/50">
                             @foreach ($searchResults as $product)
                                 @php
                                     $pImg = $product->primaryImagePath();
@@ -97,12 +117,11 @@
                                     <div class="flex min-w-0 items-center gap-2.5">
                                         @if ($pImg)
                                             <img src="{{ \App\Support\StorefrontAssets::smallUrl($pImg) ?? \App\Support\StorefrontAssets::url($pImg) }}"
-                                                alt="" class="h-9 w-9 shrink-0 rounded object-cover bg-[#FAF6EF]">
+                                                alt="" class="h-10 w-10 shrink-0 rounded object-cover bg-[#FAF6EF]">
                                         @endif
                                         <div class="min-w-0">
                                             <div class="truncate text-xs font-semibold text-[#1E1E1E]">{{ $product->name }}</div>
-                                            <div class="text-[11px] text-[#8C8474]">
-                                                @if ($product->sku) {{ $product->sku }} · @endif
+                                            <div class="text-[11px] font-medium text-[#8C8474]">
                                                 ৳{{ number_format((float) $product->price, 0) }}
                                             </div>
                                         </div>
@@ -115,7 +134,7 @@
                                 </div>
                             @endforeach
                         </div>
-                    @elseif (trim($productSearch) !== '')
+                    @elseif ($hasFilter)
                         <p class="mt-2 text-xs text-[#8C8474]">No matching products found.</p>
                     @endif
                 </div>
@@ -135,9 +154,10 @@
                                 ?? \App\Support\StorefrontAssets::url($sourceImage)
                                 ?? $sourceImage)
                             : null;
+                        $isTaken = (bool) ($item['taken'] ?? false);
                     @endphp
                     <div wire:key="share-item-{{ $item['key'] }}"
-                        class="flex items-start gap-3 rounded-xl border border-[#EFE7D6] bg-white p-3 sm:gap-4 sm:p-4">
+                        class="flex items-start gap-3 rounded-xl border p-3 sm:gap-4 sm:p-4 {{ $isTaken ? 'border-emerald-300 bg-emerald-50/40' : 'border-[#EFE7D6] bg-white' }}">
                         <div class="h-20 w-20 shrink-0 overflow-hidden rounded-lg border border-[#E7DFCF] bg-[#FAF6EF] sm:h-24 sm:w-24">
                             @if ($thumb && $large)
                                 <button type="button"
@@ -201,14 +221,33 @@
                             @endif
                         </div>
 
-                        @if ($canManage)
-                            <button type="button"
-                                wire:click="removeRow('{{ $item['key'] }}')"
-                                wire:confirm="{{ __('storefront.share_remove_confirm') }}"
-                                class="share-no-print shrink-0 rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50">
-                                {{ __('storefront.delete') }}
-                            </button>
-                        @endif
+                        <div class="flex shrink-0 flex-col items-end gap-2">
+                            @if ($isTaken)
+                                <span class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-bold text-white shadow-xs">
+                                    <span>নেয়া হয়েছে</span>
+                                    <button type="button"
+                                        wire:click="toggleTaken('{{ $item['key'] }}')"
+                                        class="share-no-print inline-flex h-4 w-4 items-center justify-center rounded-full bg-emerald-800/70 text-[10px] leading-none text-white hover:bg-emerald-900"
+                                        title="Undo"
+                                        aria-label="Undo taken">&times;</button>
+                                </span>
+                            @else
+                                <button type="button"
+                                    wire:click="toggleTaken('{{ $item['key'] }}')"
+                                    class="share-no-print inline-flex h-9 w-9 items-center justify-center rounded-lg border border-emerald-300 bg-emerald-50 text-base font-bold text-emerald-700 hover:bg-emerald-600 hover:text-white transition"
+                                    title="Mark as taken"
+                                    aria-label="Mark as taken">✓</button>
+                            @endif
+
+                            @if ($canManage)
+                                <button type="button"
+                                    wire:click="removeRow('{{ $item['key'] }}')"
+                                    wire:confirm="{{ __('storefront.share_remove_confirm') }}"
+                                    class="share-no-print rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50">
+                                    {{ __('storefront.delete') }}
+                                </button>
+                            @endif
+                        </div>
                     </div>
                 @endforeach
             </div>

@@ -86,4 +86,20 @@ class ProductShareList extends Model
 
         $this->update(['items' => $items->values()->all()]);
     }
+
+    public function toggleItemTaken(string $key): void
+    {
+        $items = collect($this->items ?? [])
+            ->map(function (array $item) use ($key): array {
+                if (($item['key'] ?? '') === $key) {
+                    $item['taken'] = ! (bool) ($item['taken'] ?? false);
+                }
+
+                return $item;
+            })
+            ->values()
+            ->all();
+
+        $this->update(['items' => $items]);
+    }
 }

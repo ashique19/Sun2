@@ -25,9 +25,29 @@ class PublicProductShare extends Component
 
     public int $addQuantity = 1;
 
+    public string $lastSyncedStamp = '';
+
     public function mount(string $token): void
     {
         $this->token = $token;
+        $this->loadShare();
+    }
+
+    public function refreshShare(): void
+    {
+        if ($this->expired) {
+            $this->skipRender();
+
+            return;
+        }
+
+        $stamp = (string) (ProductShareList::query()->where('token', $this->token)->value('updated_at') ?? '');
+        if ($stamp !== '' && $stamp === $this->lastSyncedStamp) {
+            $this->skipRender();
+
+            return;
+        }
+
         $this->loadShare();
     }
 
@@ -168,5 +188,6 @@ class PublicProductShare extends Component
     {
         $this->share = ProductShareList::query()->where('token', $this->token)->first();
         $this->expired = ! $this->share || $this->share->isExpired();
+        $this->lastSyncedStamp = (string) ($this->share?->updated_at ?? '');
     }
 }

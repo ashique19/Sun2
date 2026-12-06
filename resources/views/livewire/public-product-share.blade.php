@@ -1,4 +1,4 @@
-<div class="share-print-root mx-auto max-w-3xl px-4 py-6 sm:px-6">
+<div class="share-print-root mx-auto max-w-3xl px-4 py-6 sm:px-6" @if (! $expired) wire:poll.3s.visible="refreshShare" @endif>
     <header class="mb-6 flex items-center justify-between gap-3 border-b border-[#E7DFCF] pb-4">
         <a href="{{ route('home') }}" class="flex items-center gap-2 min-w-0">
             <img src="/img/settings/logo.png" alt="Sundoritoma" class="h-10 w-auto object-contain">

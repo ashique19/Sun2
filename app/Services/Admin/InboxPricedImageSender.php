@@ -6,6 +6,7 @@ use App\Models\ChannelConversation;
 use App\Models\ChannelMessage;
 use App\Models\Product;
 use App\Services\Channels\ChannelReplyService;
+use App\Services\Channels\InboxPriceQueryAutomationService;
 use App\Support\PublicImageUpload;
 use Throwable;
 
@@ -57,6 +58,11 @@ class InboxPricedImageSender
                 'error' => $result['error'] ?? 'Failed to send priced image.',
                 'message' => $result['message'] ?? null,
             ];
+        }
+
+        $pairNote = app(InboxPriceQueryAutomationService::class)->banglePiecePairNote($product);
+        if ($pairNote !== null) {
+            $this->replies->sendText($conversation, $pairNote, false, $replyTo);
         }
 
         if ($readerId) {

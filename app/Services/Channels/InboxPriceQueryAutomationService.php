@@ -351,16 +351,9 @@ class InboxPriceQueryAutomationService
                 return null;
             }
 
-            $flagged = $this->flagOutbound($stored, self::RAW_PRICED_IMAGE, [
+            return $this->flagOutbound($stored, self::RAW_PRICED_IMAGE, [
                 self::RAW_PRICED_PRODUCT_ID => $productId,
             ]);
-
-            $pairNote = $this->banglePiecePairNote($product);
-            if ($pairNote !== null) {
-                $this->replies->sendText($conversation, $pairNote, false, $photo);
-            }
-
-            return $flagged;
         });
     }
 

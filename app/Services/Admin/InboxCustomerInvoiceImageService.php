@@ -93,7 +93,7 @@ class InboxCustomerInvoiceImageService
                 $row['x'],
                 $row['y'],
                 $row['muted'] ? $muted : $black,
-                $font,
+                $this->fontForText($row['text']),
                 $row['text'],
             );
         }
@@ -319,7 +319,7 @@ class InboxCustomerInvoiceImageService
 
     private function textWidth(string $font, float $size, string $text): int
     {
-        $box = imagettfbbox($size, 0, $font, $text);
+        $box = imagettfbbox($size, 0, $this->fontForText($text, $font), $text);
         if ($box === false) {
             return 0;
         }
@@ -380,6 +380,18 @@ class InboxCustomerInvoiceImageService
         imagerectangle($canvas, $x, $y, $x + $width - 1, $y + $height - 1, $border);
         imagedestroy($thumb);
         imagedestroy($source);
+    }
+
+    private function fontForText(string $text, ?string $fallback = null): string
+    {
+        if (preg_match('/\p{Bengali}/u', $text) === 1) {
+            $bengali = resource_path('fonts/NotoSansBengali-Bold.ttf');
+            if (is_file($bengali)) {
+                return $bengali;
+            }
+        }
+
+        return $fallback ?? $this->fontPath();
     }
 
     private function fontPath(): string

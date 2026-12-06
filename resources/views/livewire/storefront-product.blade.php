@@ -199,37 +199,6 @@
                     </p>
                 @endif
 
-                @if ($mobileBannerAd || $leaderboardAd)
-                    <div class="mt-6 w-full min-w-0 max-w-full" wire:key="product-ads-{{ $product->id }}">
-                        @if ($mobileBannerAd)
-                            <div class="{{ $leaderboardAd ? 'md:hidden' : '' }} flex w-full min-w-0 justify-center">
-                                <x-storefront.ad-banner
-                                    :slot-key="$mobileBannerAd['slot_key']"
-                                    :width="$mobileBannerAd['width']"
-                                    :height="$mobileBannerAd['height']"
-                                    :format="$mobileBannerAd['format']"
-                                    :invoke-host="$adInvokeHost"
-                                />
-                            </div>
-                        @endif
-                        @if ($leaderboardAd)
-                            <div class="{{ $mobileBannerAd ? 'hidden md:block' : '' }} w-full min-w-0 max-w-full">
-                                <x-storefront.ad-banner
-                                    :slot-key="$leaderboardAd['slot_key']"
-                                    :width="$leaderboardAd['width']"
-                                    :height="$leaderboardAd['height']"
-                                    :format="$leaderboardAd['format']"
-                                    :invoke-host="$adInvokeHost"
-                                />
-                            </div>
-                        @endif
-                    </div>
-                @endif
-
-                @if ($productVideoAdSrc)
-                    <x-storefront.product-video-ad :src="$productVideoAdSrc" wire:key="product-video-{{ $product->id }}" />
-                @endif
-
                 <div class="mt-8 rounded-xl border border-[#E7DFCF] bg-white p-4 text-sm text-[#6B6459] space-y-1">
                     <p>&#10003; {{ __('storefront.cash_on_delivery') }}</p>
                     <p>&#10003; {{ __('storefront.free_delivery_dhaka') }}</p>
@@ -345,4 +314,22 @@
             </button>
         </div>
     </div>
+
+    <div
+        wire:ignore
+        x-data
+        x-init="window.sunTrack?.('ViewContent', @js([
+            'content_ids' => [(string) $product->id],
+            'content_name' => $product->name,
+            'content_category' => $product->category?->name,
+            'value' => round((float) $product->price, 2),
+            'currency' => 'BDT',
+            'items' => [[
+                'item_id' => (string) $product->id,
+                'item_name' => $product->name,
+                'price' => (float) $product->price,
+                'quantity' => 1,
+            ]],
+        ]))"
+    ></div>
 </x-storefront.shell>

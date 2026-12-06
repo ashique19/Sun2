@@ -21,3 +21,8 @@ Schedule::command('channels:purge-inbox')
     ->daily()
     ->withoutOverlapping()
     ->when(fn () => (bool) config('channels.inbox.purge_schedule_enabled', true));
+
+Schedule::command('db:backup')
+    ->dailyAt((string) config('backup.schedule_time', '03:00'))
+    ->withoutOverlapping()
+    ->when(fn () => (bool) config('backup.enabled', false));

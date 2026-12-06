@@ -4,10 +4,12 @@ namespace App\Providers;
 
 use App\Contracts\Sms\SmsSender;
 use App\Models\Category;
+use App\Models\Order;
 use App\Models\Page;
 use App\Models\Product;
 use App\Models\ProductImage;
 use App\Models\ProductImageMatchMemory;
+use App\Observers\OrderMetaConversionsObserver;
 use App\Observers\SitemapInvalidationObserver;
 use App\Services\Admin\ProductImageCatalogIndex;
 use App\Services\Admin\ProductImageMatchIndex;
@@ -49,6 +51,7 @@ class AppServiceProvider extends ServiceProvider
         Category::observe(SitemapInvalidationObserver::class);
         Page::observe(SitemapInvalidationObserver::class);
         ProductImage::observe(SitemapInvalidationObserver::class);
+        Order::observe(OrderMetaConversionsObserver::class);
 
         ProductImage::saved(function (ProductImage $image): void {
             ProductImageCatalogIndex::bump();

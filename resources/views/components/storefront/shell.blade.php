@@ -1,10 +1,5 @@
 @props(['query' => null])
 
-@php
-    $adsLab = app(\App\Services\Ads\AdsLabConfigService::class);
-    $popunder = $adsLab->storefrontPopunder();
-@endphp
-
 <div class="storefront-shell">
     <x-storefront.announcement />
     <x-storefront.header :query="$query ?? ''" />
@@ -16,8 +11,4 @@
     <x-storefront.footer />
 
     <x-storefront.bottom-nav />
-
-    @if ($popunder)
-        <x-storefront.popunder :url="$popunder['url']" :script-src="$popunder['script_src']" />
-    @endif
 </div>

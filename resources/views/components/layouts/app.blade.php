@@ -45,6 +45,7 @@
     <link rel="icon" type="image/png" href="/img/settings/favicon.png">
     <x-google-analytics />
     <x-meta-pixel />
+    <x-storefront.analytics-tracker />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @isset($seoPreloadImage)
         <link rel="preload" as="image" href="{{ $seoPreloadImage }}" fetchpriority="high"
@@ -62,13 +63,5 @@
     {{ $slot }}
 
     <x-product-image-modal link-target="" link-label="View product" :show-external-icon="false" />
-
-    @php
-        $exitSmartlink = app(\App\Services\Ads\AdsLabConfigService::class)->storefrontExitInterstitialUrl();
-        $exitExcludedPaths = app(\App\Services\Ads\AdsLabConfigService::class)->exitInterstitialExcludedPathPrefixes();
-    @endphp
-    @if ($exitSmartlink)
-        <x-storefront.exit-interstitial :url="$exitSmartlink" :excluded-paths="$exitExcludedPaths" />
-    @endif
 </body>
 </html>

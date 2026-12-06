@@ -12,10 +12,10 @@ use App\Http\Controllers\ChannelMessageCropSuggestionController;
 use App\Http\Controllers\ChannelMessageImageMatchController;
 use App\Http\Controllers\ChannelMessageMediaController;
 use App\Http\Controllers\MessengerConversationSyncController;
+use App\Http\Controllers\ProductFeedController;
 use App\Http\Controllers\ProductImageHashRebuildController;
 use App\Http\Controllers\RobotsController;
 use App\Http\Controllers\SitemapController;
-use App\Livewire\Admin\AdminAdsSettings;
 use App\Livewire\Admin\AdminAiPromptGroupEdit;
 use App\Livewire\Admin\AdminAiPromptGroups;
 use App\Livewire\Admin\AdminAiRecentPrompts;
@@ -29,6 +29,7 @@ use App\Livewire\Admin\AdminAnalyticsOrdersWithCosts;
 use App\Livewire\Admin\AdminAnalyticsPnl;
 use App\Livewire\Admin\AdminAreaEdit;
 use App\Livewire\Admin\AdminAreas;
+use App\Livewire\Admin\AdminBackups;
 use App\Livewire\Admin\AdminCategories;
 use App\Livewire\Admin\AdminCategoryEdit;
 use App\Livewire\Admin\AdminCities;
@@ -74,7 +75,6 @@ use App\Livewire\Reseller\ResellerOrders;
 use App\Livewire\Reseller\ResellerOrderShow;
 use App\Livewire\Reseller\ResellerWallet;
 use App\Livewire\StorefrontAccount;
-use App\Livewire\StorefrontAdsLab;
 use App\Livewire\StorefrontCart;
 use App\Livewire\StorefrontCategory;
 use App\Livewire\StorefrontChangePassword;
@@ -97,6 +97,7 @@ use App\Livewire\StorefrontWishlist;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\Backup\DatabaseDumperService;
 use App\Support\AdminAccess;
 use App\Support\OrderPrintSlip;
 use Illuminate\Http\Request;
@@ -106,6 +107,8 @@ use Illuminate\Support\Facades\URL;
 
 Route::get('/robots.txt', RobotsController::class)->name('robots');
 Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
+Route::get('/feeds/google-merchant.xml', [ProductFeedController::class, 'googleMerchant'])->name('feeds.google-merchant');
+Route::get('/feeds/meta-catalog.xml', [ProductFeedController::class, 'metaCatalog'])->name('feeds.meta-catalog');
 
 /**
  * Short-lived signed JSON for the Android OTG POS printer app.
@@ -150,7 +153,6 @@ Route::get('/cart', StorefrontCart::class)->name('cart');
 Route::get('/checkout', StorefrontCheckout::class)->name('checkout');
 Route::get('/checkout/confirmation/{order}', StorefrontOrderConfirmation::class)->name('checkout.confirmation');
 Route::get('/page/{page:slug}', StorefrontPage::class)->name('page.show');
-Route::get('/ads-lab', StorefrontAdsLab::class)->name('ads.lab');
 Route::get('/share/products/{token}', PublicProductShare::class)
     ->where('token', '[A-Za-z0-9]{32,64}')
     ->name('share.products');
@@ -342,7 +344,18 @@ Route::middleware(['auth', 'role:admin|dev|moderator'])->prefix('admin')->name('
         Route::get('/expenses', AdminExpenses::class)->name('expenses');
         Route::get('/reports/sales-by-month', AdminSalesByMonth::class)->name('reports.sales-by-month');
         Route::get('/sitemap', AdminSitemap::class)->name('sitemap');
-        Route::get('/ads', AdminAdsSettings::class)->name('ads');
+        Route::get('/backups', AdminBackups::class)->name('backups');
+        Route::get('/backups/download/{filename}', function (string $filename, DatabaseDumperService $dumper) {
+            $safe = basename($filename);
+            abort_unless($safe === $filename && str_ends_with($safe, '.sql.gz'), 404);
+
+            $path = $dumper->backupDirectory().DIRECTORY_SEPARATOR.$safe;
+            abort_unless(is_file($path), 404);
+
+            return response()->download($path, $safe, [
+                'Content-Type' => 'application/gzip',
+            ]);
+        })->where('filename', '[A-Za-z0-9._-]+')->name('backups.download');
         Route::get('/image-hashes', AdminProductImageHashes::class)->name('image-hashes');
         Route::get('/social-posts', AdminSocialPosts::class)->name('social-posts');
         Route::get('/social-posts/create', AdminSocialPostsCreate::class)->name('social-posts.create');

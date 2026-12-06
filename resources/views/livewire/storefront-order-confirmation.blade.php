@@ -1,4 +1,21 @@
 <x-storefront.shell>
+    <div
+        wire:ignore
+        x-data
+        x-init="window.sunTrack?.('Purchase', @js([
+            'transaction_id' => (string) $order->order_number,
+            'content_ids' => $order->items->pluck('product_id')->filter()->map(fn ($id) => (string) $id)->values()->all(),
+            'num_items' => (int) $order->items->sum('quantity'),
+            'value' => round((float) $order->total, 2),
+            'currency' => 'BDT',
+            'items' => $order->items->map(fn ($item) => [
+                'item_id' => (string) ($item->product_id ?? $item->id),
+                'item_name' => (string) $item->name,
+                'price' => (float) $item->price,
+                'quantity' => (int) $item->quantity,
+            ])->values()->all(),
+        ]), @js('order-'.$order->id))"
+    ></div>
     <div class="mx-auto max-w-3xl px-4 py-10 text-center">
         <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 text-2xl mb-6">&#10003;</div>
         <h1 class="font-serif text-3xl font-semibold mb-2">{{ __('storefront.order_confirmed') }}</h1>

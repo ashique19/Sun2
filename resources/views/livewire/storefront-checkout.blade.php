@@ -1,4 +1,20 @@
 <x-storefront.shell>
+    <div
+        wire:ignore
+        x-data
+        x-init="window.sunTrack?.('InitiateCheckout', @js([
+            'content_ids' => collect($items ?? [])->pluck('product_id')->map(fn ($id) => (string) $id)->values()->all(),
+            'num_items' => (int) collect($items ?? [])->sum('quantity'),
+            'value' => round((float) ($total ?? 0), 2),
+            'currency' => 'BDT',
+            'items' => collect($items ?? [])->map(fn ($item) => [
+                'item_id' => (string) ($item['product_id'] ?? ''),
+                'item_name' => (string) ($item['name'] ?? ''),
+                'price' => (float) ($item['price'] ?? 0),
+                'quantity' => (int) ($item['quantity'] ?? 1),
+            ])->values()->all(),
+        ]))"
+    ></div>
     <div class="mx-auto max-w-6xl px-4 py-8">
         <h1 class="font-serif text-3xl font-semibold mb-2">{{ __('storefront.checkout') }}</h1>
         <p class="text-sm text-[#5C564C] mb-8">{{ __('storefront.checkout_subtitle') }}</p>

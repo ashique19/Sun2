@@ -22,6 +22,9 @@ class JsonLd
                 'addressLocality' => config('seo.organization.address_locality'),
                 'addressCountry' => config('seo.organization.address_country'),
             ],
+            'sameAs' => [
+                'https://www.facebook.com/sundoritoma.com.bd',
+            ],
             'description' => config('seo.default_description'),
         ];
     }
@@ -94,12 +97,49 @@ class JsonLd
                 'url' => route('product.show', $product),
                 'priceCurrency' => 'BDT',
                 'price' => number_format((float) $product->price, 2, '.', ''),
+                'priceValidUntil' => now()->addYear()->toDateString(),
+                'itemCondition' => 'https://schema.org/NewCondition',
                 'availability' => $product->isInStock()
                     ? 'https://schema.org/InStock'
                     : 'https://schema.org/OutOfStock',
                 'seller' => [
                     '@type' => 'Organization',
                     'name' => config('seo.site_name'),
+                ],
+                'shippingDetails' => [
+                    '@type' => 'OfferShippingDetails',
+                    'shippingRate' => [
+                        '@type' => 'MonetaryAmount',
+                        'value' => '120.00',
+                        'currency' => 'BDT',
+                    ],
+                    'shippingDestination' => [
+                        '@type' => 'DefinedRegion',
+                        'addressCountry' => 'BD',
+                    ],
+                    'deliveryTime' => [
+                        '@type' => 'ShippingDeliveryTime',
+                        'handlingTime' => [
+                            '@type' => 'QuantitativeValue',
+                            'minValue' => 0,
+                            'maxValue' => 1,
+                            'unitCode' => 'DAY',
+                        ],
+                        'transitTime' => [
+                            '@type' => 'QuantitativeValue',
+                            'minValue' => 1,
+                            'maxValue' => 4,
+                            'unitCode' => 'DAY',
+                        ],
+                    ],
+                ],
+                'hasMerchantReturnPolicy' => [
+                    '@type' => 'MerchantReturnPolicy',
+                    'applicableCountry' => 'BD',
+                    'returnPolicyCategory' => 'https://schema.org/MerchantReturnFiniteReturnWindow',
+                    'merchantReturnDays' => 3,
+                    'returnMethod' => 'https://schema.org/ReturnByMail',
+                    'returnFees' => 'https://schema.org/ReturnShippingFees',
                 ],
             ],
         ];

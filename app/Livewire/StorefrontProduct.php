@@ -4,7 +4,6 @@ namespace App\Livewire;
 
 use App\Models\Product;
 use App\Models\ProductReview;
-use App\Services\Ads\AdsLabConfigService;
 use App\Services\Storefront\CartService;
 use App\Services\Storefront\WishlistService;
 use App\Support\ProductDescriptionHtml;
@@ -62,6 +61,23 @@ class StorefrontProduct extends Component
 
         $cart->add($this->product->id, $this->quantity);
         $this->dispatch('cart-updated');
+        $this->dispatch('sun:track', [
+            'event' => 'AddToCart',
+            'payload' => [
+                'content_ids' => [(string) $this->product->id],
+                'content_name' => $this->product->name,
+                'content_category' => $this->product->category?->name,
+                'value' => round((float) $this->product->price * max(1, $this->quantity), 2),
+                'currency' => 'BDT',
+                'num_items' => max(1, $this->quantity),
+                'items' => [[
+                    'item_id' => (string) $this->product->id,
+                    'item_name' => $this->product->name,
+                    'price' => (float) $this->product->price,
+                    'quantity' => max(1, $this->quantity),
+                ]],
+            ],
+        ]);
         $this->redirect(route('cart'), navigate: true);
     }
 
@@ -126,7 +142,7 @@ class StorefrontProduct extends Component
             ?: ($this->product->name.' - Sundoritoma');
     }
 
-    public function render(AdsLabConfigService $adsLab)
+    public function render()
     {
         // Prefer largest image for Messenger / WhatsApp link previews.
         $image = StorefrontAssets::largestAvailableUrl($this->product->primaryImagePath())
@@ -152,10 +168,6 @@ class StorefrontProduct extends Component
 
         return view('livewire.storefront-product', [
             'relatedProducts' => $relatedProducts,
-            'leaderboardAd' => $adsLab->productAfterDescriptionLeaderboard(),
-            'mobileBannerAd' => $adsLab->productAfterDescriptionMobileBanner(),
-            'productVideoAdSrc' => $adsLab->productVideoAdSrc(),
-            'adInvokeHost' => $adsLab->invokeHost(),
         ])
             ->title($this->title())
             ->layoutData([

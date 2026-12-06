@@ -25,7 +25,7 @@ class AdminProductShow extends Component
 
         $this->product = $product->load([
             'category:id,name',
-            'images' => fn ($q) => $q->orderByDesc('is_primary')->orderBy('sort_order'),
+            'images' => fn ($q) => $q->where('is_admin_only', false)->orderByDesc('is_primary')->orderBy('sort_order'),
         ]);
     }
 

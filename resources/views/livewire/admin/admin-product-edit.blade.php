@@ -384,9 +384,22 @@
             </div>
 
             @if ($product?->images->isNotEmpty())
-                <div>
+                @php
+                    $adminOnlyImageCount = $product->images->where('is_admin_only', true)->count();
+                @endphp
+                <div x-data="{ showAdminOnlyImages: false }">
                     <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-                        <h3 class="text-sm font-medium">Saved images</h3>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h3 class="text-sm font-medium">Saved images</h3>
+                            @if ($adminOnlyImageCount > 0)
+                                <button type="button"
+                                    @click="showAdminOnlyImages = !showAdminOnlyImages"
+                                    class="rounded-full border border-[#E0D6C2] bg-[#FAF6EF] px-2.5 py-0.5 text-[11px] font-medium text-[#6B6459] hover:border-[#C9A227] hover:text-[#1E1E1E]">
+                                    <span x-text="showAdminOnlyImages ? 'Hide' : 'Show'">Show</span>
+                                    admin-only / inbox tags ({{ $adminOnlyImageCount }})
+                                </button>
+                            @endif
+                        </div>
                         @if ($product->images->count() >= 2)
                             <p class="text-xs text-[#8C8474]">Select 2 or more, then Make collage.</p>
                         @endif
@@ -397,7 +410,9 @@
                                 $galleryPreviewUrl = route('admin.products.images.raw', [$product, $image])
                                     .'?v='.rawurlencode(md5((string) $image->path).'-'.$imagesEpoch);
                             @endphp
-                            <li wire:key="product-image-{{ $image->id }}-{{ md5((string) $image->path) }}-{{ $imagesEpoch }}" class="rounded-xl border border-[#EFE7D6] p-3 space-y-3">
+                            <li wire:key="product-image-{{ $image->id }}-{{ md5((string) $image->path) }}-{{ $imagesEpoch }}"
+                                @if ($image->is_admin_only) x-show="showAdminOnlyImages" x-cloak @endif
+                                class="rounded-xl border border-[#EFE7D6] p-3 space-y-3">
                                 <div class="relative aspect-square rounded-lg overflow-hidden bg-[#FAF6EF]">
                                     <img src="{{ $galleryPreviewUrl }}" alt="{{ $image->alt }}" class="w-full h-full object-cover" loading="eager">
                                     @if ($image->is_primary)

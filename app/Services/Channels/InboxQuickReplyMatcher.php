@@ -1054,11 +1054,11 @@ class InboxQuickReplyMatcher
             return false;
         }
 
-        if (! $this->containsAnyCue($compact, ['কবে', 'kobe'])) {
+        if (! $this->containsAnyCue($compact, ['কবে', 'kobe', 'কখন', 'kokhon', 'kakhon'])) {
             return false;
         }
 
-        if ($this->containsAnyCue($compact, ['পাবো', 'pabo', 'paba'])) {
+        if ($this->containsAnyCue($compact, ['পাবো', 'pabo', 'paba', 'পাওয়াযাবে', 'পাওয়াযাবে', 'pawajabe', 'paoajabe'])) {
             return true;
         }
 

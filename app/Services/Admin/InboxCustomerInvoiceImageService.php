@@ -86,15 +86,14 @@ class InboxCustomerInvoiceImageService
                 continue;
             }
 
-            imagettftext(
+            $this->drawText(
                 $canvas,
                 $row['size'],
-                0,
                 $row['x'],
                 $row['y'],
                 $row['muted'] ? $muted : $black,
-                $this->fontForText($row['text']),
                 $row['text'],
+                $font,
             );
         }
 
@@ -319,12 +318,82 @@ class InboxCustomerInvoiceImageService
 
     private function textWidth(string $font, float $size, string $text): int
     {
-        $box = imagettfbbox($size, 0, $this->fontForText($text, $font), $text);
+        $total = 0;
+        foreach ($this->splitTextRuns($text) as $run) {
+            $runFont = $run['bengali'] ? ($this->bengaliFontPath() ?? $font) : $font;
+            $total += $this->runWidth($runFont, $size, $run['text']);
+        }
+
+        return $total;
+    }
+
+    /**
+     * @param  \GdImage  $canvas
+     */
+    private function drawText(mixed $canvas, float $size, int $x, int $y, int $color, string $text, string $latinFont): void
+    {
+        $cursorX = $x;
+        $bengaliFont = $this->bengaliFontPath() ?? $latinFont;
+
+        foreach ($this->splitTextRuns($text) as $run) {
+            $runFont = $run['bengali'] ? $bengaliFont : $latinFont;
+            imagettftext($canvas, $size, 0, $cursorX, $y, $color, $runFont, $run['text']);
+            $cursorX += $this->runWidth($runFont, $size, $run['text']);
+        }
+    }
+
+    private function runWidth(string $font, float $size, string $text): int
+    {
+        if ($text === '') {
+            return 0;
+        }
+
+        if (trim($text) === '') {
+            return max(4, (int) round($size * 0.35)) * mb_strlen($text, 'UTF-8');
+        }
+
+        $box = imagettfbbox($size, 0, $font, $text);
         if ($box === false) {
             return 0;
         }
 
-        return (int) abs($box[2] - $box[0]);
+        $width = (int) abs($box[2] - $box[0]);
+
+        // Preserve trailing spaces that imagettfbbox trims on standalone runs.
+        $trailingSpaces = mb_strlen($text, 'UTF-8') - mb_strlen(rtrim($text, ' '), 'UTF-8');
+        if ($trailingSpaces > 0) {
+            $width += max(4, (int) round($size * 0.35)) * $trailingSpaces;
+        }
+
+        return $width;
+    }
+
+    /**
+     * @return list<array{text: string, bengali: bool}>
+     */
+    private function splitTextRuns(string $text): array
+    {
+        $parts = preg_split('/(\p{Bengali}+)/u', $text, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY);
+        if (! is_array($parts)) {
+            return [['text' => $text, 'bengali' => preg_match('/\p{Bengali}/u', $text) === 1]];
+        }
+
+        $runs = [];
+        foreach ($parts as $part) {
+            $runs[] = [
+                'text' => $part,
+                'bengali' => preg_match('/\p{Bengali}/u', $part) === 1,
+            ];
+        }
+
+        return $runs;
+    }
+
+    private function bengaliFontPath(): ?string
+    {
+        $bengali = resource_path('fonts/NotoSansBengali-Bold.ttf');
+
+        return is_file($bengali) ? $bengali : null;
     }
 
     private function localPhotoPath(OrderProduct $item): ?string

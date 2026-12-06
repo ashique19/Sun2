@@ -36,4 +36,54 @@ class ProductShareList extends Model
 
         $this->update(['items' => $items]);
     }
+
+    public function updateItemQuantity(string $key, int $quantity): void
+    {
+        $quantity = max(1, $quantity);
+
+        $items = collect($this->items ?? [])
+            ->map(function (array $item) use ($key, $quantity): array {
+                if (($item['key'] ?? '') === $key) {
+                    $item['quantity'] = $quantity;
+                }
+
+                return $item;
+            })
+            ->values()
+            ->all();
+
+        $this->update(['items' => $items]);
+    }
+
+    public function addProduct(Product $product, int $quantity = 1): void
+    {
+        $quantity = max(1, $quantity);
+        $items = collect($this->items ?? []);
+        $key = 'product-'.$product->id;
+        $found = false;
+
+        $items = $items->map(function (array $item) use ($product, $key, $quantity, &$found): array {
+            $sameKey = ($item['key'] ?? '') === $key;
+            $sameProduct = isset($item['product_id']) && (int) $item['product_id'] === (int) $product->id;
+
+            if ($sameKey || $sameProduct) {
+                $item['quantity'] = max(1, (int) ($item['quantity'] ?? 0)) + $quantity;
+                $found = true;
+            }
+
+            return $item;
+        });
+
+        if (! $found) {
+            $items->push([
+                'key' => $key,
+                'product_id' => $product->id,
+                'name' => $product->name,
+                'image' => $product->primaryImagePath(),
+                'quantity' => $quantity,
+            ]);
+        }
+
+        $this->update(['items' => $items->values()->all()]);
+    }
 }

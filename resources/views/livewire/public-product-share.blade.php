@@ -67,6 +67,60 @@
                 </div>
             </div>
 
+            @if ($canManage)
+                <div class="share-no-print mb-4 rounded-xl border border-[#EFE7D6] bg-white p-3 sm:p-4">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input
+                            type="search"
+                            wire:model.live.debounce.250ms="productSearch"
+                            placeholder="Search product name or SKU to add…"
+                            class="min-w-0 flex-1 rounded-lg border border-[#E0D6C2] px-3 py-2 text-sm focus:border-[#C9A227] focus:outline-none"
+                        >
+                        <div class="flex items-center gap-1.5">
+                            <label class="text-xs text-[#6B6459]">Qty</label>
+                            <input
+                                type="number"
+                                min="1"
+                                max="999"
+                                wire:model="addQuantity"
+                                class="w-16 rounded-lg border border-[#E0D6C2] px-2 py-2 text-center text-sm tabular-nums focus:border-[#C9A227] focus:outline-none"
+                            >
+                        </div>
+                    </div>
+                    @if ($searchResults->isNotEmpty())
+                        <div class="mt-2 divide-y divide-[#F1EADB] rounded-lg border border-[#E7DFCF] bg-[#FAF6EF]/50">
+                            @foreach ($searchResults as $product)
+                                @php
+                                    $pImg = $product->primaryImagePath();
+                                @endphp
+                                <div wire:key="share-search-{{ $product->id }}" class="flex items-center justify-between gap-2 px-3 py-2">
+                                    <div class="flex min-w-0 items-center gap-2.5">
+                                        @if ($pImg)
+                                            <img src="{{ \App\Support\StorefrontAssets::smallUrl($pImg) ?? \App\Support\StorefrontAssets::url($pImg) }}"
+                                                alt="" class="h-9 w-9 shrink-0 rounded object-cover bg-[#FAF6EF]">
+                                        @endif
+                                        <div class="min-w-0">
+                                            <div class="truncate text-xs font-semibold text-[#1E1E1E]">{{ $product->name }}</div>
+                                            <div class="text-[11px] text-[#8C8474]">
+                                                @if ($product->sku) {{ $product->sku }} · @endif
+                                                ৳{{ number_format((float) $product->price, 0) }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <button type="button"
+                                        wire:click="addProduct({{ $product->id }})"
+                                        class="shrink-0 rounded-full bg-[#C9A227] px-3 py-1 text-xs font-semibold text-white hover:bg-[#b59020]">
+                                        + Add
+                                    </button>
+                                </div>
+                            @endforeach
+                        </div>
+                    @elseif (trim($productSearch) !== '')
+                        <p class="mt-2 text-xs text-[#8C8474]">No matching products found.</p>
+                    @endif
+                </div>
+            @endif
+
             <div class="space-y-3">
                 @foreach ($items as $item)
                     @php
@@ -118,9 +172,33 @@
                             <p class="line-clamp-3 text-sm font-medium text-[#1E1E1E]" title="{{ $item['name'] ?? '' }}">
                                 {{ $item['name'] ?? '' }}
                             </p>
-                            <p class="mt-1 text-xl font-semibold tabular-nums text-[#1E1E1E]">
-                                &times;{{ number_format((int) ($item['quantity'] ?? 0)) }}
-                            </p>
+                            @if ($canManage)
+                                <div class="share-no-print mt-2 inline-flex items-center overflow-hidden rounded-lg border border-[#E0D6C2] bg-[#FAF6EF]">
+                                    <button type="button"
+                                        wire:click="adjustQuantity('{{ $item['key'] }}', -1)"
+                                        class="px-2.5 py-1 text-sm font-semibold text-[#1E1E1E] hover:bg-[#EFE7D6]"
+                                        aria-label="Decrease quantity">−</button>
+                                    <input
+                                        type="number"
+                                        min="1"
+                                        max="999"
+                                        value="{{ (int) ($item['quantity'] ?? 1) }}"
+                                        x-on:change="$wire.setQuantity('{{ $item['key'] }}', Math.max(1, parseInt($event.target.value || '1', 10)))"
+                                        class="w-12 border-x border-[#E0D6C2] bg-white py-1 text-center text-sm font-semibold tabular-nums text-[#1E1E1E] focus:outline-none"
+                                    >
+                                    <button type="button"
+                                        wire:click="adjustQuantity('{{ $item['key'] }}', 1)"
+                                        class="px-2.5 py-1 text-sm font-semibold text-[#1E1E1E] hover:bg-[#EFE7D6]"
+                                        aria-label="Increase quantity">+</button>
+                                </div>
+                                <p class="hidden print:block mt-1 text-xl font-semibold tabular-nums text-[#1E1E1E]">
+                                    &times;{{ number_format((int) ($item['quantity'] ?? 0)) }}
+                                </p>
+                            @else
+                                <p class="mt-1 text-xl font-semibold tabular-nums text-[#1E1E1E]">
+                                    &times;{{ number_format((int) ($item['quantity'] ?? 0)) }}
+                                </p>
+                            @endif
                         </div>
 
                         @if ($canManage)

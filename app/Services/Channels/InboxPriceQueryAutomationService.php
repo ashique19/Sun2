@@ -362,8 +362,8 @@ class InboxPriceQueryAutomationService
      */
     public function banglePiecePairNote(Product $product): ?string
     {
-        $unit = strtolower(trim((string) ($product->price_unit ?? '')));
-        if ($unit !== 'piece') {
+        $unit = mb_strtolower(trim($product->priceUnitLabel()), 'UTF-8');
+        if (! in_array($unit, ['পিস', 'piece', 'pc', 'pcs'], true)) {
             return null;
         }
 

@@ -975,6 +975,42 @@ class InboxQuickReplyMatcher
         return false;
     }
 
+    public function looksLikeThanks(string $text): bool
+    {
+        $trimmed = trim($text);
+        if ($trimmed === '' || mb_strlen($trimmed, 'UTF-8') > 60 || str_contains($trimmed, '?')) {
+            return false;
+        }
+
+        if (
+            $this->isOrderDecline($trimmed)
+            || $this->looksLikeDeliveryReceipt($trimmed)
+            || $this->looksLikePriceQuery($trimmed)
+            || $this->looksLikeDeliveryCharge($trimmed)
+            || $this->looksLikeKobePabo($trimmed)
+            || $this->looksLikeOrderProcess($trimmed)
+            || $this->looksLikeAdvance($trimmed)
+            || $this->looksLikeColorGuarantee($trimmed)
+        ) {
+            return false;
+        }
+
+        $compact = $this->compactYa($trimmed);
+        if ($compact === '') {
+            return false;
+        }
+
+        foreach (['ধন্যবাদ', 'থ্যাংকইউ', 'থ্যাঙ্কইউ', 'থ্যাংকস', 'থ্যাঙ্কস', 'শুকরিয়া', 'জাযাকাল্লাহ', 'thankyou', 'thanku', 'thanks', 'dhonnobad', 'dhonnyobad', 'donnobad', 'shukriya', 'jazakallah'] as $cue) {
+            if (str_contains($compact, $this->compactYa($cue))) {
+                return true;
+            }
+        }
+
+        $normalized = $this->normalize($trimmed);
+
+        return preg_match('/\b(thx|thnx|tnx|tysm|ty)\b/i', $normalized) === 1;
+    }
+
     public function looksLikeDeliveryCharge(string $text): bool
     {
         if ($this->looksLikeDeliveryReceipt($text) || $this->looksLikeAdvance($text) || $this->looksLikeCodPush($text)) {

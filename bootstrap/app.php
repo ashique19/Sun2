@@ -67,7 +67,7 @@ return Application::configure(basePath: dirname(__DIR__))
             app(AdminAttentionService::class)->recordSystemAlert(
                 fingerprint: 'site_error:'.sha1($e::class.'|'.$e->getFile().'|'.$e->getLine()),
                 title: 'Site error: '.class_basename($e),
-                description: mb_strimwidth($e->getMessage() ?: $e::class, 0, 260, '…'),
+                description: mb_strimwidth($e->getMessage() ?: $e::class, 0, 1000, '…'),
                 data: [
                     'source' => 'site_error',
                     'url' => request()?->fullUrl(),

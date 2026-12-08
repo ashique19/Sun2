@@ -28,7 +28,11 @@
 
             <div class="divide-y divide-[#EFE7D6]">
                 @foreach ($attentionSummary['unresolved_items'] as $item)
-                    <div class="flex items-start gap-3 px-4 py-3 hover:bg-[#FAF6EF]/50">
+                    @php
+                        $itemData = is_array($item->data) ? $item->data : [];
+                        $hasDetails = $itemData !== [] || mb_strlen((string) $item->title) > 40 || mb_strlen((string) $item->description) > 90;
+                    @endphp
+                    <div x-data="{ expanded: false }" class="flex items-start gap-3 px-4 py-3 hover:bg-[#FAF6EF]/50">
                         <div class="min-w-0 flex-1">
                             <div class="flex flex-wrap items-center gap-2">
                                 <span class="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium bg-blue-100 text-blue-800">
@@ -39,18 +43,49 @@
                                 @endif
                                 <span class="text-[10px] text-[#8C8474]">{{ $item->created_at->diffForHumans() }}</span>
                             </div>
-                            <h3 class="mt-1 truncate text-sm font-medium text-[#1E1E1E]">{{ $item->title }}</h3>
-                            <p class="mt-0.5 line-clamp-2 text-xs text-[#8C8474]">{{ $item->description }}</p>
-                            @if ($item->data && isset($item->data['expected_amount']))
+                            <h3 class="mt-1 text-sm font-medium text-[#1E1E1E]" :class="expanded ? 'break-words' : 'truncate'">{{ $item->title }}</h3>
+                            <p class="mt-0.5 text-xs text-[#8C8474]" :class="expanded ? 'break-words whitespace-pre-wrap' : 'line-clamp-2'">{{ $item->description }}</p>
+                            @if ($itemData !== [] && isset($itemData['expected_amount']))
                                 <p class="mt-1 text-xs font-medium text-rose-600">
-                                    Expected: ৳{{ number_format($item->data['expected_amount'], 2) }}
-                                    · Collected: {{ array_key_exists('collected_amount', $item->data) && $item->data['collected_amount'] !== null
-                                        ? '৳'.number_format((float) $item->data['collected_amount'], 2)
+                                    Expected: ৳{{ number_format($itemData['expected_amount'], 2) }}
+                                    · Collected: {{ array_key_exists('collected_amount', $itemData) && $itemData['collected_amount'] !== null
+                                        ? '৳'.number_format((float) $itemData['collected_amount'], 2)
                                         : 'not reported' }}
                                 </p>
                             @endif
+                            @if ($itemData !== [])
+                                <div x-show="expanded" x-cloak class="mt-2 space-y-1 rounded-lg border border-[#EFE7D6] bg-[#FAF6EF] p-2.5 text-[11px] text-[#5C564C] break-all">
+                                    @if (! empty($itemData['url']))
+                                        <div><span class="font-semibold text-[#1E1E1E]">URL:</span> {{ $itemData['url'] }}</div>
+                                    @endif
+                                    @if (! empty($itemData['exception']))
+                                        <div><span class="font-semibold text-[#1E1E1E]">Exception:</span> {{ $itemData['exception'] }}</div>
+                                    @endif
+                                    @if (! empty($itemData['file']))
+                                        <div>
+                                            <span class="font-semibold text-[#1E1E1E]">Location:</span>
+                                            {{ $itemData['file'] }}@if (! empty($itemData['line'])):{{ $itemData['line'] }}@endif
+                                        </div>
+                                    @endif
+                                    @foreach ($itemData as $metaKey => $metaVal)
+                                        @continue(in_array($metaKey, ['source', 'url', 'exception', 'file', 'line', 'expected_amount', 'collected_amount'], true))
+                                        @continue($metaVal === null || $metaVal === '')
+                                        <div>
+                                            <span class="font-semibold text-[#1E1E1E]">{{ ucfirst(str_replace('_', ' ', (string) $metaKey)) }}:</span>
+                                            {{ is_scalar($metaVal) ? $metaVal : json_encode($metaVal, JSON_UNESCAPED_UNICODE) }}
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @endif
                         </div>
                         <div class="flex shrink-0 flex-col gap-1.5">
+                            @if ($hasDetails)
+                                <button type="button"
+                                    @click="expanded = !expanded"
+                                    class="inline-flex items-center justify-center rounded border border-[#E7DFCF] bg-[#FAF6EF] px-2.5 py-1 text-xs font-medium text-[#6B6459] hover:border-[#C9A227] hover:text-[#1E1E1E]">
+                                    <span x-text="expanded ? 'Hide' : 'Details'">Details</span>
+                                </button>
+                            @endif
                             @if ($item->order)
                                 <a href="{{ route('admin.orders.show', $item->order) }}"
                                     class="inline-flex items-center justify-center rounded px-2.5 py-1 text-xs font-medium text-white bg-[#C9A227] hover:bg-[#B8921F]">

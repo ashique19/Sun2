@@ -518,7 +518,7 @@ class InboxQuickReplyMatcher
 
     public function looksLikePriceQuery(string $text): bool
     {
-        if ($this->looksLikePriceNegotiate($text)) {
+        if ($this->looksLikePriceNegotiate($text) || $this->looksLikeDeliveryReceipt($text)) {
             return false;
         }
 
@@ -947,13 +947,22 @@ class InboxQuickReplyMatcher
             'ডেলিভারিপেয়েছি', 'ডেলিভারিপাইছি', 'ডেলিভারিপেয়েগেছি',
             'পার্সেলপেয়েছি', 'পার্সেলপাইছি', 'পার্সেলপেয়েগেছি',
             'প্রোডাক্টপেয়েছি', 'প্রোডাক্টপাইছি', 'প্রোডাক্টপেয়েগেছি',
+            'প্রডাক্টপেয়েছি', 'প্রডাক্টপাইছি', 'প্রডাক্টপেয়েগেছি',
             'পণ্যপেয়েছি', 'পণ্যপাইছি', 'হাতেপেয়েছি', 'হাতেপাইছি',
             'অর্ডারপেয়েছি', 'অর্ডারপাইছি', 'রিসিভকরেছি', 'রিসিভকরছি', 'রিসিভড',
+            'ভালোআসছে', 'ভালোএসেছে', 'ভালআসছে', 'ভালএসেছে',
+            'সুন্দরআসছে', 'সুন্দরএসেছে', 'পছন্দহয়েছে', 'পছন্দহইছে',
+            'খুবভালোহয়েছে', 'খুবসুন্দরহয়েছে', 'খুবভালোহইছে', 'খুবসুন্দরহইছে',
+            'প্রোডাক্টআসছে', 'প্রডাক্টআসছে', 'প্রোডাক্টএসেছে', 'প্রডাক্টএসেছে',
+            'পার্সেলআসছে', 'পার্সেলএসেছে',
             'deliverypeyechi', 'deliverypaichi', 'deliverypeyegechi', 'deliveryreceived',
             'parcelpeyechi', 'parcelpaichi', 'parcelpeyegechi', 'parcelreceived',
             'productpeyechi', 'productpaichi', 'productreceived',
             'orderpeyechi', 'orderpaichi', 'orderreceived',
             'hatepeyechi', 'hatepaichi', 'receivekorechi', 'receivekorchi',
+            'valoashche', 'valoashse', 'valoesheche', 'sundorashche',
+            'pochondohoyeche', 'pochondohoiche', 'productashche', 'productesheche',
+            'parcelashche', 'parcelesheche', 'goodquality', 'veryniceproduct',
             'gotmyparcel', 'gotmyorder', 'gottheparcel', 'gotthedelivery', 'receivedtheparcel', 'receivedmyorder',
         ];
 

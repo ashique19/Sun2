@@ -48,6 +48,9 @@ class InboxDeliveryReceiptAutomationTest extends TestCase
         $this->assertTrue($matcher->looksLikeDeliveryReceipt('ডেলিভারি পেয়েছি'));
         $this->assertTrue($matcher->looksLikeDeliveryReceipt('parcel paichi apu'));
         $this->assertTrue($matcher->looksLikeDeliveryReceipt('হাতে পেয়েছি'));
+        $this->assertTrue($matcher->looksLikeDeliveryReceipt('প্রোডাক্ট ভালো আসছে'));
+        $this->assertTrue($matcher->looksLikeDeliveryReceipt('প্রডাক্ট ভালো আসছে'));
+        $this->assertFalse($matcher->looksLikePriceQuery('প্রোডাক্ট ভালো আসছে'));
         $this->assertFalse($matcher->looksLikeDeliveryReceipt('ডেলিভারি পাইনি'));
         $this->assertFalse($matcher->looksLikeDeliveryReceipt('parcel pai ni'));
 

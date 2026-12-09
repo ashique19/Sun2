@@ -13,9 +13,14 @@ class ColorGuaranteeIntentMatcher implements IntentMatcherInterface
      */
     private const CUES = [
         'কালারগ্যারান্টি', 'কালারগ্যারেন্টি',
+        'কালোহবে', 'কালোহয়', 'কালোহয়', 'কালোহয়ে', 'কালোহয়ে',
+        'রংউঠবে', 'রঙউঠবে', 'রংযাবে', 'রঙযাবে', 'রংনষ্ট', 'রঙনষ্ট',
+        'কালারযাবে', 'কালারউঠবে', 'কালারনষ্ট', 'কালারথাকবে', 'কালারটিকবে',
         'colorguarantee', 'colourguarantee',
         'colorgaranty', 'colourgaranty',
         'kalarguarantee', 'kalargarranty',
+        'kalohobe', 'kalohoye', 'kalohoy', 'kalarjabe', 'colorjabe', 'colourjabe',
+        'ronguthbe', 'rongjabe', 'colorfade', 'colourfade', 'tarnish', 'turnblack',
     ];
 
     public const COLOR_GUARANTEE_LABEL = 'কালার গ্যারান্টি';

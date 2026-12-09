@@ -694,6 +694,10 @@ class InboxQuickReplyMatcher
         }
 
         $text = trim((string) ($message->body ?? ''));
+        if ($text !== '' && $this->looksLikeColorGuarantee($text)) {
+            return false;
+        }
+
         if ($text !== '' && $this->looksLikePriceNegotiate($text)) {
             return true;
         }

@@ -53,6 +53,9 @@ class MetaGraphSocialPublisher
             SocialPostPublication::CHANNEL_FACEBOOK => $this->publishFacebook($post, requireAttempt: true),
             SocialPostPublication::CHANNEL_INSTAGRAM => $this->publishInstagram($post, requireAttempt: true),
             SocialPostPublication::CHANNEL_PINTEREST => app(PinterestSocialPublisher::class)->publish($post),
+            SocialPostPublication::CHANNEL_THREADS => app(ThreadsSocialPublisher::class)->publish($post),
+            SocialPostPublication::CHANNEL_TELEGRAM => app(TelegramSocialPublisher::class)->publish($post),
+            SocialPostPublication::CHANNEL_YOUTUBE => app(YouTubeShortsSocialPublisher::class)->publish($post),
             default => throw new RuntimeException('Unsupported social channel: '.$channel),
         };
     }
@@ -67,6 +70,9 @@ class MetaGraphSocialPublisher
             SocialPostPublication::CHANNEL_FACEBOOK,
             SocialPostPublication::CHANNEL_INSTAGRAM,
             SocialPostPublication::CHANNEL_PINTEREST,
+            SocialPostPublication::CHANNEL_THREADS,
+            SocialPostPublication::CHANNEL_TELEGRAM,
+            SocialPostPublication::CHANNEL_YOUTUBE,
         ];
 
         $normalized = [];

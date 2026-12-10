@@ -22,6 +22,12 @@ class SocialPostPublication extends Model
 
     public const CHANNEL_PINTEREST = 'pinterest';
 
+    public const CHANNEL_THREADS = 'threads';
+
+    public const CHANNEL_TELEGRAM = 'telegram';
+
+    public const CHANNEL_YOUTUBE = 'youtube';
+
     /**
      * @var array<string, string>
      */
@@ -29,6 +35,9 @@ class SocialPostPublication extends Model
         self::CHANNEL_FACEBOOK => 'Facebook',
         self::CHANNEL_INSTAGRAM => 'Instagram',
         self::CHANNEL_PINTEREST => 'Pinterest',
+        self::CHANNEL_THREADS => 'Threads',
+        self::CHANNEL_TELEGRAM => 'Telegram',
+        self::CHANNEL_YOUTUBE => 'YouTube Shorts',
     ];
 
     /**
@@ -38,6 +47,9 @@ class SocialPostPublication extends Model
         self::CHANNEL_FACEBOOK => 'FB',
         self::CHANNEL_INSTAGRAM => 'IG',
         self::CHANNEL_PINTEREST => 'PIN',
+        self::CHANNEL_THREADS => 'TH',
+        self::CHANNEL_TELEGRAM => 'TG',
+        self::CHANNEL_YOUTUBE => 'YT',
     ];
 
     public const STATUS_PENDING = 'pending';

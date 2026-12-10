@@ -51,4 +51,18 @@ return [
         'board_id' => env('PINTEREST_BOARD_ID'),
     ],
 
+    'telegram' => [
+        'bot_token' => env('TELEGRAM_BOT_TOKEN'),
+        'channel_id' => env('TELEGRAM_CHANNEL_ID'),
+    ],
+
+    'threads' => [
+        'access_token' => env('THREADS_ACCESS_TOKEN'),
+        'user_id' => env('THREADS_USER_ID'),
+    ],
+
+    'youtube' => [
+        'access_token' => env('YOUTUBE_ACCESS_TOKEN'),
+    ],
+
 ];

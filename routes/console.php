@@ -26,3 +26,7 @@ Schedule::command('db:backup')
     ->dailyAt((string) config('backup.schedule_time', '03:00'))
     ->withoutOverlapping()
     ->when(fn () => (bool) config('backup.enabled', false));
+
+Schedule::command('social:cleanup-orphan-videos')
+    ->daily()
+    ->withoutOverlapping();

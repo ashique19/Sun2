@@ -111,6 +111,7 @@ class ChannelConversationService
                 InboxPriceNegotiateAutomationService::scheduleAfterInbound($conversation, $message);
                 InboxOrderProcessAutomationService::scheduleAfterInbound($conversation, $message);
                 InboxThanksAutomationService::scheduleAfterInbound($conversation, $message);
+                InboxVideoRequestAutomationService::scheduleAfterInbound($conversation, $message);
             } elseif ($conversation->last_outbound_at === null || $sentAt->greaterThan($conversation->last_outbound_at)) {
                 $conversation->forceFill(['last_outbound_at' => $sentAt])->save();
             }

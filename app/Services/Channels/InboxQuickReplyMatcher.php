@@ -1015,6 +1015,24 @@ class InboxQuickReplyMatcher
         return preg_match('/\b(thx|thnx|tnx|tysm|ty)\b/i', $normalized) === 1;
     }
 
+    public function looksLikeVideoRequest(string $text): bool
+    {
+        $compact = $this->compactYa($text);
+        if ($compact === '') {
+            return false;
+        }
+
+        foreach (['ভিডিও', 'ভীডিও', 'video', 'vedio', 'vdo'] as $cue) {
+            if (str_contains($compact, $this->compactYa($cue))) {
+                return true;
+            }
+        }
+
+        $normalized = $this->normalize($text);
+
+        return preg_match('/\b(reels?)\b/i', $normalized) === 1;
+    }
+
     public function looksLikeDeliveryCharge(string $text): bool
     {
         if ($this->looksLikeDeliveryReceipt($text) || $this->looksLikeAdvance($text) || $this->looksLikeCodPush($text)) {

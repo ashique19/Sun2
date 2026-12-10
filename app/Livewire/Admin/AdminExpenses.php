@@ -287,18 +287,69 @@ class AdminExpenses extends Component
         $this->resetPage();
     }
 
+    public string $filterCategory = '';
+
+    public function updatedFilterCategory(): void
+    {
+        $this->resetPage();
+    }
+
+    public function previousMonth(): void
+    {
+        $date = Carbon::create($this->year, $this->month, 1, 0, 0, 0, 'Asia/Dhaka')->subMonthNoOverflow();
+        $this->year = (int) $date->year;
+        $this->month = (int) $date->month;
+        $this->resetPage();
+    }
+
+    public function nextMonth(): void
+    {
+        $date = Carbon::create($this->year, $this->month, 1, 0, 0, 0, 'Asia/Dhaka')->addMonthNoOverflow();
+        $this->year = (int) $date->year;
+        $this->month = (int) $date->month;
+        $this->resetPage();
+    }
+
     public function render()
     {
         $expenses = Expense::query()
             ->with('creator:id,name')
             ->forMonth($this->year, $this->month)
+            ->when($this->filterCategory !== '', fn ($q) => $q->where('category', $this->filterCategory))
             ->orderByDesc('spent_on')
             ->orderByDesc('id')
             ->paginate(30);
 
-        $monthTotal = (float) Expense::query()
+        $monthRows = Expense::query()
             ->forMonth($this->year, $this->month)
+            ->get(['amount', 'category', 'kind']);
+
+        $monthTotal = (float) $monthRows->sum('amount');
+        $monthCount = $monthRows->count();
+        $recurringTotal = (float) $monthRows->where('kind', Expense::KIND_RECURRING)->sum('amount');
+        $oneTimeTotal = (float) $monthRows->where('kind', '!=', Expense::KIND_RECURRING)->sum('amount');
+
+        $prev = Carbon::create($this->year, $this->month, 1, 0, 0, 0, 'Asia/Dhaka')->subMonthNoOverflow();
+        $prevMonthTotal = (float) Expense::query()
+            ->forMonth((int) $prev->year, (int) $prev->month)
             ->sum('amount');
+
+        $categoryBreakdown = $monthRows
+            ->groupBy('category')
+            ->map(function ($rows, string $cat) use ($monthTotal): array {
+                $sum = (float) $rows->sum('amount');
+
+                return [
+                    'key' => $cat,
+                    'label' => Expense::CATEGORIES[$cat] ?? ucfirst($cat),
+                    'amount' => $sum,
+                    'count' => $rows->count(),
+                    'pct' => $monthTotal > 0 ? round(($sum / $monthTotal) * 100, 1) : 0.0,
+                ];
+            })
+            ->sortByDesc('amount')
+            ->values()
+            ->all();
 
         $reminders = ExpenseRecurringReminder::query()
             ->orderBy('sort_order')
@@ -308,6 +359,11 @@ class AdminExpenses extends Component
         return view('livewire.admin.admin-expenses', [
             'expenses' => $expenses,
             'monthTotal' => $monthTotal,
+            'monthCount' => $monthCount,
+            'prevMonthTotal' => $prevMonthTotal,
+            'recurringTotal' => $recurringTotal,
+            'oneTimeTotal' => $oneTimeTotal,
+            'categoryBreakdown' => $categoryBreakdown,
             'categories' => Expense::CATEGORIES,
             'reminders' => $reminders,
             'promptTypes' => ExpenseRecurringReminder::PROMPT_TYPES,

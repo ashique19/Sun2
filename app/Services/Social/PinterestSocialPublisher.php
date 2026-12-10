@@ -65,7 +65,7 @@ class PinterestSocialPublisher
                 'social_post_id' => $post->id,
                 'channel' => SocialPostPublication::CHANNEL_PINTEREST,
                 'status' => SocialPostPublication::STATUS_SUCCESS,
-                'external_post_id' => $pinId !== '' ? $pinId : null,
+                'external_id' => $pinId !== '' ? $pinId : null,
                 'published_at' => now(),
             ]);
         } catch (Throwable $e) {
@@ -79,7 +79,7 @@ class PinterestSocialPublisher
             'social_post_id' => $post->id,
             'channel' => SocialPostPublication::CHANNEL_PINTEREST,
             'status' => SocialPostPublication::STATUS_FAILED,
-            'error_message' => Str::limit($error, 500),
+            'error' => Str::limit($error, 500),
         ]);
     }
 }

@@ -89,6 +89,14 @@
                     @error('meta_description') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
                 </div>
                 <div>
+                    <label class="block text-sm font-medium mb-1">Video URL (Facebook Reel / Instagram Reel / YouTube Shorts)</label>
+                    <input type="url" wire:model="video_url" maxlength="500"
+                        placeholder="https://www.facebook.com/reel/... or https://youtube.com/shorts/..."
+                        class="w-full rounded-lg border border-[#E0D6C2] px-4 py-2 text-sm">
+                    <p class="mt-1 text-xs text-[#8C8474]">Auto-filled when you publish a video post for this product, or paste a social Reel/Shorts link manually.</p>
+                    @error('video_url') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
+                </div>
+                <div>
                     <label class="block text-sm font-medium mb-1">Category</label>
                     <div class="flex flex-wrap items-center gap-2">
                         <select wire:model.live="category_id" class="min-w-0 flex-1 rounded-lg border border-[#E0D6C2] px-4 py-2 text-sm">

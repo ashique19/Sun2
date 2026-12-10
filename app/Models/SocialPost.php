@@ -90,4 +90,23 @@ class SocialPost extends Model
             ->orderByDesc('published_at')
             ->first();
     }
+
+    public function hasVideo(): bool
+    {
+        return $this->temporaryVideoPublicUrl() !== null;
+    }
+
+    public function temporaryVideoPublicUrl(): ?string
+    {
+        $path = trim((string) ($this->video_path ?? ''));
+        if ($path === '') {
+            return null;
+        }
+
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+            return $path;
+        }
+
+        return rtrim((string) config('app.url'), '/').'/'.ltrim($path, '/');
+    }
 }

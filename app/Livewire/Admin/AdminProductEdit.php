@@ -58,6 +58,8 @@ class AdminProductEdit extends Component
 
     public string $description_bn = '';
 
+    public string $video_url = '';
+
     public bool $aiDescriptionGenerating = false;
 
     public ?string $aiDescriptionError = null;
@@ -160,6 +162,7 @@ class AdminProductEdit extends Component
         $this->meta_title = (string) ($product->meta_title ?? '');
         $this->meta_description = (string) ($product->meta_description ?? '');
         $this->description = (string) ($product->description ?? '');
+        $this->video_url = (string) ($product->video_url ?? '');
         $this->description_bn = (string) ($product->description_bn ?? '');
         $this->price = (string) (int) round((float) $product->price);
         $this->purchase_price = (string) (int) round((float) $product->purchase_price);
@@ -1413,6 +1416,7 @@ class AdminProductEdit extends Component
             'meta_description' => ['nullable', 'string', 'max:500'],
             'description' => ['nullable', 'string'],
             'description_bn' => ['nullable', 'string'],
+            'video_url' => ['nullable', 'url', 'max:500'],
             'price' => ['required', 'numeric', 'min:0'],
             'purchase_price' => ['nullable', 'numeric', 'min:0'],
             'commission' => ['nullable', 'numeric', 'min:0'],
@@ -1459,6 +1463,9 @@ class AdminProductEdit extends Component
         $bn = ProductDescriptionHtml::sanitize($validated['description_bn'] ?? '');
         $validated['description'] = $en !== '' ? $en : null;
         $validated['description_bn'] = $bn !== '' ? $bn : null;
+        $validated['video_url'] = isset($validated['video_url']) && trim((string) $validated['video_url']) !== ''
+            ? trim((string) $validated['video_url'])
+            : null;
 
         if ($this->product) {
             $this->product->update($validated);

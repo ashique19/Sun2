@@ -37,6 +37,8 @@ class MetaGraphSocialPublisher
             $results[$channel] = $this->publishChannel($post, $channel);
         }
 
+        $this->finalizeVideoAfterPublish($post, $results);
+
         return $results;
     }
 
@@ -292,6 +294,10 @@ class MetaGraphSocialPublisher
             $message = trim($post->body);
             if ($message === '') {
                 throw new RuntimeException('Post body is empty.');
+            }
+
+            if ($post->hasVideo()) {
+                return $this->publishFacebookReel($post, $publication, $token, $pageId, $version, $message);
             }
 
             $mediaItems = $this->primaryFacebookMediaItems($post);
@@ -577,6 +583,10 @@ class MetaGraphSocialPublisher
                 throw new RuntimeException('Unable to resolve Instagram business account id from FB Page.');
             }
 
+            if ($post->hasVideo()) {
+                return $this->publishInstagramReel($post, $publication, $token, $igAccountId, $version);
+            }
+
             $layout = (string) $post->layout;
             $imageUrl = null;
             if ($layout === SocialPost::LAYOUT_COLLAGE) {
@@ -685,5 +695,186 @@ class MetaGraphSocialPublisher
         $id = data_get($response->json(), 'instagram_business_account.id');
 
         return is_string($id) ? $id : '';
+    }
+
+    private function publishFacebookReel(
+        SocialPost $post,
+        SocialPostPublication $publication,
+        string $token,
+        string $pageId,
+        string $version,
+        string $message,
+    ): SocialPostPublication {
+        $videoUrl = $post->temporaryVideoPublicUrl();
+        if ($videoUrl === null) {
+            throw new RuntimeException('No video URL available for Facebook Reel.');
+        }
+
+        // Step 1: Start Reel upload session
+        $start = Http::timeout(20)
+            ->withToken($token)
+            ->acceptJson()
+            ->post("https://graph.facebook.com/{$version}/{$pageId}/video_reels", [
+                'upload_phase' => 'start',
+            ]);
+
+        if (! $start->successful()) {
+            throw new RuntimeException((string) ($start->json('error.message') ?: 'Facebook Reel start failed (HTTP '.$start->status().').'));
+        }
+
+        $videoId = (string) ($start->json('video_id') ?? '');
+        if ($videoId === '') {
+            throw new RuntimeException('Facebook Reel start did not return a video_id.');
+        }
+
+        // Step 2: Upload via hosted URL
+        $upload = Http::timeout(60)
+            ->withHeaders([
+                'Authorization' => 'OAuth '.$token,
+                'file_url' => $videoUrl,
+            ])
+            ->post("https://rupload.facebook.com/video-upload/{$version}/{$videoId}");
+
+        if (! $upload->successful()) {
+            throw new RuntimeException((string) ($upload->json('error.message') ?: 'Facebook Reel upload failed (HTTP '.$upload->status().').'));
+        }
+
+        // Step 3: Finish and publish Reel
+        $finish = Http::timeout(30)
+            ->withToken($token)
+            ->acceptJson()
+            ->post("https://graph.facebook.com/{$version}/{$pageId}/video_reels", [
+                'upload_phase' => 'finish',
+                'video_id' => $videoId,
+                'video_state' => 'PUBLISHED',
+                'description' => $message,
+            ]);
+
+        if (! $finish->successful()) {
+            throw new RuntimeException((string) ($finish->json('error.message') ?: 'Facebook Reel publish failed (HTTP '.$finish->status().').'));
+        }
+
+        $publication->fill([
+            'status' => SocialPostPublication::STATUS_SUCCESS,
+            'external_id' => $videoId,
+            'external_url' => 'https://www.facebook.com/reel/'.$videoId,
+            'published_at' => now(),
+            'error' => null,
+        ]);
+        $publication->save();
+
+        return $publication;
+    }
+
+    private function publishInstagramReel(
+        SocialPost $post,
+        SocialPostPublication $publication,
+        string $token,
+        string $igAccountId,
+        string $version,
+    ): SocialPostPublication {
+        $videoUrl = $post->temporaryVideoPublicUrl();
+        if ($videoUrl === null) {
+            throw new RuntimeException('No video URL available for Instagram Reel.');
+        }
+
+        $create = Http::timeout(30)
+            ->withToken($token)
+            ->acceptJson()
+            ->post("https://graph.facebook.com/{$version}/{$igAccountId}/media", [
+                'media_type' => 'REELS',
+                'video_url' => $videoUrl,
+                'caption' => trim((string) $post->body),
+                'share_to_feed' => true,
+            ]);
+
+        if (! $create->successful()) {
+            throw new RuntimeException((string) ($create->json('error.message') ?: 'Instagram Reel container failed (HTTP '.$create->status().').'));
+        }
+
+        $creationId = (string) ($create->json('id') ?? '');
+        if ($creationId === '') {
+            throw new RuntimeException('Instagram Reel container did not return an id.');
+        }
+
+        $publish = Http::timeout(30)
+            ->withToken($token)
+            ->acceptJson()
+            ->post("https://graph.facebook.com/{$version}/{$igAccountId}/media_publish", [
+                'creation_id' => $creationId,
+            ]);
+
+        if (! $publish->successful()) {
+            throw new RuntimeException((string) ($publish->json('error.message') ?: 'Instagram Reel publish failed (HTTP '.$publish->status().').'));
+        }
+
+        $mediaId = (string) ($publish->json('id') ?? '');
+        $permalink = null;
+        if ($mediaId !== '') {
+            $meta = Http::timeout(15)
+                ->withToken($token)
+                ->acceptJson()
+                ->get("https://graph.facebook.com/{$version}/{$mediaId}", [
+                    'fields' => 'permalink',
+                ]);
+            if ($meta->successful()) {
+                $p = $meta->json('permalink');
+                $permalink = is_string($p) && $p !== '' ? $p : null;
+            }
+        }
+
+        $publication->fill([
+            'status' => SocialPostPublication::STATUS_SUCCESS,
+            'external_id' => $mediaId !== '' ? $mediaId : $creationId,
+            'external_url' => $permalink,
+            'published_at' => now(),
+            'error' => null,
+        ]);
+        $publication->save();
+
+        return $publication;
+    }
+
+    /**
+     * Save permanent social video URL onto the post & linked products, then delete
+     * the temporary local MP4 once all attempted channels succeed so hosting stays light.
+     *
+     * @param  array<string, SocialPostPublication>  $results
+     */
+    public function finalizeVideoAfterPublish(SocialPost $post, array $results): void
+    {
+        if (! $post->hasVideo() || $results === []) {
+            return;
+        }
+
+        $allSucceeded = true;
+        $bestUrl = null;
+
+        foreach ($results as $pub) {
+            if ($pub->status !== SocialPostPublication::STATUS_SUCCESS) {
+                $allSucceeded = false;
+            } elseif ($bestUrl === null && is_string($pub->external_url) && trim($pub->external_url) !== '') {
+                $bestUrl = trim($pub->external_url);
+            }
+        }
+
+        if ($bestUrl !== null) {
+            $post->forceFill(['video_url' => $bestUrl])->save();
+
+            $post->loadMissing('products');
+            foreach ($post->products as $product) {
+                if (trim((string) ($product->video_url ?? '')) === '') {
+                    $product->forceFill(['video_url' => $bestUrl])->save();
+                }
+            }
+        }
+
+        if ($allSucceeded && is_string($post->video_path) && $post->video_path !== '') {
+            $absolute = public_path(ltrim($post->video_path, '/'));
+            if (is_file($absolute)) {
+                @unlink($absolute);
+            }
+            $post->forceFill(['video_path' => null])->save();
+        }
     }
 }

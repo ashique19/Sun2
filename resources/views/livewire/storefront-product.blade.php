@@ -154,6 +154,31 @@
                     </div>
                 @endif
 
+                @if ($product->video_url)
+                    @php
+                        $videoIframe = \App\Support\VideoEmbed::iframeUrl($product->video_url);
+                        $videoLabel = \App\Support\VideoEmbed::platformLabel($product->video_url);
+                    @endphp
+                    <div class="mt-6 rounded-xl border border-[#EFE7D6] bg-[#FAF6EF]/60 p-4">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-semibold uppercase tracking-wide text-[#7A6114]">{{ $videoLabel }}</span>
+                            <a href="{{ $product->video_url }}" target="_blank" rel="noopener noreferrer"
+                                class="text-xs font-semibold text-[#C9A227] hover:underline">
+                                Open video &rarr;
+                            </a>
+                        </div>
+                        @if ($videoIframe)
+                            <div class="mt-3 overflow-hidden rounded-lg bg-black aspect-[9/16] max-w-[260px] mx-auto">
+                                <iframe src="{{ $videoIframe }}"
+                                    class="h-full w-full"
+                                    allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
+                                    allowfullscreen
+                                    loading="lazy"></iframe>
+                            </div>
+                        @endif
+                    </div>
+                @endif
+
                 @if ($descriptionHtml)
                     <div class="mt-6"
                         @if ($descriptionHasBoth)

@@ -23,6 +23,7 @@ use App\Support\AdminDashboardMetrics;
 use App\Support\AdminOrderSegment;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
@@ -90,6 +91,20 @@ class AdminDashboard extends Component
         app(AdminAttentionService::class)->markAsResolved($item, 'Resolved from dashboard');
 
         $this->dispatch('attention-item-resolved');
+    }
+
+    public function runOrphanVideoCleanup(int $itemId): void
+    {
+        AdminAccess::ensureStaffAdmin();
+
+        $exitCode = Artisan::call('social:cleanup-orphan-videos');
+        if ($exitCode === 0) {
+            $item = AdminAttentionItem::query()->find($itemId);
+            if ($item && ! $item->is_resolved) {
+                app(AdminAttentionService::class)->markAsResolved($item, 'Manual orphan video cleanup succeeded');
+            }
+            $this->dispatch('attention-item-resolved');
+        }
     }
 
     public function dismissSteadfastWebhook(int $entryId, SteadfastWebhookInboxService $webhookInbox): void

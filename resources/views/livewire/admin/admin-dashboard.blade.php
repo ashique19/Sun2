@@ -79,6 +79,14 @@
                             @endif
                         </div>
                         <div class="flex shrink-0 flex-col gap-1.5">
+                            @if (($itemData['source'] ?? null) === \App\Console\Commands\CleanupOrphanSocialVideosCommand::ALERT_SOURCE)
+                                <button type="button"
+                                    wire:click="runOrphanVideoCleanup({{ $item->id }})"
+                                    wire:loading.attr="disabled"
+                                    class="inline-flex items-center justify-center rounded px-2.5 py-1 text-xs font-medium text-white bg-[#C9A227] hover:bg-[#B8921F]">
+                                    Run cleanup
+                                </button>
+                            @endif
                             @if ($hasDetails)
                                 <button type="button"
                                     @click="expanded = !expanded"

@@ -3,6 +3,8 @@
 namespace App\Livewire\Admin;
 
 use App\Models\SocialPost;
+use App\Models\SocialPostPublication;
+use App\Services\Social\MetaGraphSocialPublisher;
 use App\Support\AdminAccess;
 use Illuminate\Support\Facades\File;
 use Livewire\Attributes\Layout;
@@ -20,6 +22,10 @@ class AdminSocialPosts extends Component
     #[Url]
     public string $search = '';
 
+    public ?string $message = null;
+
+    public bool $messageIsError = false;
+
     public function mount(): void
     {
         AdminAccess::ensureStaffAdmin();
@@ -28,6 +34,28 @@ class AdminSocialPosts extends Component
     public function updatedSearch(): void
     {
         $this->resetPage();
+    }
+
+    public function republishToChannel(int $postId, string $channel, MetaGraphSocialPublisher $publisher): void
+    {
+        AdminAccess::ensureStaffAdmin();
+
+        $post = SocialPost::query()->find($postId);
+        if (! $post) {
+            return;
+        }
+
+        $label = SocialPostPublication::CHANNEL_LABELS[$channel] ?? ucfirst($channel);
+        $results = $publisher->publish($post, [$channel]);
+        $pub = $results[$channel] ?? null;
+
+        if ($pub && $pub->status === SocialPostPublication::STATUS_SUCCESS) {
+            $this->messageIsError = false;
+            $this->message = "Posted #{$post->id} to {$label}.";
+        } else {
+            $this->messageIsError = true;
+            $this->message = "{$label} failed for #{$post->id}: ".($pub?->error ?: 'Unknown error');
+        }
     }
 
     public function toggleShowOnHomepage(int $postId): void

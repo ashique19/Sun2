@@ -157,16 +157,18 @@
 
     {{-- EXPENSES TAB --}}
     <div x-show="activeTab === 'expenses'">
-        {{-- Collapsible Add Expense Form --}}
-        <div x-show="showAddExpense" x-cloak class="mb-5 rounded-xl border border-[#C9A227]/40 bg-white p-4 sm:p-5 shadow-xs">
+        {{-- Collapsible Add / Edit Expense Form --}}
+        <div id="expense-form" x-show="showAddExpense" x-cloak class="mb-5 rounded-xl border border-[#C9A227]/40 bg-white p-4 sm:p-5 shadow-xs">
             <div class="mb-3 flex items-center justify-between">
-                <h2 class="text-sm font-semibold text-[#1E1E1E]">Add expense</h2>
-                <button type="button" @click="showAddExpense = false" class="text-xs text-[#8C8474] hover:text-[#1E1E1E]">Close</button>
+                <h2 class="text-sm font-semibold {{ $editingExpenseId ? 'text-[#C9A227]' : 'text-[#1E1E1E]' }}">
+                    {{ $editingExpenseId ? 'Edit expense' : 'Add expense' }}
+                </h2>
+                <button type="button" @click="showAddExpense = false" wire:click="cancelExpenseEdit" class="text-xs text-[#8C8474] hover:text-[#1E1E1E]">Close</button>
             </div>
-            <form wire:submit="save" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <form wire:submit="save" wire:key="expense-form-{{ $editingExpenseId ?? 'new' }}" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <div class="sm:col-span-2 lg:col-span-1">
                     <label class="mb-1 block text-xs font-medium text-[#6B6459]">Title</label>
-                    <input type="text" wire:model="title" placeholder="e.g. Office rent"
+                    <input type="text" wire:model="title" data-expense-title placeholder="e.g. Office rent"
                         class="w-full rounded-lg border border-[#E0D6C2] px-3 py-2 text-sm focus:border-[#C9A227] focus:outline-none">
                     @error('title') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
                 </div>
@@ -205,11 +207,17 @@
                         class="w-full rounded-lg border border-[#E0D6C2] px-3 py-2 text-sm focus:border-[#C9A227] focus:outline-none">
                     @error('notes') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
                 </div>
-                <div class="flex items-end sm:col-span-2 lg:col-span-3">
+                <div class="flex flex-wrap items-center gap-2 sm:col-span-2 lg:col-span-3">
                     <button type="submit"
                         class="rounded-full bg-[#C9A227] px-5 py-2 text-sm font-semibold text-white hover:bg-[#b8931f]">
-                        Save expense
+                        {{ $editingExpenseId ? 'Update expense' : 'Save expense' }}
                     </button>
+                    @if ($editingExpenseId)
+                        <button type="button" wire:click="cancelExpenseEdit" @click="showAddExpense = false"
+                            class="rounded-full border border-[#E0D6C2] px-4 py-2 text-sm font-medium text-[#6B6459] hover:bg-[#FAF6EF]">
+                            Cancel
+                        </button>
+                    @endif
                 </div>
             </form>
         </div>
@@ -254,12 +262,27 @@
                         </div>
                         <div class="shrink-0 text-right">
                             <div class="text-sm font-bold tabular-nums text-[#1E1E1E]">&#2547; {{ number_format((float) $expense->amount, 0) }}</div>
-                            <button type="button"
-                                wire:click="delete({{ $expense->id }})"
-                                wire:confirm="Delete expense “{{ $expense->title }}”?"
-                                class="mt-1 text-xs font-medium text-rose-600 hover:underline">
-                                Delete
-                            </button>
+                            <div class="mt-1.5 inline-flex items-center gap-1">
+                                <button type="button"
+                                    wire:click="editExpense({{ $expense->id }})"
+                                    class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E7DFCF] text-[#6B6459] hover:border-[#C9A227] hover:bg-[#FAF6EF] hover:text-[#C9A227]"
+                                    title="Edit expense"
+                                    aria-label="Edit {{ $expense->title }}">
+                                    <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                        <path d="M2.695 14.763l-1.262 3.154a.5.5 0 00.65.65l3.155-1.262a4 4 0 001.343-.885L17.5 5.5a2.121 2.121 0 00-3-3L3.58 13.42a4 4 0 00-.885 1.343z" />
+                                    </svg>
+                                </button>
+                                <button type="button"
+                                    wire:click="delete({{ $expense->id }})"
+                                    wire:confirm="Delete expense “{{ $expense->title }}”?"
+                                    class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50"
+                                    title="Delete expense"
+                                    aria-label="Delete {{ $expense->title }}">
+                                    <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                        <path fill-rule="evenodd" d="M8.75 1A2.75 2.75 0 006 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 10.23 1.482l.149-.022.841 10.518A2.75 2.75 0 007.596 19h4.807a2.75 2.75 0 002.742-2.53l.841-10.52.149.023a.75.75 0 00.23-1.482A41.03 41.03 0 0014 4.193V3.75A2.75 2.75 0 0011.25 1h-2.5zM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4zM8.58 7.72a.75.75 0 00-1.5.06l.3 7.5a.75.75 0 101.5-.06l-.3-7.5zm4.34.06a.75.75 0 10-1.5-.06l-.3 7.5a.75.75 0 101.5.06l.3-7.5z" clip-rule="evenodd" />
+                                    </svg>
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -281,7 +304,7 @@
                             <th class="px-4 py-3 font-medium">Category</th>
                             <th class="px-4 py-3 font-medium">Kind</th>
                             <th class="px-4 py-3 font-medium text-right">Amount</th>
-                            <th class="px-4 py-3 font-medium text-right"></th>
+                            <th class="px-4 py-3 font-medium text-right">Actions</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-[#F0EBE0]">
@@ -303,13 +326,28 @@
                                 <td class="px-4 py-3 text-right font-semibold tabular-nums text-[#1E1E1E]">
                                     &#2547; {{ number_format((float) $expense->amount, 0) }}
                                 </td>
-                                <td class="px-4 py-3 text-right">
-                                    <button type="button"
-                                        wire:click="delete({{ $expense->id }})"
-                                        wire:confirm="Delete expense “{{ $expense->title }}”?"
-                                        class="text-xs font-medium text-rose-600 hover:underline">
-                                        Delete
-                                    </button>
+                                <td class="px-4 py-3 text-right whitespace-nowrap">
+                                    <div class="inline-flex items-center gap-1">
+                                        <button type="button"
+                                            wire:click="editExpense({{ $expense->id }})"
+                                            class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E7DFCF] text-[#6B6459] hover:border-[#C9A227] hover:bg-[#FAF6EF] hover:text-[#C9A227]"
+                                            title="Edit expense"
+                                            aria-label="Edit {{ $expense->title }}">
+                                            <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                                <path d="M2.695 14.763l-1.262 3.154a.5.5 0 00.65.65l3.155-1.262a4 4 0 001.343-.885L17.5 5.5a2.121 2.121 0 00-3-3L3.58 13.42a4 4 0 00-.885 1.343z" />
+                                            </svg>
+                                        </button>
+                                        <button type="button"
+                                            wire:click="delete({{ $expense->id }})"
+                                            wire:confirm="Delete expense “{{ $expense->title }}”?"
+                                            class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50"
+                                            title="Delete expense"
+                                            aria-label="Delete {{ $expense->title }}">
+                                            <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                                <path fill-rule="evenodd" d="M8.75 1A2.75 2.75 0 006 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 10.23 1.482l.149-.022.841 10.518A2.75 2.75 0 007.596 19h4.807a2.75 2.75 0 002.742-2.53l.841-10.52.149.023a.75.75 0 00.23-1.482A41.03 41.03 0 0014 4.193V3.75A2.75 2.75 0 0011.25 1h-2.5zM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4zM8.58 7.72a.75.75 0 00-1.5.06l.3 7.5a.75.75 0 101.5-.06l-.3-7.5zm4.34.06a.75.75 0 10-1.5-.06l-.3 7.5a.75.75 0 101.5.06l.3-7.5z" clip-rule="evenodd" />
+                                            </svg>
+                                        </button>
+                                    </div>
                                 </td>
                             </tr>
                         @empty

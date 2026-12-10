@@ -1,54 +1,65 @@
 <div>
-    <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-            <h1 class="font-serif text-3xl font-semibold">Products</h1>
-            <p class="mt-1 text-xs text-[#8C8474]">Double-click price, regular price, cost, commission, max discount, or stock to edit inline.</p>
+            <h1 class="font-serif text-2xl sm:text-3xl font-semibold text-[#1E1E1E]">Products</h1>
+            <p class="mt-0.5 hidden md:block text-xs text-[#8C8474]">Double-click price, regular price, cost, commission, max discount, or stock to edit inline.</p>
         </div>
-        <div class="flex flex-wrap items-center gap-3">
-            <button type="button" wire:click="openBulkCategory" @disabled($selected === [])
-                class="rounded-full px-5 py-2 text-sm font-semibold transition border
-                    {{ $selected === []
-                        ? 'border-[#E0D6C2] text-[#B0A898] cursor-not-allowed bg-white'
-                        : 'border-[#C9A227] text-[#C9A227] bg-white hover:bg-[#FAF6EF]' }}">
-                Change category ({{ count($selected) }})
-            </button>
-            <button type="button" wire:click="openBulkStock" @disabled($selected === [])
-                class="rounded-full px-5 py-2 text-sm font-semibold transition border
-                    {{ $selected === []
-                        ? 'border-[#E0D6C2] text-[#B0A898] cursor-not-allowed bg-white'
-                        : 'border-[#C9A227] text-[#C9A227] bg-white hover:bg-[#FAF6EF]' }}">
-                Change stock ({{ count($selected) }})
-            </button>
-            <button type="button" wire:click="makePost" @disabled($selected === [])
-                class="rounded-full px-5 py-2 text-sm font-semibold text-white transition
-                    {{ $selected === [] ? 'bg-[#D8CDB6] cursor-not-allowed' : 'bg-[#C9A227] hover:bg-[#b8931f]' }}">
-                Make post ({{ count($selected) }})
-            </button>
-            <button type="button" wire:click="openShareCartModal" @disabled($selected === [])
-                wire:loading.attr="disabled"
-                wire:target="openShareCartModal,confirmShareCart"
-                class="rounded-full px-5 py-2 text-sm font-semibold transition border
-                    {{ $selected === []
-                        ? 'border-[#E0D6C2] text-[#B0A898] cursor-not-allowed bg-white'
-                        : 'border-[#C9A227] text-[#C9A227] bg-white hover:bg-[#FAF6EF]' }}">
-                +Cart ({{ count($selected) }})
-            </button>
-            <button type="button" wire:click="openBulkAiGenerateModal" @disabled($selected === [])
-                class="rounded-full px-5 py-2 text-sm font-semibold transition border
-                    {{ $selected === []
-                        ? 'border-[#E0D6C2] text-[#B0A898] cursor-not-allowed bg-white'
-                        : 'border-[#C9A227] text-[#C9A227] bg-white hover:bg-[#FAF6EF]' }}">
-                Generate image with AI ({{ count($selected) }})
-            </button>
+        <div class="flex items-center gap-2">
             <button type="button" wire:click="openPutPriceModal"
-                class="rounded-full border border-[#C9A227] px-5 py-2 text-sm font-semibold text-[#C9A227] bg-white hover:bg-[#FAF6EF]">
+                class="rounded-full border border-[#C9A227] px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#C9A227] bg-white hover:bg-[#FAF6EF]">
                 Put price
             </button>
             <a href="{{ route('admin.products.create') }}" wire:navigate
-                class="rounded-full bg-[#C9A227] px-5 py-2 text-sm font-semibold text-white hover:bg-[#b8931f]">
-                Create Product
+                class="rounded-full bg-[#C9A227] px-4 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-[#b8931f]">
+                + Create Product
             </a>
         </div>
+    </div>
+
+    {{-- Bulk actions bar (horizontally scrollable on mobile) --}}
+    <div @class([
+        'mb-4 flex items-center gap-2 overflow-x-auto rounded-xl border px-3 py-2 transition',
+        'border-[#C9A227]/50 bg-[#FAF6EF]' => $selected !== [],
+        'border-[#EFE7D6] bg-white' => $selected === [],
+    ])>
+        <span class="shrink-0 text-xs font-semibold {{ $selected !== [] ? 'text-[#7A6114]' : 'text-[#8C8474]' }}">
+            {{ count($selected) }} selected:
+        </span>
+        <button type="button" wire:click="openBulkCategory" @disabled($selected === [])
+            class="shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition border
+                {{ $selected === []
+                    ? 'border-[#E0D6C2] text-[#B0A898] cursor-not-allowed bg-white'
+                    : 'border-[#C9A227] text-[#C9A227] bg-white hover:bg-[#FAF6EF]' }}">
+            Change category
+        </button>
+        <button type="button" wire:click="openBulkStock" @disabled($selected === [])
+            class="shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition border
+                {{ $selected === []
+                    ? 'border-[#E0D6C2] text-[#B0A898] cursor-not-allowed bg-white'
+                    : 'border-[#C9A227] text-[#C9A227] bg-white hover:bg-[#FAF6EF]' }}">
+            Change stock
+        </button>
+        <button type="button" wire:click="makePost" @disabled($selected === [])
+            class="shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold text-white transition
+                {{ $selected === [] ? 'bg-[#D8CDB6] cursor-not-allowed' : 'bg-[#C9A227] hover:bg-[#b8931f]' }}">
+            Make post
+        </button>
+        <button type="button" wire:click="openShareCartModal" @disabled($selected === [])
+            wire:loading.attr="disabled"
+            wire:target="openShareCartModal,confirmShareCart"
+            class="shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition border
+                {{ $selected === []
+                    ? 'border-[#E0D6C2] text-[#B0A898] cursor-not-allowed bg-white'
+                    : 'border-[#C9A227] text-[#C9A227] bg-white hover:bg-[#FAF6EF]' }}">
+            +Cart ({{ count($selected) }})
+        </button>
+        <button type="button" wire:click="openBulkAiGenerateModal" @disabled($selected === [])
+            class="shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition border
+                {{ $selected === []
+                    ? 'border-[#E0D6C2] text-[#B0A898] cursor-not-allowed bg-white'
+                    : 'border-[#C9A227] text-[#C9A227] bg-white hover:bg-[#FAF6EF]' }}">
+            Generate image with AI ({{ count($selected) }})
+        </button>
     </div>
 
     @if ($bulkCategoryOpen)
@@ -194,7 +205,110 @@
 
     <x-admin.product-list-filters :categories="$categories" />
 
-    <div class="rounded-xl border border-[#EFE7D6] bg-white overflow-hidden">
+    {{-- Mobile-first product cards --}}
+    <div class="space-y-3 md:hidden">
+        @forelse ($products as $product)
+            @php $thumb = $product->images->first()?->path; @endphp
+            <div wire:key="product-card-{{ $product->id }}"
+                @class([
+                    'rounded-xl border bg-white p-3.5 transition',
+                    'border-[#C9A227] ring-1 ring-[#C9A227]/30' => in_array($product->id, $selected, true),
+                    'border-[#EFE7D6]' => ! in_array($product->id, $selected, true),
+                ])>
+                <div class="flex items-start gap-3">
+                    <div class="flex flex-col items-center gap-2 shrink-0">
+                        <input type="checkbox"
+                            wire:click="toggleSelected({{ $product->id }})"
+                            @checked(in_array($product->id, $selected, true))
+                            aria-label="Select {{ $product->name }}"
+                            class="h-4 w-4 rounded border-[#E0D6C2] text-[#C9A227] focus:ring-[#C9A227]/40">
+                        @if ($thumb)
+                            <button type="button"
+                                wire:click="openProductGallery({{ $product->id }})"
+                                title="{{ $product->name }} — click to view images"
+                                class="h-20 w-20 overflow-hidden rounded-lg border border-[#E7DFCF] bg-[#FAF6EF] p-0">
+                                <img src="{{ \App\Support\StorefrontAssets::url($thumb) }}"
+                                    alt=""
+                                    class="h-full w-full object-cover"
+                                    loading="lazy">
+                            </button>
+                        @else
+                            <div class="flex h-20 w-20 items-center justify-center rounded-lg border border-[#E7DFCF] bg-[#FAF6EF] text-xs text-[#8C8474]">No img</div>
+                        @endif
+                    </div>
+
+                    <div class="min-w-0 flex-1">
+                        <a href="{{ route('admin.products.show', $product) }}" wire:navigate
+                            class="text-sm font-semibold text-[#1E1E1E] hover:text-[#C9A227] line-clamp-2">
+                            {{ $product->name }}
+                        </a>
+                        <div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-[#8C8474]">
+                            @if ($product->category?->name)
+                                <span class="rounded-full bg-[#FAF6EF] px-2 py-0.5 text-[#6B6459]">{{ $product->category->name }}</span>
+                            @endif
+                            @if ($product->sku)
+                                <span>{{ $product->sku }}</span>
+                            @endif
+                        </div>
+
+                        <div class="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                            <span class="text-base font-bold tabular-nums text-[#1E1E1E]">&#2547; {{ number_format((float) $product->price, 0) }}</span>
+                            @if ($product->compare_at_price)
+                                <span class="text-xs line-through tabular-nums text-[#8C8474]">&#2547; {{ number_format((float) $product->compare_at_price, 0) }}</span>
+                            @endif
+                            <span class="text-xs tabular-nums text-[#6B6459]">Cost: &#2547; {{ number_format($product->effectiveUnitCost(), 0) }}</span>
+                        </div>
+
+                        <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                            <span @class([
+                                'rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums',
+                                'bg-rose-50 text-rose-700' => (int) $product->stock_quantity <= 2,
+                                'bg-[#FAF6EF] text-[#6B6459]' => (int) $product->stock_quantity > 2,
+                            ])>
+                                Stock: {{ (int) $product->stock_quantity }}
+                            </span>
+                            <button type="button"
+                                wire:click="togglePublished({{ $product->id }})"
+                                class="rounded-full px-2 py-0.5 text-[11px] font-medium {{ $product->is_published ? 'bg-emerald-50 text-emerald-700' : 'bg-[#FAF6EF] text-[#8C8474]' }}">
+                                {{ $product->is_published ? 'Published' : 'Draft' }}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#F0EBE0] pt-2.5 text-xs font-medium">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <a href="{{ route('admin.products.edit', $product) }}" wire:navigate class="text-[#C9A227] hover:underline">Edit</a>
+                        <a href="{{ route('admin.products.show', $product) }}" wire:navigate class="text-[#6B6459] hover:underline">View</a>
+                        <button type="button"
+                            x-data="{ copied: false }"
+                            data-copy-text="{{ route('product.show', $product) }}"
+                            x-on:click="
+                                window.sunCopyText($el.dataset.copyText).then((ok) => {
+                                    if (! ok) return;
+                                    copied = true;
+                                    setTimeout(() => copied = false, 2000);
+                                })
+                            "
+                            class="text-[#6B6459] hover:text-[#C9A227]">
+                            <span x-text="copied ? 'Copied!' : 'Copy link'">Copy link</span>
+                        </button>
+                    </div>
+                    <button type="button"
+                        wire:click="delete({{ $product->id }})"
+                        wire:confirm="Delete “{{ $product->name }}”?"
+                        class="text-rose-600 hover:underline">Delete</button>
+                </div>
+            </div>
+        @empty
+            <div class="rounded-xl border border-[#EFE7D6] bg-white p-8 text-center text-sm text-[#8C8474]">
+                No products match your filters.
+            </div>
+        @endforelse
+    </div>
+
+    {{-- Desktop inline-editable table --}}
+    <div class="hidden md:block rounded-xl border border-[#EFE7D6] bg-white overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full min-w-[72rem] text-sm">
                 <thead class="bg-[#FAF6EF] text-left text-[#6B6459]">

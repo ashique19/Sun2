@@ -208,7 +208,20 @@ class InboxDeliveryChargeAutomationService
             return null;
         }
 
-        $plan = $this->planReply($conversation, $message);
+        $activeOrder = app(ChannelOrderDraftCatcher::class)->blockedSummary($conversation);
+        $text = (string) ($message->body ?? '');
+        if ($activeOrder !== null && ($this->matcher->looksLikeKobePabo($text) || $this->isWaitingForKobeArea($conversation))) {
+            $orderNumber = (string) ($activeOrder['order_number'] ?? '');
+            $plan = [
+                'kind' => 'existing_order_tracking',
+                'body' => $orderNumber !== ''
+                    ? "আপু, আপনার অর্ডারটি (#{$orderNumber}) ইতিমধ্যে কনফার্ম/প্রসেস করা হয়েছে। অনুগ্রহ করে একটু সময় দিন, আমরা কুরিয়ার আপডেট চেক করে জানাচ্ছি।"
+                    : 'আপু, আপনার অর্ডারটি ইতিমধ্যে কনফার্ম/প্রসেস করা হয়েছে। অনুগ্রহ করে একটু সময় দিন, আমরা কুরিয়ার আপডেট চেক করে জানাচ্ছি।',
+            ];
+        } else {
+            $plan = $this->planReply($conversation, $message);
+        }
+
         if ($plan === null || $plan['body'] === '') {
             return null;
         }

@@ -38,6 +38,8 @@ class AdminExpenses extends Component
 
     public ?string $message = null;
 
+    public ?int $editingExpenseId = null;
+
     public ?int $editingReminderId = null;
 
     public string $reminderTitle = '';
@@ -81,6 +83,38 @@ class AdminExpenses extends Component
         $this->resetPage();
     }
 
+    public function editExpense(int $expenseId): void
+    {
+        AdminAccess::ensureStaffAdmin();
+
+        $expense = Expense::query()->find($expenseId);
+        if (! $expense) {
+            return;
+        }
+
+        $this->editingExpenseId = $expense->id;
+        $this->title = (string) $expense->title;
+        $this->amount = (string) (float) $expense->amount;
+        $this->category = (string) $expense->category;
+        $this->kind = (string) $expense->kind;
+        $this->spent_on = $expense->spent_on->toDateString();
+        $this->notes = (string) ($expense->notes ?? '');
+        $this->resetValidation(['title', 'amount', 'category', 'kind', 'spent_on', 'notes']);
+        $this->dispatch('expense-edit-started');
+    }
+
+    public function cancelExpenseEdit(): void
+    {
+        $this->editingExpenseId = null;
+        $this->title = '';
+        $this->amount = '';
+        $this->category = 'other';
+        $this->kind = Expense::KIND_ONE_TIME;
+        $this->spent_on = now('Asia/Dhaka')->toDateString();
+        $this->notes = '';
+        $this->resetValidation(['title', 'amount', 'category', 'kind', 'spent_on', 'notes']);
+    }
+
     public function save(): void
     {
         AdminAccess::ensureStaffAdmin();
@@ -94,22 +128,27 @@ class AdminExpenses extends Component
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        Expense::query()->create([
+        $payload = [
             'title' => trim($validated['title']),
             'amount' => round((float) $validated['amount'], 2),
             'category' => $validated['category'],
             'kind' => $validated['kind'],
             'spent_on' => $validated['spent_on'],
             'notes' => filled($validated['notes'] ?? null) ? trim((string) $validated['notes']) : null,
-            'created_by' => auth()->id(),
-        ]);
+        ];
 
-        $this->title = '';
-        $this->amount = '';
-        $this->category = 'other';
-        $this->kind = Expense::KIND_ONE_TIME;
-        $this->notes = '';
-        $this->message = 'Expense saved.';
+        if ($this->editingExpenseId) {
+            Expense::query()->whereKey($this->editingExpenseId)->update($payload);
+            $this->message = 'Expense updated.';
+        } else {
+            Expense::query()->create([
+                ...$payload,
+                'created_by' => auth()->id(),
+            ]);
+            $this->message = 'Expense saved.';
+        }
+
+        $this->cancelExpenseEdit();
         $this->resetPage();
     }
 
@@ -118,6 +157,9 @@ class AdminExpenses extends Component
         AdminAccess::ensureStaffAdmin();
 
         Expense::query()->whereKey($expenseId)->delete();
+        if ($this->editingExpenseId === $expenseId) {
+            $this->cancelExpenseEdit();
+        }
         $this->message = 'Expense deleted.';
     }
 

@@ -8,8 +8,17 @@
 <div
     x-data="{
         activeTab: @js($editingReminderId || $hasReminderFormErrors ? 'reminders' : 'expenses'),
-        showAddExpense: @js($hasExpenseFormErrors),
+        showAddExpense: @js($editingExpenseId || $hasExpenseFormErrors),
     }"
+    x-on:expense-edit-started.window="
+        activeTab = 'expenses';
+        showAddExpense = true;
+        $nextTick(() => {
+            const form = document.getElementById('expense-form');
+            form?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            form?.querySelector('[data-expense-title]')?.focus();
+        });
+    "
     x-on:expense-reminder-edit-started.window="
         activeTab = 'reminders';
         $nextTick(() => {

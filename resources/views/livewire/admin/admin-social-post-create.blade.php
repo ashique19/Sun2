@@ -133,6 +133,20 @@
                         @enderror
                     </div>
 
+                    <div class="rounded-xl border border-dashed border-[#E0D6C2] bg-[#FAF6EF]/60 p-3.5">
+                        <label class="block text-xs font-semibold text-[#1E1E1E]">
+                            Optional Video (Facebook &amp; Instagram Reels · MP4/MOV, max 50 MB)
+                        </label>
+                        <input type="file"
+                            wire:model="videoUpload"
+                            accept="video/mp4,video/quicktime,video/webm"
+                            class="mt-2 block w-full text-xs text-[#6B6459] file:mr-3 file:rounded-full file:border-0 file:bg-[#C9A227] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-[#b8931f]">
+                        <p class="mt-1.5 text-[11px] text-[#8C8474]">
+                            When attached, publishes as a Reel, saves the permanent Reel link onto linked products, and auto-deletes the temporary MP4 from hosting.
+                        </p>
+                        @error('videoUpload') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+                    </div>
+
                     <div>
                         <div class="font-medium text-sm mb-2">Layout</div>
                         <label class="flex items-start gap-3 rounded-lg border border-[#E7DFCF] p-3 cursor-pointer {{ $layout === 'album' ? 'border-[#C9A227] bg-[#FAF6EF]/60' : '' }}">

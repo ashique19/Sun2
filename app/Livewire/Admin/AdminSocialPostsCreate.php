@@ -10,16 +10,20 @@ use App\Services\Social\MetaGraphSocialPublisher;
 use App\Services\Social\SocialPostCollageService;
 use App\Support\AdminAccess;
 use App\Support\StorefrontAssets;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 #[Layout('components.layouts.admin')]
 class AdminSocialPostsCreate extends Component
 {
     use AdvancesFacebookSocialPublish;
+    use WithFileUploads;
 
     #[Url(as: 'products')]
     public string $products = '';
@@ -27,6 +31,8 @@ class AdminSocialPostsCreate extends Component
     public string $body = '';
 
     public string $layout = SocialPost::LAYOUT_ALBUM; // album | collage
+
+    public mixed $videoUpload = null;
 
     public bool $supportsPricedImages = false;
 
@@ -229,10 +235,25 @@ class AdminSocialPostsCreate extends Component
             }
         }
 
+        $videoPath = null;
+        if ($this->videoUpload !== null) {
+            $this->validate([
+                'videoUpload' => ['file', 'mimetypes:video/mp4,video/quicktime,video/webm', 'max:51200'],
+            ]);
+
+            $dir = public_path('uploads/social-videos');
+            File::ensureDirectoryExists($dir);
+            $ext = strtolower((string) ($this->videoUpload->getClientOriginalExtension() ?: 'mp4'));
+            $filename = 'reel_'.now()->format('YmdHis').'_'.Str::lower(Str::random(6)).'.'.$ext;
+            File::copy($this->videoUpload->getRealPath(), $dir.'/'.$filename);
+            $videoPath = 'uploads/social-videos/'.$filename;
+        }
+
         $post = SocialPost::query()->create([
             'body' => $this->body,
             'image_source' => $allPriced ? SocialPost::IMAGE_SOURCE_PRICED : SocialPost::IMAGE_SOURCE_THUMB,
             'layout' => $this->layout,
+            'video_path' => $videoPath,
             'status' => SocialPost::STATUS_PUBLISHED,
             'show_on_homepage' => true,
             'created_by' => auth()->id(),

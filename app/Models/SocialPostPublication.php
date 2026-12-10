@@ -20,6 +20,26 @@ class SocialPostPublication extends Model
 
     public const CHANNEL_INSTAGRAM = 'instagram';
 
+    public const CHANNEL_PINTEREST = 'pinterest';
+
+    /**
+     * @var array<string, string>
+     */
+    public const CHANNEL_LABELS = [
+        self::CHANNEL_FACEBOOK => 'Facebook',
+        self::CHANNEL_INSTAGRAM => 'Instagram',
+        self::CHANNEL_PINTEREST => 'Pinterest',
+    ];
+
+    /**
+     * @var array<string, string>
+     */
+    public const CHANNEL_SHORT_LABELS = [
+        self::CHANNEL_FACEBOOK => 'FB',
+        self::CHANNEL_INSTAGRAM => 'IG',
+        self::CHANNEL_PINTEREST => 'PIN',
+    ];
+
     public const STATUS_PENDING = 'pending';
 
     public const STATUS_SUCCESS = 'success';

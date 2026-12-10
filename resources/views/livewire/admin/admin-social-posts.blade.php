@@ -10,17 +10,31 @@
         </a>
     </div>
 
-    <div class="mb-4">
+    <div class="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <input type="search"
             wire:model.live.debounce.300ms="search"
             placeholder="Search by text or post ID…"
             class="w-full sm:max-w-md rounded-xl border border-[#E0D6C2] bg-white px-4 py-2.5 text-sm focus:border-[#C9A227] focus:outline-none focus:ring-1 focus:ring-[#C9A227]"
             aria-label="Search social posts">
+
+        <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-[#6B6459]">
+            <span class="font-medium text-[#8C8474]">Channels:</span>
+            <span class="rounded-full bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700">FB</span>
+            <span class="rounded-full bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700">IG</span>
+            <span class="rounded-full bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700">PIN</span>
+            <span class="ml-1 text-[#8C8474]">· Queued: Threads, Telegram, TikTok</span>
+        </div>
     </div>
 
     {{-- Mobile-first cards --}}
     <div class="space-y-3 sm:hidden">
         @forelse ($posts as $post)
+            @php
+                $channelStatuses = $post->publications
+                    ->sortByDesc('id')
+                    ->unique('channel')
+                    ->pluck('status', 'channel');
+            @endphp
             <div wire:key="social-post-card-{{ $post->id }}" class="rounded-xl border border-[#EFE7D6] bg-white p-3.5">
                 <div class="flex items-start gap-3">
                     <div class="shrink-0">
@@ -38,14 +52,17 @@
                             #{{ $post->id }} · {{ ucfirst((string) $post->layout) }} · {{ $post->products_count }} {{ $post->products_count === 1 ? 'product' : 'products' }} · {{ $post->created_at?->diffForHumans() }}
                         </div>
                         <div class="mt-2 flex flex-wrap items-center gap-1.5">
-                            <span @class([
-                                'inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-medium',
-                                'bg-emerald-50 text-emerald-700' => $post->status === 'published',
-                                'bg-rose-50 text-rose-700' => $post->status === 'failed',
-                                'bg-[#FAF6EF] text-[#8C8474]' => $post->status !== 'published' && $post->status !== 'failed',
-                            ])>
-                                {{ ucfirst((string) $post->status) }}
-                            </span>
+                            @foreach (\App\Models\SocialPostPublication::CHANNEL_SHORT_LABELS as $channelKey => $shortLabel)
+                                @php $chStatus = $channelStatuses[$channelKey] ?? null; @endphp
+                                <span @class([
+                                    'inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold',
+                                    'bg-emerald-50 text-emerald-700' => $chStatus === \App\Models\SocialPostPublication::STATUS_SUCCESS,
+                                    'bg-rose-50 text-rose-700' => $chStatus === \App\Models\SocialPostPublication::STATUS_FAILED,
+                                    'bg-[#F5EFE2] text-[#9E9585]' => $chStatus === null || $chStatus === \App\Models\SocialPostPublication::STATUS_PENDING,
+                                ]) title="{{ \App\Models\SocialPostPublication::CHANNEL_LABELS[$channelKey] ?? ucfirst($channelKey) }}: {{ $chStatus ?? 'not posted' }}">
+                                    {{ $shortLabel }}
+                                </span>
+                            @endforeach
                             <button type="button"
                                 wire:click="toggleShowOnHomepage({{ $post->id }})"
                                 class="rounded-full px-2.5 py-0.5 text-[11px] font-medium {{ $post->show_on_homepage ? 'bg-emerald-50 text-emerald-700' : 'bg-[#FAF6EF] text-[#8C8474]' }}">
@@ -82,7 +99,7 @@
                     <tr>
                         <th class="px-4 py-3 font-medium w-24"></th>
                         <th class="px-4 py-3 font-medium">Post</th>
-                        <th class="px-4 py-3 font-medium">Status</th>
+                        <th class="px-4 py-3 font-medium">Channels</th>
                         <th class="px-4 py-3 font-medium">Homepage</th>
                         <th class="px-4 py-3 font-medium">Products</th>
                         <th class="px-4 py-3 font-medium"></th>
@@ -90,6 +107,12 @@
                 </thead>
                 <tbody class="divide-y divide-[#E7DFCF]">
                     @forelse ($posts as $post)
+                        @php
+                            $channelStatuses = $post->publications
+                                ->sortByDesc('id')
+                                ->unique('channel')
+                                ->pluck('status', 'channel');
+                        @endphp
                         <tr class="hover:bg-[#FAF6EF]/60" wire:key="social-post-{{ $post->id }}">
                             <td class="px-4 py-3">
                                 @if ($thumb = \App\Support\StorefrontAssets::url($post->thumbnail_path ?: $post->collage_path))
@@ -106,15 +129,20 @@
                                     · {{ $post->created_at?->diffForHumans() }}
                                 </div>
                             </td>
-                            <td class="px-4 py-3">
-                                <span @class([
-                                    'inline-flex rounded-full px-2.5 py-1 text-xs font-medium',
-                                    'bg-emerald-50 text-emerald-700' => $post->status === 'published',
-                                    'bg-rose-50 text-rose-700' => $post->status === 'failed',
-                                    'bg-[#FAF6EF] text-[#8C8474]' => $post->status !== 'published' && $post->status !== 'failed',
-                                ])>
-                                    {{ ucfirst((string) $post->status) }}
-                                </span>
+                            <td class="px-4 py-3 whitespace-nowrap">
+                                <div class="inline-flex items-center gap-1">
+                                    @foreach (\App\Models\SocialPostPublication::CHANNEL_SHORT_LABELS as $channelKey => $shortLabel)
+                                        @php $chStatus = $channelStatuses[$channelKey] ?? null; @endphp
+                                        <span @class([
+                                            'inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold',
+                                            'bg-emerald-50 text-emerald-700' => $chStatus === \App\Models\SocialPostPublication::STATUS_SUCCESS,
+                                            'bg-rose-50 text-rose-700' => $chStatus === \App\Models\SocialPostPublication::STATUS_FAILED,
+                                            'bg-[#F5EFE2] text-[#9E9585]' => $chStatus === null || $chStatus === \App\Models\SocialPostPublication::STATUS_PENDING,
+                                        ]) title="{{ \App\Models\SocialPostPublication::CHANNEL_LABELS[$channelKey] ?? ucfirst($channelKey) }}: {{ $chStatus ?? 'not posted' }}">
+                                            {{ $shortLabel }}
+                                        </span>
+                                    @endforeach
+                                </div>
                             </td>
                             <td class="px-4 py-3">
                                 <button type="button"

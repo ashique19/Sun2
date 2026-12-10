@@ -74,7 +74,7 @@ class AdminSocialPosts extends Component
 
         $posts = SocialPost::query()
             ->withCount('products')
-            ->with(['publications' => fn ($q) => $q->latest('id')->limit(3)])
+            ->with(['publications' => fn ($q) => $q->latest('id')->limit(6)])
             ->when($term !== '', function ($q) use ($term) {
                 $q->where(function ($inner) use ($term) {
                     $inner->where('body', 'like', '%'.$term.'%');

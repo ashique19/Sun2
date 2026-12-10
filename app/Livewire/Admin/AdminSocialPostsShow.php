@@ -138,6 +138,7 @@ class AdminSocialPostsShow extends Component
         return match ($channel) {
             SocialPostPublication::CHANNEL_FACEBOOK => 'Facebook',
             SocialPostPublication::CHANNEL_INSTAGRAM => 'Instagram',
+            SocialPostPublication::CHANNEL_PINTEREST => 'Pinterest',
             default => ucfirst($channel),
         };
     }

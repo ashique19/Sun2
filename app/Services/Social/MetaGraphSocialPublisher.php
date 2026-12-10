@@ -50,6 +50,7 @@ class MetaGraphSocialPublisher
         return match ($channel) {
             SocialPostPublication::CHANNEL_FACEBOOK => $this->publishFacebook($post, requireAttempt: true),
             SocialPostPublication::CHANNEL_INSTAGRAM => $this->publishInstagram($post, requireAttempt: true),
+            SocialPostPublication::CHANNEL_PINTEREST => app(PinterestSocialPublisher::class)->publish($post),
             default => throw new RuntimeException('Unsupported social channel: '.$channel),
         };
     }
@@ -63,6 +64,7 @@ class MetaGraphSocialPublisher
         $allowed = [
             SocialPostPublication::CHANNEL_FACEBOOK,
             SocialPostPublication::CHANNEL_INSTAGRAM,
+            SocialPostPublication::CHANNEL_PINTEREST,
         ];
 
         $normalized = [];

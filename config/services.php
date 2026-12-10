@@ -46,4 +46,9 @@ return [
         'capi_api_version' => env('META_CAPI_API_VERSION', 'v21.0'),
     ],
 
+    'pinterest' => [
+        'access_token' => env('PINTEREST_ACCESS_TOKEN'),
+        'board_id' => env('PINTEREST_BOARD_ID'),
+    ],
+
 ];

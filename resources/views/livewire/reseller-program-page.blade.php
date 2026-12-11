@@ -1,3 +1,4 @@
+<x-storefront.shell>
 <div class="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
     {{-- Hero --}}
     <div class="rounded-2xl border border-[#EFE7D6] bg-gradient-to-br from-[#FAF6EF] to-white p-6 sm:p-10 text-center">
@@ -87,3 +88,4 @@
         @endif
     </div>
 </div>
+</x-storefront.shell>

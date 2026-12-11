@@ -55,7 +55,12 @@ class AdminResellersTest extends TestCase
         Livewire::actingAs($admin)
             ->test(AdminResellers::class)
             ->assertSet('tab', 'pending')
+            ->call('selectApplication', $item->id)
+            ->assertSet('selectedApplicationId', $item->id)
+            ->assertSee('Back to Pending list')
+            ->assertSee('Approve Reseller')
             ->call('approveApplication', $item->id)
+            ->assertSet('selectedApplicationId', null)
             ->assertSee('Reseller account created for Tania Akter');
 
         $this->assertNotNull($item->fresh()->resolved_at);

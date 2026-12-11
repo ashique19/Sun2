@@ -28,6 +28,8 @@ class AdminResellers extends Component
 
     public ?int $selectedResellerId = null;
 
+    public ?int $selectedApplicationId = null;
+
     public string $detailTab = 'active_orders';
 
     public ?string $statusMessage = null;
@@ -50,18 +52,27 @@ class AdminResellers extends Component
 
         $this->tab = $tab;
         $this->selectedResellerId = null;
+        $this->selectedApplicationId = null;
         $this->detailTab = 'active_orders';
     }
 
     public function selectReseller(int $userId): void
     {
+        $this->selectedApplicationId = null;
         $this->selectedResellerId = $userId;
         $this->detailTab = 'active_orders';
+    }
+
+    public function selectApplication(int $itemId): void
+    {
+        $this->selectedResellerId = null;
+        $this->selectedApplicationId = $itemId;
     }
 
     public function closeDetail(): void
     {
         $this->selectedResellerId = null;
+        $this->selectedApplicationId = null;
     }
 
     public function setDetailTab(string $tab): void
@@ -117,6 +128,8 @@ class AdminResellers extends Component
         if ($item->resolved_at === null) {
             app(AdminAttentionService::class)->markAsResolved($item, "Approved reseller: {$user->name} ({$phone})");
         }
+
+        $this->selectedApplicationId = null;
     }
 
     public function rejectApplication(int $itemId): void
@@ -127,6 +140,7 @@ class AdminResellers extends Component
         if ($item->resolved_at === null) {
             app(AdminAttentionService::class)->markAsResolved($item, 'Rejected reseller application');
         }
+        $this->selectedApplicationId = null;
         $this->statusMessage = 'Reseller application dismissed.';
     }
 
@@ -230,6 +244,18 @@ class AdminResellers extends Component
             }
         }
 
+        $selectedApplication = null;
+        $selectedApplicationExistingUser = null;
+        if ($this->selectedApplicationId !== null) {
+            $selectedApplication = $pendingApplications->firstWhere('id', $this->selectedApplicationId);
+            if ($selectedApplication) {
+                $appPhone = trim((string) (($selectedApplication->data ?? [])['phone'] ?? ''));
+                if ($appPhone !== '') {
+                    $selectedApplicationExistingUser = User::query()->where('phone', $appPhone)->first();
+                }
+            }
+        }
+
         return view('livewire.admin.admin-resellers', [
             'pendingApplications' => $pendingApplications,
             'pendingCount' => $pendingApplications->count(),
@@ -239,6 +265,8 @@ class AdminResellers extends Component
             'walletBalances' => $walletBalances,
             'selectedReseller' => $selectedReseller,
             'selectedBalance' => $selectedBalance,
+            'selectedApplication' => $selectedApplication,
+            'selectedApplicationExistingUser' => $selectedApplicationExistingUser,
             'activeOrders' => $activeOrders,
             'orderHistory' => $orderHistory,
             'withdrawHistory' => $withdrawHistory,

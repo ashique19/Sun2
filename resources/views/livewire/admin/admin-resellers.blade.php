@@ -210,6 +210,80 @@
                 @endif
             @endif
         </div>
+    @elseif ($selectedApplication)
+        @php
+            $selAppData = is_array($selectedApplication->data) ? $selectedApplication->data : [];
+            $selAppPhone = (string) ($selAppData['phone'] ?? '');
+            $selAppDigits = preg_replace('/\D+/', '', $selAppPhone);
+            $selAppWa = str_starts_with($selAppDigits, '88') ? $selAppDigits : ($selAppDigits !== '' ? '88' . ltrim($selAppDigits, '0') : '');
+        @endphp
+
+        <div class="space-y-4">
+            <button type="button" wire:click="closeDetail"
+                class="inline-flex items-center gap-1.5 rounded-lg border border-[#E7DFCF] bg-white px-3 py-1.5 text-xs font-medium text-[#6B6459] hover:border-[#C9A227] hover:text-[#1E1E1E]">
+                &larr; Back to Pending list
+            </button>
+
+            <div class="rounded-2xl border border-[#EFE7D6] bg-white p-4 sm:p-5 space-y-4">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <h2 class="text-lg font-semibold text-[#1E1E1E]">{{ $selAppData['name'] ?? $selectedApplication->title }}</h2>
+                            <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">Pending</span>
+                        </div>
+                        @if ($selAppPhone !== '')
+                            <p class="mt-0.5 text-sm font-medium text-[#7A6114]">{{ $selAppPhone }}</p>
+                        @endif
+                        <p class="mt-0.5 text-[11px] text-[#8C8474]">Applied {{ $selectedApplication->created_at?->format('d M Y, h:i A') }} ({{ $selectedApplication->created_at?->diffForHumans() }})</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl bg-[#FAF6EF] p-3.5 text-xs text-[#6B6459]">
+                    <div>
+                        <div class="text-[10px] font-semibold uppercase tracking-wide text-[#8C8474]">Facebook Page / Shop</div>
+                        <div class="mt-0.5 font-medium text-[#1E1E1E]">{{ $selAppData['page_name'] ?: '—' }}</div>
+                    </div>
+                    <div>
+                        <div class="text-[10px] font-semibold uppercase tracking-wide text-[#8C8474]">City / District</div>
+                        <div class="mt-0.5 font-medium text-[#1E1E1E]">{{ $selAppData['city'] ?: '—' }}</div>
+                    </div>
+                    @if (! empty($selAppData['note']))
+                        <div class="sm:col-span-2">
+                            <div class="text-[10px] font-semibold uppercase tracking-wide text-[#8C8474]">Note</div>
+                            <div class="mt-0.5 text-[#1E1E1E]">{{ $selAppData['note'] }}</div>
+                        </div>
+                    @endif
+                </div>
+
+                @if ($selectedApplicationExistingUser)
+                    <div class="rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-2.5 text-xs text-sky-900">
+                        Existing account found: <strong>{{ $selectedApplicationExistingUser->name }}</strong> ({{ $selectedApplicationExistingUser->email }}). Approving will add the <strong>reseller</strong> role to this existing account.
+                    </div>
+                @endif
+
+                <div class="flex flex-wrap items-center gap-2 border-t border-[#F4EFE4] pt-3">
+                    <button type="button"
+                        wire:click="approveApplication({{ $selectedApplication->id }})"
+                        wire:confirm="Approve and activate this reseller account?"
+                        wire:loading.attr="disabled"
+                        class="flex-1 sm:flex-none inline-flex items-center justify-center rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700">
+                        Approve Reseller
+                    </button>
+                    @if ($selAppWa !== '')
+                        <a href="https://wa.me/{{ $selAppWa }}" target="_blank" rel="noopener noreferrer"
+                            class="flex-1 sm:flex-none inline-flex items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100">
+                            WhatsApp
+                        </a>
+                    @endif
+                    <button type="button"
+                        wire:click="rejectApplication({{ $selectedApplication->id }})"
+                        wire:confirm="Dismiss this reseller application?"
+                        class="inline-flex items-center justify-center rounded-lg border border-[#E7DFCF] px-3 py-2 text-xs font-medium text-[#6B6459] hover:border-rose-300 hover:text-rose-700">
+                        Reject
+                    </button>
+                </div>
+            </div>
+        </div>
     @else
         {{-- TAB 1: PENDING APPLICATIONS --}}
         @if ($tab === 'pending')
@@ -227,7 +301,8 @@
                             $appDigits = preg_replace('/\D+/', '', $appPhone);
                             $appWa = str_starts_with($appDigits, '88') ? $appDigits : ($appDigits !== '' ? '88' . ltrim($appDigits, '0') : '');
                         @endphp
-                        <div class="rounded-2xl border border-[#EFE7D6] bg-white p-4 space-y-3">
+                        <div wire:click="selectApplication({{ $item->id }})"
+                            class="cursor-pointer rounded-2xl border border-[#EFE7D6] bg-white p-4 space-y-3 hover:border-[#C9A227] hover:shadow-sm transition">
                             <div class="flex items-start justify-between gap-3">
                                 <div class="min-w-0">
                                     <h3 class="text-base font-semibold text-[#1E1E1E]">{{ $data['name'] ?? $item->title }}</h3>
@@ -235,7 +310,10 @@
                                         <p class="text-xs font-medium text-[#7A6114]">{{ $appPhone }}</p>
                                     @endif
                                 </div>
-                                <span class="shrink-0 text-[11px] text-[#8C8474]">{{ $item->created_at?->diffForHumans() }}</span>
+                                <div class="shrink-0 text-right">
+                                    <span class="block text-[11px] text-[#8C8474]">{{ $item->created_at?->diffForHumans() }}</span>
+                                    <span class="text-[11px] font-semibold text-[#C9A227]">Details &rarr;</span>
+                                </div>
                             </div>
 
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-[#6B6459]">
@@ -250,9 +328,9 @@
                                 @endif
                             </div>
 
-                            <div class="flex flex-wrap items-center gap-2 border-t border-[#F4EFE4] pt-3">
+                            <div class="flex flex-wrap items-center gap-2 border-t border-[#F4EFE4] pt-3" @click.stop>
                                 <button type="button"
-                                    wire:click="approveApplication({{ $item->id }})"
+                                    wire:click.stop="approveApplication({{ $item->id }})"
                                     wire:confirm="Approve and activate this reseller account?"
                                     wire:loading.attr="disabled"
                                     class="flex-1 sm:flex-none inline-flex items-center justify-center rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700">
@@ -265,7 +343,7 @@
                                     </a>
                                 @endif
                                 <button type="button"
-                                    wire:click="rejectApplication({{ $item->id }})"
+                                    wire:click.stop="rejectApplication({{ $item->id }})"
                                     wire:confirm="Dismiss this reseller application?"
                                     class="inline-flex items-center justify-center rounded-lg border border-[#E7DFCF] px-3 py-2 text-xs font-medium text-[#6B6459] hover:border-rose-300 hover:text-rose-700">
                                     Reject

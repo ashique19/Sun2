@@ -3,6 +3,8 @@
 namespace App\Services\Channels;
 
 use App\Enums\InboxIntent;
+use App\Models\ChannelConversation;
+use App\Models\ChannelMessage;
 use App\Services\Admin\GeminiClient;
 use App\Services\Channels\Text\BanglishNormalizer;
 use Illuminate\Support\Facades\Cache;
@@ -10,8 +12,9 @@ use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * LLM fallback intent classifier for messy Bangla, Banglish, English, and typo-heavy
- * customer messages that local deterministic/fuzzy rules could not classify confidently.
+ * Context-aware LLM intent classifier for messy Bangla, Banglish, English, and typo-heavy
+ * customer messages. Classifies into strict known intents so the app only sends
+ * pre-approved templates & real DB data (zero hallucination risk).
  */
 class InboxIntentClassifier
 {
@@ -29,6 +32,10 @@ class InboxIntentClassifier
         InboxIntent::Greeting->value,
         'location',
         'advance',
+        'delivery_receipt',
+        'thanks',
+        'video_request',
+        'existing_order_tracking',
     ];
 
     public function __construct(
@@ -37,12 +44,52 @@ class InboxIntentClassifier
     ) {}
 
     /**
-     * Classify a customer message with optional recent context lines.
+     * Classify a customer message with recent conversation context and active-order state.
+     *
+     * @return array{intent: ?string, confidence: float, secondary_intent: ?string, reason: string}
+     */
+    public function classifyForConversation(ChannelConversation $conversation, ChannelMessage $message): array
+    {
+        $text = trim((string) ($message->body ?? ''));
+        if ($text === '') {
+            return $this->emptyResult('empty');
+        }
+
+        $recent = ChannelMessage::query()
+            ->where('channel_conversation_id', $conversation->id)
+            ->where('id', '<', $message->id)
+            ->whereNotNull('body')
+            ->orderByDesc('id')
+            ->limit(4)
+            ->get(['direction', 'body'])
+            ->reverse()
+            ->map(function (ChannelMessage $row): string {
+                $speaker = $row->direction === ChannelMessage::DIRECTION_OUTBOUND ? 'Agent' : 'Customer';
+
+                return $speaker.': '.mb_strimwidth(trim((string) $row->body), 0, 140, '…');
+            })
+            ->values()
+            ->all();
+
+        $activeOrder = app(ChannelOrderDraftCatcher::class)->blockedSummary($conversation);
+        $activeOrderContext = $activeOrder !== null
+            ? sprintf(
+                'Order #%s (%s)',
+                (string) ($activeOrder['order_number'] ?? ''),
+                (string) ($activeOrder['label'] ?? 'Active'),
+            )
+            : null;
+
+        return $this->classify($text, $recent, $activeOrderContext);
+    }
+
+    /**
+     * Classify a customer message with optional recent context lines and active order info.
      *
      * @param  list<string>  $recentContext
      * @return array{intent: ?string, confidence: float, secondary_intent: ?string, reason: string}
      */
-    public function classify(string $message, array $recentContext = []): array
+    public function classify(string $message, array $recentContext = [], ?string $activeOrderContext = null): array
     {
         $normalized = $this->normalizer->normalize($message);
         if ($normalized === '' || ! $this->gemini->isConfigured()) {
@@ -51,16 +98,17 @@ class InboxIntentClassifier
 
         $contextLines = array_values(array_filter(array_map(
             static fn (string $line): string => trim($line),
-            array_slice($recentContext, -3),
+            array_slice($recentContext, -4),
         )));
 
-        $cacheKey = 'inbox:intent-classifier:v1:'.sha1($normalized.'|'.implode("\n", $contextLines));
+        $orderNote = trim((string) ($activeOrderContext ?? ''));
+        $cacheKey = 'inbox:intent-classifier:v2:'.sha1($normalized.'|'.$orderNote.'|'.implode("\n", $contextLines));
 
-        $compute = function () use ($message, $contextLines): array {
+        $compute = function () use ($message, $contextLines, $orderNote): array {
             try {
                 $response = $this->gemini->generateJson(
                     $this->systemPrompt(),
-                    $this->userPrompt($message, $contextLines),
+                    $this->userPrompt($message, $contextLines, $orderNote),
                     ['temperature' => 0.1],
                 );
 
@@ -130,15 +178,19 @@ You classify customer inbox messages for Sundoritoma (a Bangladeshi online jewel
 Customers write in Bangla, Banglish (romanized Bengali), English, or a mix with heavy typos and slang.
 
 Classify the customer's PRIMARY intent into one of:
-- price: asking the price/cost/rate of a product ("eta koto?", "dam koto", "price pls")
+- price: asking the price/cost/rate of a product ("eta koto?", "dam koto", "pp", "price pls")
 - negotiate: bargaining, asking for discount, fixed price check ("kom hobe?", "discount diben?", "last price")
-- delivery: asking about delivery charge, delivery time, courier, or when it arrives ("delivery charge koto?", "kobe pabo?")
-- order: asking how to order or saying they want to place an order ("kivabe order korbo?", "order korte chai")
-- color_guarantee: asking if color fades, rusts, turns black, or has a color guarantee ("color jabe naki?", "kalo hobe?")
+- delivery: pre-order question about delivery charge or normal delivery time ("delivery charge koto?", "kobe pabo?" when NO active order exists)
+- existing_order_tracking: customer ALREADY has an active/dispatched order and is asking when their parcel will arrive or about its status ("parsel kobe pabo", "order confirm korechi")
+- order: asking how to order or expressing buy intent ("kivabe order korbo?", "nite chai", "order korte chai") — NOT declines like "nibo na" / "nite chai na"
+- color_guarantee: asking if color fades, rusts, turns black, or has a color guarantee ("color jabe naki?", "kalo hobe na?", "কালো হবেনা এগুলো")
 - location: asking about shop/showroom address or pickup location ("shop kothay?", "showroom ache?")
 - advance: asking about advance payment, cash on delivery, or bKash/Nagad ("advance korte hobe?", "cod ache?")
+- delivery_receipt: confirming they received the parcel or praising the received product ("ডেলিভারি পেয়েছি", "parcel paichi", "প্রোডাক্ট ভালো আসছে")
+- video_request: asking for a real video or reel of a product ("real video ache?", "ভিডিও দেখান")
+- thanks: standalone courtesy thank-you only ("thank you", "thanks apu", "ধন্যবাদ"). IMPORTANT: Banglish "ty" means "তাই" (so/therefore), NOT "thank you"!
 - greeting: simple greeting only ("hi", "hello", "assalamu alaikum", "apu")
-- other: anything else (order status, complaint, address details, unclear)
+- other: anything else needing a human agent (urgent specific date request like "13 tarikhe dite parben?", complaint, exchange, address details, unclear)
 
 Allowed intent values: {$intents}, other.
 
@@ -150,9 +202,13 @@ PROMPT;
     /**
      * @param  list<string>  $contextLines
      */
-    private function userPrompt(string $message, array $contextLines): string
+    private function userPrompt(string $message, array $contextLines, string $orderNote = ''): string
     {
         $prompt = '';
+        if ($orderNote !== '') {
+            $prompt .= "Customer active order: {$orderNote}\n\n";
+        }
+
         if ($contextLines !== []) {
             $prompt .= "Recent conversation context:\n- ".implode("\n- ", $contextLines)."\n\n";
         }

@@ -35,6 +35,12 @@
                     {{ __('storefront.admin') }}
                 </a>
             @endif
+            @if (auth()->user()?->isReseller())
+                <a href="{{ route('reseller.dashboard') }}" wire:navigate
+                    class="text-sm font-medium text-[#7A6114] hover:underline">
+                    Reseller Portal
+                </a>
+            @endif
             @auth
                 <a href="{{ route('account.wishlist') }}" wire:navigate class="relative inline-flex hover:text-[#7A6114] transition" title="{{ __('storefront.wishlist') }}" aria-label="{{ __('storefront.wishlist') }}">
                     <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -230,6 +236,13 @@
                     onclick="document.getElementById('mobile-nav-toggle').checked = false"
                     class="mb-2 block rounded-xl bg-[#8F7218] px-4 py-3.5 font-semibold text-white">
                     {{ __('storefront.admin_panel') }}
+                </a>
+            @endif
+            @if (auth()->user()?->isReseller())
+                <a href="{{ route('reseller.dashboard') }}" wire:navigate
+                    onclick="document.getElementById('mobile-nav-toggle').checked = false"
+                    class="mb-2 block rounded-xl bg-[#1E1E1E] px-4 py-3.5 font-semibold text-white">
+                    Reseller Portal
                 </a>
             @endif
 

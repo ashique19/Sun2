@@ -12,6 +12,15 @@
         </div>
     </div>
 
+    @if ($resellerActionMessage)
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs text-emerald-900">
+            <span class="font-medium">{{ $resellerActionMessage }}</span>
+            <a href="{{ route('admin.users.resellers') }}" class="font-semibold text-emerald-700 underline hover:text-emerald-900">
+                View Resellers &rarr;
+            </a>
+        </div>
+    @endif
+
     {{-- Admin Attention: compact when clear; expands only when something needs review. --}}
     @if ($hasAttentionItems)
         <div class="mb-6 rounded-xl border border-rose-200 bg-white overflow-hidden">
@@ -86,6 +95,25 @@
                                     class="inline-flex items-center justify-center rounded px-2.5 py-1 text-xs font-medium text-white bg-[#C9A227] hover:bg-[#B8921F]">
                                     Run cleanup
                                 </button>
+                            @endif
+                            @if (($itemData['source'] ?? null) === 'reseller_application')
+                                @php
+                                    $appDigits = preg_replace('/\D+/', '', (string) ($itemData['phone'] ?? ''));
+                                    $waNumber = str_starts_with($appDigits, '88') ? $appDigits : ($appDigits !== '' ? '88' . ltrim($appDigits, '0') : '');
+                                @endphp
+                                <button type="button"
+                                    wire:click="approveResellerApplication({{ $item->id }})"
+                                    wire:confirm="Approve and activate this reseller account?"
+                                    wire:loading.attr="disabled"
+                                    class="inline-flex items-center justify-center rounded px-2.5 py-1 text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-700">
+                                    Approve
+                                </button>
+                                @if ($waNumber !== '')
+                                    <a href="https://wa.me/{{ $waNumber }}" target="_blank" rel="noopener noreferrer"
+                                        class="inline-flex items-center justify-center rounded border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-100">
+                                        WhatsApp
+                                    </a>
+                                @endif
                             @endif
                             @if ($hasDetails)
                                 <button type="button"

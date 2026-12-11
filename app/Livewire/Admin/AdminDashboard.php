@@ -9,6 +9,7 @@ use App\Models\Expense;
 use App\Models\ExpenseRecurringReminder;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\User;
 use App\Services\Admin\AdminAttentionService;
 use App\Services\Admin\CourierBalanceService;
 use App\Services\Admin\ExpenseAssistantService;
@@ -25,11 +26,14 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 use RuntimeException;
+use Spatie\Permission\Models\Role;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 #[Title('Admin Dashboard')]
@@ -43,6 +47,8 @@ class AdminDashboard extends Component
     public array $pendingPackagingCosts = [];
 
     public ?string $courierChargeMessage = null;
+
+    public ?string $resellerActionMessage = null;
 
     /** @var list<string> */
     public array $courierChargeFailures = [];
@@ -105,6 +111,56 @@ class AdminDashboard extends Component
             }
             $this->dispatch('attention-item-resolved');
         }
+    }
+
+    public function approveResellerApplication(int $itemId): void
+    {
+        AdminAccess::ensureStaffAdmin();
+
+        $item = AdminAttentionItem::query()->findOrFail($itemId);
+        $data = is_array($item->data) ? $item->data : [];
+
+        if (($data['source'] ?? null) !== 'reseller_application') {
+            return;
+        }
+
+        $name = trim((string) ($data['name'] ?? 'Reseller'));
+        $phone = trim((string) ($data['phone'] ?? ''));
+        $digits = preg_replace('/\D+/', '', $phone) ?: (string) $item->id;
+
+        Role::findOrCreate('reseller');
+
+        $user = $phone !== ''
+            ? User::query()->where('phone', $phone)->first()
+            : null;
+
+        if ($user) {
+            $user->forceFill(['is_active' => true])->save();
+            $user->assignRole('reseller');
+            $this->resellerActionMessage = "Reseller role enabled for existing account {$user->name} ({$user->phone}).";
+        } else {
+            $tempPassword = Str::password(10, true, true, false);
+            $baseEmail = "reseller-{$digits}@sundoritoma.com";
+            $email = User::query()->where('email', $baseEmail)->exists()
+                ? "reseller-{$digits}-{$item->id}@sundoritoma.com"
+                : $baseEmail;
+
+            $user = User::create([
+                'name' => $name !== '' ? $name : 'Reseller',
+                'email' => $email,
+                'phone' => $phone !== '' ? $phone : null,
+                'password' => Hash::make($tempPassword),
+                'is_active' => true,
+            ]);
+            $user->assignRole('reseller');
+            $this->resellerActionMessage = "Reseller account created for {$user->name} ({$phone}). Login: {$email} | Temp password: {$tempPassword}";
+        }
+
+        if (! $item->is_resolved) {
+            app(AdminAttentionService::class)->markAsResolved($item, "Approved reseller: {$user->name} ({$phone})");
+        }
+
+        $this->dispatch('attention-item-resolved');
     }
 
     public function dismissSteadfastWebhook(int $entryId, SteadfastWebhookInboxService $webhookInbox): void

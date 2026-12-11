@@ -32,6 +32,104 @@
         </div>
     </div>
 
+    {{-- FAQ (Bangla) --}}
+    <div class="mt-8 rounded-2xl border border-[#EFE7D6] bg-white p-6 sm:p-8">
+        <h2 class="font-serif text-xl font-semibold text-[#1E1E1E]">রিসেলার প্রোগ্রাম কীভাবে কাজ করে? (প্রশ্নোত্তর)</h2>
+        <p class="mt-1 text-xs sm:text-sm text-[#8C8474]">সুন্দরিতমা রিসেলার প্রোগ্রাম নিয়ে সাধারণ কিছু প্রশ্ন ও উত্তর</p>
+
+        <div class="mt-5 divide-y divide-[#EFE7D6]">
+            <details open class="group py-3.5">
+                <summary class="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-[#1E1E1E]">
+                    <span>১. সুন্দরিতমা রিসেলার প্রোগ্রাম কীভাবে কাজ করে?</span>
+                    <span class="text-[#C9A227] transition group-open:rotate-45">+</span>
+                </summary>
+                <div class="mt-2 text-xs sm:text-sm leading-relaxed text-[#6B6459]">
+                    <p>খুবই সহজ ৮টি ধাপে কাজ করে:</p>
+                    <ol class="mt-2 list-decimal space-y-1.5 pl-5">
+                        <li>নিচের ফর্মটি পূরণ করে আবেদন করুন।</li>
+                        <li>আমাদের টিম আপনার রিসেলার একাউন্ট অ্যাক্টিভ করে দেবে।</li>
+                        <li>রিসেলার ক্যাটালগ থেকে প্রোডাক্টের ছবি ও বিবরণ নিয়ে আপনার ফেসবুক পেজ, গ্রুপ বা পরিচিতদের মাঝে শেয়ার করুন।</li>
+                        <li>অর্ডার পেলে রিসেলার পোর্টালে কাস্টমারের নাম, ঠিকানা ও সেলিং প্রাইস দিয়ে অর্ডার সাবমিট করুন।</li>
+                        <li>আমরা প্যাকেজিং ও কুরিয়ার ডেলিভারি করব এবং সফল ডেলিভারির পর আপনার লাভ সরাসরি ওয়ালেটে জমা হবে।</li>
+                        <li>আপনার সুন্দরিতমা একাউন্টে লগইন করে ওয়ালেটে জমা কমিশন ও প্রতিটি অর্ডারের অবস্থা দেখতে পারবেন।</li>
+                        <li>কমিশন ৫০০ টাকার বেশি হলে ক্যাশ আউটের অনুরোধ করতে পারবেন — ক্যাশ আউটের জন্য অবশ্যই বিকাশ অথবা নগদ পার্সোনাল নাম্বার দিতে হবে।</li>
+                        <li>ক্যাশ আউট অনুরোধের ২৪ ঘণ্টার মধ্যে আপনার একাউন্টে টাকা পৌঁছে যাবে।</li>
+                    </ol>
+                </div>
+            </details>
+
+            <details class="group py-3.5">
+                <summary class="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-[#1E1E1E]">
+                    <span>২. রিসেলিং শুরু করতে কি কোনো টাকা বা পুঁজি লাগে?</span>
+                    <span class="text-[#C9A227] transition group-open:rotate-45">+</span>
+                </summary>
+                <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[#6B6459]">
+                    না, একদমই না। কোনো রেজিস্ট্রেশন ফি নেই এবং আগে থেকে কোনো প্রোডাক্ট কিনে স্টক করতে হয় না। সম্পূর্ণ জিরো ইনভেস্টমেন্টে শুরু করতে পারবেন।
+                </p>
+            </details>
+
+            <details class="group py-3.5">
+                <summary class="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-[#1E1E1E]">
+                    <span>৩. আমার লাভ বা কমিশন কীভাবে হিসাব হবে?</span>
+                    <span class="text-[#C9A227] transition group-open:rotate-45">+</span>
+                </summary>
+                <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[#6B6459]">
+                    রিসেলার পোর্টালে প্রতিটি প্রোডাক্টের রিসেলার বেস প্রাইস দেয়া থাকবে। আপনি নিজের পছন্দমতো সেলিং প্রাইস নির্ধারণ করে বিক্রি করতে পারবেন। সেলিং প্রাইস এবং বেস প্রাইসের পার্থক্যই আপনার নিট লাভ।
+                </p>
+            </details>
+
+            <details class="group py-3.5">
+                <summary class="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-[#1E1E1E]">
+                    <span>৪. প্যাকেজিং ও ডেলিভারি কে করবে?</span>
+                    <span class="text-[#C9A227] transition group-open:rotate-45">+</span>
+                </summary>
+                <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[#6B6459]">
+                    প্যাকেজিং থেকে শুরু করে সারাদেশে কুরিয়ার ডেলিভারি — সবকিছুই সুন্দরিতমা টিম করবে। আপনি রিসেলার পোর্টাল থেকে প্রতিটি অর্ডারের লাইভ স্ট্যাটাস দেখতে পারবেন।
+                </p>
+            </details>
+
+            <details class="group py-3.5">
+                <summary class="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-[#1E1E1E]">
+                    <span>৫. আমার আয় বা কমিশনের টাকা কীভাবে তুলব?</span>
+                    <span class="text-[#C9A227] transition group-open:rotate-45">+</span>
+                </summary>
+                <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[#6B6459]">
+                    প্রতিটি অর্ডার সফলভাবে ডেলিভারি হলে আপনার লাভ স্বয়ংক্রিয়ভাবে রিসেলার ওয়ালেটে যুক্ত হবে। ওয়ালেটে ৫০০ টাকার বেশি জমা হলে বিকাশ (bKash) অথবা নগদ (Nagad) পার্সোনাল নাম্বার দিয়ে ক্যাশ আউট অনুরোধ করতে পারবেন এবং ২৪ ঘণ্টার মধ্যে টাকা পৌঁছে যাবে।
+                </p>
+            </details>
+
+            <details class="group py-3.5">
+                <summary class="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-[#1E1E1E]">
+                    <span>৬. প্রোডাক্টের ছবি ও বিবরণ কোথা থেকে পাব?</span>
+                    <span class="text-[#C9A227] transition group-open:rotate-45">+</span>
+                </summary>
+                <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[#6B6459]">
+                    একাউন্ট অ্যাক্টিভ হওয়ার পর রিসেলার ক্যাটালগ থেকে এক ক্লিকেই প্রোডাক্টের ছবি ডাউনলোড এবং বিবরণ কপি করে আপনার ফেসবুক পেজ, গ্রুপ বা হোয়াটসঅ্যাপে পোস্ট করতে পারবেন।
+                </p>
+            </details>
+
+            <details class="group py-3.5">
+                <summary class="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-[#1E1E1E]">
+                    <span>৭. আমি কি নিজের জন্যও রিসেলার রেটে অর্ডার করতে পারব?</span>
+                    <span class="text-[#C9A227] transition group-open:rotate-45">+</span>
+                </summary>
+                <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[#6B6459]">
+                    হ্যাঁ, রিসেলার হিসেবে আপনি চাইলে নিজের বা পরিবারের জন্যও রিসেলার পোর্টাল থেকে অর্ডার করতে পারবেন।
+                </p>
+            </details>
+
+            <details class="group py-3.5">
+                <summary class="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-[#1E1E1E]">
+                    <span>৮. কাস্টমার পার্সেল রিটার্ন বা অর্ডার ক্যান্সেল করলে কী হবে?</span>
+                    <span class="text-[#C9A227] transition group-open:rotate-45">+</span>
+                </summary>
+                <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[#6B6459]">
+                    কাস্টমার পার্সেল রিসিভ না করলে বা অর্ডার ক্যান্সেল হলে সেই অর্ডারের কোনো কমিশন ওয়ালেটে যুক্ত হবে না। তাই কাস্টমারের সাথে কথা বলে অর্ডার কনফার্ম করে সাবমিট করার অনুরোধ রইল।
+                </p>
+            </details>
+        </div>
+    </div>
+
     {{-- Application Form --}}
     <div class="mt-8 rounded-2xl border border-[#EFE7D6] bg-white p-6 sm:p-8">
         <h2 class="font-serif text-xl font-semibold text-[#1E1E1E]">রিসেলার হিসেবে আবেদন করুন</h2>
@@ -86,94 +184,6 @@
                 </div>
             </form>
         @endif
-    </div>
-
-    {{-- FAQ (Bangla) --}}
-    <div class="mt-8 rounded-2xl border border-[#EFE7D6] bg-white p-6 sm:p-8">
-        <h2 class="font-serif text-xl font-semibold text-[#1E1E1E]">রিসেলার প্রোগ্রাম কীভাবে কাজ করে? (প্রশ্নোত্তর)</h2>
-        <p class="mt-1 text-xs sm:text-sm text-[#8C8474]">সুন্দরিতমা রিসেলার প্রোগ্রাম নিয়ে সাধারণ কিছু প্রশ্ন ও উত্তর</p>
-
-        <div class="mt-5 divide-y divide-[#EFE7D6]">
-            <details open class="group py-3.5">
-                <summary class="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-[#1E1E1E]">
-                    <span>১. সুন্দরিতমা রিসেলার প্রোগ্রাম কীভাবে কাজ করে?</span>
-                    <span class="text-[#C9A227] transition group-open:rotate-45">+</span>
-                </summary>
-                <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[#6B6459]">
-                    খুবই সহজ ৫টি ধাপে কাজ করে: (১) উপরের ফর্মটি পূরণ করে আবেদন করুন, (২) আমাদের টিম আপনার রিসেলার একাউন্ট অ্যাক্টিভ করে দেবে, (৩) রিসেলার ক্যাটালগ থেকে প্রোডাক্টের ছবি ও বিবরণ নিয়ে আপনার ফেসবুক পেজ, গ্রুপ বা পরিচিতদের কাছে শেয়ার করুন, (৪) অর্ডার পেলে রিসেলার পোর্টালে কাস্টমারের নাম, ঠিকানা ও সেলিং প্রাইস দিয়ে অর্ডার সাবমিট করুন, (৫) আমরা প্যাকেজিং ও কুরিয়ার ডেলিভারি করব এবং সফল ডেলিভারির পর আপনার লাভ সরাসরি ওয়ালেটে জমা হবে।
-                </p>
-            </details>
-
-            <details class="group py-3.5">
-                <summary class="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-[#1E1E1E]">
-                    <span>২. রিসেলিং শুরু করতে কি কোনো টাকা বা পুঁজি লাগে?</span>
-                    <span class="text-[#C9A227] transition group-open:rotate-45">+</span>
-                </summary>
-                <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[#6B6459]">
-                    না, একদমই না। কোনো রেজিস্ট্রেশন ফি নেই এবং আগে থেকে কোনো প্রোডাক্ট কিনে স্টক করতে হয় না। সম্পূর্ণ জিরো ইনভেস্টমেন্টে শুরু করতে পারবেন।
-                </p>
-            </details>
-
-            <details class="group py-3.5">
-                <summary class="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-[#1E1E1E]">
-                    <span>৩. আমার লাভ বা কমিশন কীভাবে হিসাব হবে?</span>
-                    <span class="text-[#C9A227] transition group-open:rotate-45">+</span>
-                </summary>
-                <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[#6B6459]">
-                    রিসেলার পোর্টালে প্রতিটি প্রোডাক্টের রিসেলার বেস প্রাইস দেয়া থাকবে। আপনি নিজের পছন্দমতো সেলিং প্রাইস নির্ধারণ করে বিক্রি করতে পারবেন। সেলিং প্রাইস এবং বেস প্রাইসের পার্থক্যই আপনার নিট লাভ।
-                </p>
-            </details>
-
-            <details class="group py-3.5">
-                <summary class="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-[#1E1E1E]">
-                    <span>৪. প্যাকেজিং ও ডেলিভারি কে করবে?</span>
-                    <span class="text-[#C9A227] transition group-open:rotate-45">+</span>
-                </summary>
-                <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[#6B6459]">
-                    প্যাকেজিং থেকে শুরু করে সারাদেশে কুরিয়ার ডেলিভারি — সবকিছুই সুন্দরিতমা টিম করবে। আপনি রিসেলার পোর্টাল থেকে প্রতিটি অর্ডারের লাইভ স্ট্যাটাস দেখতে পারবেন।
-                </p>
-            </details>
-
-            <details class="group py-3.5">
-                <summary class="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-[#1E1E1E]">
-                    <span>৫. আমার আয় বা কমিশনের টাকা কীভাবে তুলব?</span>
-                    <span class="text-[#C9A227] transition group-open:rotate-45">+</span>
-                </summary>
-                <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[#6B6459]">
-                    প্রতিটি অর্ডার সফলভাবে ডেলিভারি হলে আপনার লাভ স্বয়ংক্রিয়ভাবে রিসেলার ওয়ালেটে যুক্ত হবে। ওয়ালেট থেকে সহজেই বিকাশ (bKash) অথবা নগদ (Nagad)-এর মাধ্যমে পেআউট রিকোয়েস্ট করে টাকা তুলে নিতে পারবেন।
-                </p>
-            </details>
-
-            <details class="group py-3.5">
-                <summary class="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-[#1E1E1E]">
-                    <span>৬. প্রোডাক্টের ছবি ও বিবরণ কোথা থেকে পাব?</span>
-                    <span class="text-[#C9A227] transition group-open:rotate-45">+</span>
-                </summary>
-                <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[#6B6459]">
-                    একাউন্ট অ্যাক্টিভ হওয়ার পর রিসেলার ক্যাটালগ থেকে এক ক্লিকেই প্রোডাক্টের ছবি ডাউনলোড এবং বিবরণ কপি করে আপনার ফেসবুক পেজ, গ্রুপ বা হোয়াটসঅ্যাপে পোস্ট করতে পারবেন।
-                </p>
-            </details>
-
-            <details class="group py-3.5">
-                <summary class="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-[#1E1E1E]">
-                    <span>৭. আমি কি নিজের জন্যও রিসেলার রেটে অর্ডার করতে পারব?</span>
-                    <span class="text-[#C9A227] transition group-open:rotate-45">+</span>
-                </summary>
-                <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[#6B6459]">
-                    হ্যাঁ, রিসেলার হিসেবে আপনি চাইলে নিজের বা পরিবারের জন্যও রিসেলার পোর্টাল থেকে অর্ডার করতে পারবেন।
-                </p>
-            </details>
-
-            <details class="group py-3.5">
-                <summary class="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-[#1E1E1E]">
-                    <span>৮. কাস্টমার পার্সেল রিটার্ন বা অর্ডার ক্যান্সেল করলে কী হবে?</span>
-                    <span class="text-[#C9A227] transition group-open:rotate-45">+</span>
-                </summary>
-                <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[#6B6459]">
-                    কাস্টমার পার্সেল রিসিভ না করলে বা অর্ডার ক্যান্সেল হলে সেই অর্ডারের কোনো কমিশন ওয়ালেটে যুক্ত হবে না। তাই কাস্টমারের সাথে কথা বলে অর্ডার কনফার্ম করে সাবমিট করার অনুরোধ রইল।
-                </p>
-            </details>
-        </div>
     </div>
 </div>
 </x-storefront.shell>

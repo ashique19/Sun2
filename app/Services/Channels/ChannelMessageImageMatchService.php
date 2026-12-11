@@ -952,7 +952,11 @@ class ChannelMessageImageMatchService
 
         $images = $catalogImageIds === []
             ? []
-            : ProductImage::query()->whereIn('id', array_unique($catalogImageIds))->pluck('path', 'id')->all();
+            : ProductImage::query()
+                ->whereIn('id', array_unique($catalogImageIds))
+                ->where('is_admin_only', false)
+                ->pluck('path', 'id')
+                ->all();
 
         return ['products' => $products, 'images' => $images];
     }

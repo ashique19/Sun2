@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Enums\OrderStatus;
+use App\Livewire\Reseller\ResellerWallet;
+use App\Livewire\ResellerProgramPage;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ResellerWalletEntry;
@@ -11,6 +13,7 @@ use App\Services\Reseller\ResellerCommissionService;
 use App\Services\Reseller\ResellerOrderService;
 use App\Services\Reseller\ResellerWalletService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -168,5 +171,58 @@ class ResellerProgramEndToEndTest extends TestCase
             ->orderByDesc('id')
             ->value('balance_after');
         $this->assertSame(-100.0, $balanceAfterReverse);
+    }
+
+    #[Test]
+    public function public_reseller_program_signup_catalog_and_payout_request_work(): void
+    {
+        // 1. Public /reseller-program page + application creates Admin Attention alert
+        $this->get(route('reseller.program'))->assertOk();
+
+        Livewire::test(ResellerProgramPage::class)
+            ->set('name', 'Sadia Akter')
+            ->set('phone', '01799001122')
+            ->set('page_name', 'Sadia Fashion')
+            ->set('city', 'Dhaka')
+            ->call('submit')
+            ->assertSet('submitted', true);
+
+        $this->assertDatabaseHas('admin_attention_items', [
+            'title' => 'New Reseller Application: Sadia Akter',
+        ]);
+
+        // 2. Reseller Catalog renders in-stock products
+        $reseller = $this->createReseller('Catalog Reseller');
+        Product::query()->create([
+            'name' => 'Oxidized Bangles',
+            'slug' => 'oxidized-bangles-cat',
+            'sku' => 'OB-C1',
+            'price' => 350,
+            'commission' => 50,
+            'stock_quantity' => 5,
+            'is_published' => true,
+            'display_order' => 1,
+        ]);
+
+        $this->actingAs($reseller)
+            ->get(route('reseller.catalog'))
+            ->assertOk()
+            ->assertSee('Oxidized Bangles');
+
+        // 3. Reseller Payout Request creates Admin Attention alert
+        app(ResellerWalletService::class)->append($reseller->id, 500.0, 'commission_credit', null, 'Test credit');
+        $reseller->refresh();
+
+        Livewire::actingAs($reseller)
+            ->test(ResellerWallet::class)
+            ->set('payoutMethod', 'bKash')
+            ->set('payoutAccount', '01799887766')
+            ->set('payoutAmount', '300')
+            ->call('requestPayout')
+            ->assertSee('Payout request for');
+
+        $this->assertDatabaseHas('admin_attention_items', [
+            'title' => 'Reseller Payout Request: Catalog Reseller (৳ 300)',
+        ]);
     }
 }

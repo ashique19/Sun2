@@ -19,6 +19,8 @@
                     class="rounded-lg px-2.5 py-1.5 {{ request()->routeIs('reseller.orders.progress') ? 'bg-[#FAF6EF] font-medium text-[#1E1E1E]' : 'text-[#6B6459] hover:bg-[#FAF6EF]' }}">In progress</a>
                 <a href="{{ route('reseller.orders.history') }}" wire:navigate
                     class="rounded-lg px-2.5 py-1.5 {{ request()->routeIs('reseller.orders.history') ? 'bg-[#FAF6EF] font-medium text-[#1E1E1E]' : 'text-[#6B6459] hover:bg-[#FAF6EF]' }}">History</a>
+                <a href="{{ route('reseller.catalog') }}" wire:navigate
+                    class="rounded-lg px-2.5 py-1.5 {{ request()->routeIs('reseller.catalog') ? 'bg-[#FAF6EF] font-medium text-[#1E1E1E]' : 'text-[#6B6459] hover:bg-[#FAF6EF]' }}">Catalog</a>
                 <a href="{{ route('reseller.wallet') }}" wire:navigate
                     class="rounded-lg px-2.5 py-1.5 {{ request()->routeIs('reseller.wallet') ? 'bg-[#FAF6EF] font-medium text-[#1E1E1E]' : 'text-[#6B6459] hover:bg-[#FAF6EF]' }}">Balance</a>
                 <a href="{{ route('reseller.orders.create') }}" wire:navigate

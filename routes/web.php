@@ -69,11 +69,13 @@ use App\Livewire\Admin\AdminUsers;
 use App\Livewire\PublicInvestorPitch;
 use App\Livewire\PublicProductShare;
 use App\Livewire\PublicSharedCart;
+use App\Livewire\Reseller\ResellerCatalog;
 use App\Livewire\Reseller\ResellerDashboard;
 use App\Livewire\Reseller\ResellerOrderCreate;
 use App\Livewire\Reseller\ResellerOrders;
 use App\Livewire\Reseller\ResellerOrderShow;
 use App\Livewire\Reseller\ResellerWallet;
+use App\Livewire\ResellerProgramPage;
 use App\Livewire\StorefrontAccount;
 use App\Livewire\StorefrontCart;
 use App\Livewire\StorefrontCategory;
@@ -190,8 +192,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/account/wishlist', StorefrontWishlist::class)->name('account.wishlist');
 });
 
+Route::get('/reseller-program', ResellerProgramPage::class)->name('reseller.program');
+
 Route::middleware(['auth', 'role:reseller'])->prefix('reseller')->name('reseller.')->group(function () {
     Route::get('/', ResellerDashboard::class)->name('dashboard');
+    Route::get('/catalog', ResellerCatalog::class)->name('catalog');
     Route::get('/orders/progress', ResellerOrders::class)->defaults('segment', 'progress')->name('orders.progress');
     Route::get('/orders/history', ResellerOrders::class)->defaults('segment', 'history')->name('orders.history');
     Route::get('/orders/create', ResellerOrderCreate::class)->name('orders.create');

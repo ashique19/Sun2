@@ -1012,7 +1012,7 @@ class InboxQuickReplyMatcher
 
         $normalized = $this->normalize($trimmed);
 
-        return preg_match('/\b(thx|thnx|tnx|tysm|ty)\b/i', $normalized) === 1;
+        return preg_match('/\b(thx|thnx|tnx|tysm)\b/i', $normalized) === 1;
     }
 
     public function looksLikeVideoRequest(string $text): bool

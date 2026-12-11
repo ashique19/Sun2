@@ -35,7 +35,14 @@ class InboxThanksAutomationTest extends TestCase
             $this->assertTrue($matcher->looksLikeThanks($phrase), "Expected thanks match for: {$phrase}");
         }
 
-        foreach (['No thanks', 'Thanks, koto taka?', 'ধন্যবাদ, ডেলিভারি চার্জ কত?', 'Thanks, parcel paichi'] as $nonThanks) {
+        foreach ([
+            'No thanks',
+            'Thanks, koto taka?',
+            'ধন্যবাদ, ডেলিভারি চার্জ কত?',
+            'Thanks, parcel paichi',
+            'Amr akta program ache ty',
+            'Emergency ty jodi 13 tarikhe dile aktu valo hoy',
+        ] as $nonThanks) {
             $this->assertFalse($matcher->looksLikeThanks($nonThanks), "Expected non-thanks for: {$nonThanks}");
         }
 

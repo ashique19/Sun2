@@ -28,7 +28,7 @@
         <div class="rounded-xl border border-[#EFE7D6] bg-white p-5">
             <div class="text-lg font-bold text-[#C9A227]">সহজ পেমেন্ট</div>
             <h2 class="mt-1 text-sm font-semibold text-[#1E1E1E]">bKash / Nagad Payout</h2>
-            <p class="mt-1.5 text-xs text-[#6B6459]">প্রতিটি ডেলিভারড অর্ডারের কমিশন ওয়ালেটে জমা হবে এবং বিকাশ/নগদে তুলে নিতে পারবেন।</p>
+            <p class="mt-1.5 text-xs text-[#6B6459]">প্রতিটি ডেলিভারড অর্ডারের কমিশন ওয়ালেটে জমা হবে এবং ৫০০ টাকার বেশি হলেই বিকাশ/নগদে তুলে নিতে পারবেন।</p>
         </div>
     </div>
 

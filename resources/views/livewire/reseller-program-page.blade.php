@@ -48,7 +48,7 @@
                     <ul class="mt-2.5 space-y-2">
                         <li class="flex items-start gap-2.5">
                             <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#C9A227]"></span>
-                            <span>নিচের ফর্মটি পূরণ করে আবেদন করুন।</span>
+                            <a href="#reseller-apply-form" class="font-medium text-[#7A6114] underline underline-offset-2 hover:text-[#C9A227]">নিচের ফর্মটি পূরণ করে আবেদন করুন।</a>
                         </li>
                         <li class="flex items-start gap-2.5">
                             <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#C9A227]"></span>
@@ -165,7 +165,7 @@
     </div>
 
     {{-- Application Form --}}
-    <div class="mt-8 rounded-2xl border border-[#EFE7D6] bg-white p-6 sm:p-8">
+    <div id="reseller-apply-form" class="mt-8 scroll-mt-20 rounded-2xl border border-[#EFE7D6] bg-white p-6 sm:p-8">
         <h2 class="font-serif text-xl font-semibold text-[#1E1E1E]">রিসেলার হিসেবে আবেদন করুন</h2>
         <p class="mt-1 text-xs sm:text-sm text-[#8C8474]">নিচের তথ্যগুলো দিন, আমাদের টিম দ্রুত আপনার সাথে যোগাযোগ করে রিসেলার একাউন্ট অ্যাক্টিভ করে দেবে।</p>
 

@@ -30,7 +30,7 @@ class ReturnHubArrivalService
             return false;
         }
 
-        if (preg_match('/received\s+at\s+rampura\b/i', $message)) {
+        if (preg_match('/received\s+at\s+rampura\b(?!\s+sorting\s+center\b)/i', $message)) {
             return true;
         }
 

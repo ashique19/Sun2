@@ -56,6 +56,7 @@ class ReturnHubArrivalServiceTest extends TestCase
 
         $this->assertTrue($service->isHubArrivalMessage('Consignment has been received at RAMPURA.'));
         $this->assertTrue($service->isHubArrivalMessage('consignment has been received at rampura hub'));
+        $this->assertFalse($service->isHubArrivalMessage('Consignment has been received at RAMPURA SORTING CENTER.'));
         $this->assertFalse($service->isHubArrivalMessage('Consignment is in transit to RAMPURA.'));
         $this->assertFalse($service->isHubArrivalMessage('Delivered successfully'));
     }

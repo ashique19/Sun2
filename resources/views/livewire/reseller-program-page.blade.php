@@ -151,6 +151,16 @@
                     কাস্টমার পার্সেল রিসিভ না করলে বা অর্ডার ক্যান্সেল হলে সেই অর্ডারের কোনো কমিশন ওয়ালেটে যুক্ত হবে না। তাই কাস্টমারের সাথে কথা বলে অর্ডার কনফার্ম করে সাবমিট করার অনুরোধ রইল।
                 </p>
             </details>
+
+            <details class="group py-3.5">
+                <summary class="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-[#1E1E1E]">
+                    <span>৯. প্রোডাক্ট ড্যামেজ হলে অথবা প্রোডাক্টে সমস্যা হলে কীভাবে সমাধান হবে?</span>
+                    <span class="text-[#C9A227] transition group-open:rotate-45">+</span>
+                </summary>
+                <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[#6B6459]">
+                    প্রোডাক্ট রিসিভ করার সময় কাস্টমারকে ভালোভাবে চেক করে নিতে বলবেন। কোনো রকম সমস্যা থাকলে ডেলিভারির সময়ই কাস্টমার পার্সেলটি রিটার্ন করে দিতে পারবেন। পরবর্তীতে কোনো অভিযোগ গ্রহণ করা হবে না।
+                </p>
+            </details>
         </div>
     </div>
 

@@ -181,6 +181,23 @@ class AdminResellers extends Component
         $this->statusMessage = 'Reseller application dismissed.';
     }
 
+    public function deleteApplication(int $itemId): void
+    {
+        AdminAccess::ensureStaffAdmin();
+
+        $item = AdminAttentionItem::query()->findOrFail($itemId);
+        $data = is_array($item->data) ? $item->data : [];
+
+        if (($data['source'] ?? null) !== 'reseller_application') {
+            return;
+        }
+
+        $item->delete();
+        $this->selectedApplicationId = null;
+        $this->approvalWhatsappUrl = null;
+        $this->statusMessage = 'Reseller application deleted.';
+    }
+
     public function toggleResellerStatus(int $userId): void
     {
         AdminAccess::ensureStaffAdmin();

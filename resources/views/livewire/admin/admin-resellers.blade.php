@@ -7,9 +7,17 @@
     </div>
 
     @if ($statusMessage)
-        <div class="flex items-start justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-900">
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-900">
             <span class="font-medium break-words">{{ $statusMessage }}</span>
-            <button type="button" wire:click="$set('statusMessage', null)" class="shrink-0 text-emerald-700 hover:text-emerald-900">&times;</button>
+            <div class="flex items-center gap-2 shrink-0">
+                @if ($approvalWhatsappUrl)
+                    <a href="{{ $approvalWhatsappUrl }}" target="_blank" rel="noopener noreferrer"
+                        class="inline-flex items-center justify-center rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700">
+                        Send Login on WhatsApp
+                    </a>
+                @endif
+                <button type="button" wire:click="$set('statusMessage', null); $set('approvalWhatsappUrl', null)" class="text-emerald-700 hover:text-emerald-900 text-base leading-none">&times;</button>
+            </div>
         </div>
     @endif
 

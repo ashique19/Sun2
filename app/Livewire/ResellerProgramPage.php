@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Services\Admin\AdminAttentionService;
+use Illuminate\Support\Facades\Hash;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -14,6 +15,8 @@ class ResellerProgramPage extends Component
     public string $name = '';
 
     public string $phone = '';
+
+    public string $password = '';
 
     public string $page_name = '';
 
@@ -28,6 +31,7 @@ class ResellerProgramPage extends Component
         $validated = $this->validate([
             'name' => ['required', 'string', 'max:120'],
             'phone' => ['required', 'string', 'max:30'],
+            'password' => ['nullable', 'string', 'min:6', 'max:100'],
             'page_name' => ['nullable', 'string', 'max:160'],
             'city' => ['nullable', 'string', 'max:100'],
             'note' => ['nullable', 'string', 'max:500'],
@@ -35,6 +39,7 @@ class ResellerProgramPage extends Component
 
         $phone = trim($validated['phone']);
         $name = trim($validated['name']);
+        $password = (string) ($validated['password'] ?? '');
         $page = trim((string) ($validated['page_name'] ?? ''));
         $city = trim((string) ($validated['city'] ?? ''));
         $note = trim((string) ($validated['note'] ?? ''));
@@ -47,6 +52,7 @@ class ResellerProgramPage extends Component
                 'source' => 'reseller_application',
                 'name' => $name,
                 'phone' => $phone,
+                'password_hash' => $password !== '' ? Hash::make($password) : null,
                 'page_name' => $page ?: null,
                 'city' => $city ?: null,
                 'note' => $note ?: null,
@@ -54,7 +60,7 @@ class ResellerProgramPage extends Component
         );
 
         $this->submitted = true;
-        $this->reset(['name', 'phone', 'page_name', 'city', 'note']);
+        $this->reset(['name', 'phone', 'password', 'page_name', 'city', 'note']);
     }
 
     public function render()

@@ -34,6 +34,8 @@ class AdminResellers extends Component
 
     public ?string $statusMessage = null;
 
+    public ?string $approvalWhatsappUrl = null;
+
     public function mount(): void
     {
         AdminAccess::ensureStaffAdmin();
@@ -95,34 +97,69 @@ class AdminResellers extends Component
 
         $name = trim((string) ($data['name'] ?? 'Reseller'));
         $phone = trim((string) ($data['phone'] ?? ''));
+        $passwordHash = is_string($data['password_hash'] ?? null) && trim($data['password_hash']) !== ''
+            ? trim($data['password_hash'])
+            : null;
         $digits = preg_replace('/\D+/', '', $phone) ?: (string) $item->id;
 
         Role::findOrCreate('reseller');
 
         $user = $phone !== ''
-            ? User::query()->where('phone', $phone)->first()
+            ? (User::findByLoginIdentifier($phone) ?? User::query()->where('phone', $phone)->first())
             : null;
 
+        $tempPassword = null;
+
         if ($user) {
-            $user->forceFill(['is_active' => true])->save();
+            $updates = ['is_active' => true];
+            if (! $user->password && $passwordHash !== null) {
+                $updates['password'] = $passwordHash;
+            }
+            $user->forceFill($updates)->save();
             $user->assignRole('reseller');
             $this->statusMessage = "Reseller role enabled for existing account {$user->name} ({$user->phone}).";
         } else {
-            $tempPassword = Str::password(10, true, true, false);
             $baseEmail = "reseller-{$digits}@sundoritoma.com";
             $email = User::query()->where('email', $baseEmail)->exists()
                 ? "reseller-{$digits}-{$item->id}@sundoritoma.com"
                 : $baseEmail;
 
+            if ($passwordHash !== null) {
+                $finalPasswordHash = $passwordHash;
+            } else {
+                $tempPassword = Str::password(10, true, true, false);
+                $finalPasswordHash = Hash::make($tempPassword);
+            }
+
             $user = User::create([
                 'name' => $name !== '' ? $name : 'Reseller',
                 'email' => $email,
                 'phone' => $phone !== '' ? $phone : null,
-                'password' => Hash::make($tempPassword),
+                'password' => $finalPasswordHash,
                 'is_active' => true,
             ]);
             $user->assignRole('reseller');
-            $this->statusMessage = "Reseller account created for {$user->name} ({$phone}). Login: {$email} | Temp password: {$tempPassword}";
+
+            $this->statusMessage = $tempPassword !== null
+                ? "Reseller account created for {$user->name} ({$phone}). Login with phone: {$phone} | Temp password: {$tempPassword}"
+                : "Reseller account created for {$user->name} ({$phone}). They can log in with their phone & chosen password.";
+        }
+
+        $waNumber = str_starts_with($digits, '88') ? $digits : ($digits !== '' ? '88'.ltrim($digits, '0') : '');
+        if ($waNumber !== '' && $phone !== '') {
+            $loginUrl = route('login');
+            $passwordLine = $tempPassword !== null
+                ? "পাসওয়ার্ড: {$tempPassword}"
+                : 'পাসওয়ার্ড: আপনার আবেদন করার সময় সেট করা পাসওয়ার্ড (অথবা আগের একাউন্টের পাসওয়ার্ড)';
+
+            $waText = "অভিনন্দন {$user->name}! সুন্দরিতমা রিসেলার একাউন্ট অ্যাক্টিভ হয়েছে।\n"
+                ."লগইন লিংক: {$loginUrl}\n"
+                ."ফোন নাম্বার: {$phone}\n"
+                .$passwordLine;
+
+            $this->approvalWhatsappUrl = 'https://wa.me/'.$waNumber.'?text='.rawurlencode($waText);
+        } else {
+            $this->approvalWhatsappUrl = null;
         }
 
         if ($item->resolved_at === null) {

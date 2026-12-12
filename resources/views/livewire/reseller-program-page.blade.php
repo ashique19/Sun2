@@ -189,6 +189,12 @@
                     @error('phone') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
                 </div>
                 <div>
+                    <label class="mb-1 block text-xs font-medium text-[#6B6459]">পাসওয়ার্ড (ঐচ্ছিক — লগইনের জন্য)</label>
+                    <input type="password" wire:model="password" placeholder="কমপক্ষে ৬ অক্ষর (ফোন + পাসওয়ার্ড দিয়ে লগইন)"
+                        class="w-full rounded-lg border border-[#E0D6C2] px-3.5 py-2.5 text-sm focus:border-[#C9A227] focus:outline-none">
+                    @error('password') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+                </div>
+                <div>
                     <label class="mb-1 block text-xs font-medium text-[#6B6459]">ফেসবুক পেজ / শপের নাম (যদি থাকে)</label>
                     <input type="text" wire:model="page_name" placeholder="Optional"
                         class="w-full rounded-lg border border-[#E0D6C2] px-3.5 py-2.5 text-sm focus:border-[#C9A227] focus:outline-none">

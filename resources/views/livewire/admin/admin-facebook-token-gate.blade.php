@@ -57,6 +57,24 @@
             </div>
         @endteleport
     @elseif ($status && $status['valid'])
+        @if ($feedback)
+            @teleport('#inbox-fb-token-banner')
+                <div class="mb-4 flex items-start justify-between gap-3 rounded-xl border {{ $feedbackOk ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-rose-200 bg-rose-50 text-rose-800' }} p-3 text-xs sm:mb-5" wire:key="fb-token-gate-feedback">
+                    <div class="min-w-0">
+                        <p class="font-medium">{{ $feedback }}</p>
+                        @if (! empty($status['expires_label']))
+                            <p class="mt-0.5 opacity-80">Token status: {{ $status['expires_label'] }}</p>
+                        @endif
+                    </div>
+                    <button type="button"
+                        wire:click="$set('feedback', null)"
+                        class="shrink-0 rounded-md px-1.5 py-0.5 text-sm leading-none opacity-70 hover:opacity-100"
+                        aria-label="Dismiss message">
+                        &times;
+                    </button>
+                </div>
+            @endteleport
+        @endif
         <div wire:key="fb-token-gate-valid">
             <button type="button"
                 wire:click="$toggle('showReplace')"
@@ -70,6 +88,14 @@
             </button>
             @if ($showReplace)
                 <div class="absolute right-0 top-full z-50 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-xl border border-emerald-200 bg-emerald-50 p-3 shadow-lg">
+                    <div class="mb-2 flex items-center justify-between gap-2 text-xs text-emerald-900">
+                        <span class="font-medium">{{ $status['expires_label'] ?: 'Expiry unknown' }}</span>
+                        <button type="button"
+                            wire:click="recheck"
+                            class="shrink-0 rounded-full border border-emerald-300 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100">
+                            Recheck
+                        </button>
+                    </div>
                     <input type="password"
                         wire:model="tokenInput"
                         autocomplete="off"

@@ -100,19 +100,24 @@ class ChannelConversationService
                     ChannelMessageImageMatchService::prewarmAfterResponse($message);
                 }
 
-                ChannelOrderDraftCatcher::scheduleAfterInbound($conversation);
-                InboxPriceQueryAutomationService::scheduleAfterInbound($conversation, $message);
-                InboxHiReplyAutomationService::scheduleAfterInbound($conversation, $message);
-                InboxColorGuaranteeAutomationService::scheduleAfterInbound($conversation, $message);
-                InboxDeliveryChargeAutomationService::scheduleAfterInbound($conversation, $message);
-                InboxDeliveryReceiptAutomationService::scheduleAfterInbound($conversation, $message);
-                InboxLocationAutomationService::scheduleAfterInbound($conversation, $message);
-                InboxAdvanceAutomationService::scheduleAfterInbound($conversation, $message);
-                InboxPriceNegotiateAutomationService::scheduleAfterInbound($conversation, $message);
-                InboxOrderProcessAutomationService::scheduleAfterInbound($conversation, $message);
-                InboxThanksAutomationService::scheduleAfterInbound($conversation, $message);
-                InboxVideoRequestAutomationService::scheduleAfterInbound($conversation, $message);
-                InboxEarringIncludedAutomationService::scheduleAfterInbound($conversation, $message);
+                $isFreshInbound = $sentAt->greaterThanOrEqualTo(now()->subMinutes(10))
+                    && ($conversation->last_outbound_at === null || $sentAt->greaterThanOrEqualTo($conversation->last_outbound_at));
+
+                if ($isFreshInbound) {
+                    ChannelOrderDraftCatcher::scheduleAfterInbound($conversation);
+                    InboxPriceQueryAutomationService::scheduleAfterInbound($conversation, $message);
+                    InboxHiReplyAutomationService::scheduleAfterInbound($conversation, $message);
+                    InboxColorGuaranteeAutomationService::scheduleAfterInbound($conversation, $message);
+                    InboxDeliveryChargeAutomationService::scheduleAfterInbound($conversation, $message);
+                    InboxDeliveryReceiptAutomationService::scheduleAfterInbound($conversation, $message);
+                    InboxLocationAutomationService::scheduleAfterInbound($conversation, $message);
+                    InboxAdvanceAutomationService::scheduleAfterInbound($conversation, $message);
+                    InboxPriceNegotiateAutomationService::scheduleAfterInbound($conversation, $message);
+                    InboxOrderProcessAutomationService::scheduleAfterInbound($conversation, $message);
+                    InboxThanksAutomationService::scheduleAfterInbound($conversation, $message);
+                    InboxVideoRequestAutomationService::scheduleAfterInbound($conversation, $message);
+                    InboxEarringIncludedAutomationService::scheduleAfterInbound($conversation, $message);
+                }
             } elseif ($conversation->last_outbound_at === null || $sentAt->greaterThan($conversation->last_outbound_at)) {
                 $conversation->forceFill(['last_outbound_at' => $sentAt])->save();
             }

@@ -669,7 +669,7 @@ class InboxDeliveryChargeAutomationService
             $phrases = array_merge([$area->name], $area->aliasList());
             foreach ($phrases as $phrase) {
                 $needle = $this->compactHaystack((string) $phrase);
-                if ($needle === '' || mb_strlen($needle) < 4 || ! str_contains($compact, $needle)) {
+                if ($needle === '' || mb_strlen($needle) < 4 || ! $this->matchesCatalogPhrase($text, $compact, (string) $phrase, $needle)) {
                     continue;
                 }
                 $len = mb_strlen($needle);
@@ -690,7 +690,7 @@ class InboxDeliveryChargeAutomationService
 
         foreach (City::query()->active()->get(['id', 'name', 'is_dhaka']) as $city) {
             $needle = $this->compactHaystack((string) $city->name);
-            if ($needle === '' || mb_strlen($needle) < 4 || ! str_contains($compact, $needle)) {
+            if ($needle === '' || mb_strlen($needle) < 4 || ! $this->matchesCatalogPhrase($text, $compact, (string) $city->name, $needle)) {
                 continue;
             }
             $len = mb_strlen($needle);
@@ -705,6 +705,20 @@ class InboxDeliveryChargeAutomationService
         }
 
         return $best;
+    }
+
+    private function matchesCatalogPhrase(string $text, string $compact, string $phrase, string $needle): bool
+    {
+        $trimmed = trim($phrase);
+        if ($trimmed !== '' && preg_match('/^[a-z0-9\s\'\-\.]+$/i', $trimmed) === 1) {
+            $normalizedText = preg_replace('/\s+/', ' ', mb_strtolower($text, 'UTF-8')) ?? '';
+            $normalizedPhrase = preg_replace('/\s+/', ' ', mb_strtolower($trimmed, 'UTF-8')) ?? '';
+
+            return $normalizedPhrase !== ''
+                && preg_match('/(?<![a-z0-9])'.preg_quote($normalizedPhrase, '/').'(?![a-z0-9])/i', $normalizedText) === 1;
+        }
+
+        return str_contains($compact, $needle);
     }
 
     private function areaPrefixBeforeDelivery(string $text): ?string

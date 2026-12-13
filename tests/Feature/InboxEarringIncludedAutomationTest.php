@@ -216,4 +216,49 @@ class InboxEarringIncludedAutomationTest extends TestCase
 
         $this->assertNull($sent);
     }
+
+    public function test_does_not_reply_for_non_necklace_product(): void
+    {
+        $category = Category::query()->create([
+            'name' => 'Bangles',
+            'slug' => 'bangles-'.uniqid(),
+            'is_homepage' => true,
+            'is_active' => true,
+        ]);
+
+        $bangle = Product::query()->create([
+            'category_id' => $category->id,
+            'name' => 'Silver Bangle',
+            'slug' => 'silver-bangle-'.uniqid(),
+            'price' => 500,
+            'purchase_price' => 200,
+            'price_unit' => 'পিস',
+            'stock_quantity' => 5,
+            'is_published' => true,
+        ]);
+
+        $conversation = $this->createConversation();
+
+        ChannelMessage::query()->create([
+            'channel_conversation_id' => $conversation->id,
+            'direction' => ChannelMessage::DIRECTION_INBOUND,
+            'matched_product_id' => $bangle->id,
+            'sent_at' => now()->subMinute(),
+        ]);
+
+        $inbound = ChannelMessage::query()->create([
+            'channel_conversation_id' => $conversation->id,
+            'direction' => ChannelMessage::DIRECTION_INBOUND,
+            'body' => 'কানের দুল সহ না কি',
+            'sent_at' => now(),
+        ]);
+
+        $replies = Mockery::mock(ChannelReplyService::class);
+        $replies->shouldNotReceive('sendText');
+        $this->app->instance(ChannelReplyService::class, $replies);
+
+        $sent = app(InboxEarringIncludedAutomationService::class)->reply($conversation, $inbound);
+
+        $this->assertNull($sent);
+    }
 }

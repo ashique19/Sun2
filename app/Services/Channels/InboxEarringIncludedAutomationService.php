@@ -108,7 +108,7 @@ class InboxEarringIncludedAutomationService
                 }
 
                 $product = $this->resolveProduct($conversation, $message);
-                if (! $product) {
+                if (! $product || ! self::isNecklaceProduct($product)) {
                     return null;
                 }
 
@@ -176,6 +176,33 @@ class InboxEarringIncludedAutomationService
         return preg_match('/\b(piece|pcs?|per\s*piece)\b/i', $unit) === 1;
     }
 
+    public static function isNecklaceProduct(Product $product): bool
+    {
+        $haystack = mb_strtolower(trim(implode(' ', [
+            (string) ($product->category?->name ?? ''),
+            (string) ($product->category?->slug ?? ''),
+            (string) ($product->name ?? ''),
+            (string) ($product->price_unit ?? ''),
+        ])), 'UTF-8');
+
+        if ($haystack === '') {
+            return false;
+        }
+
+        foreach ([
+            'necklace', 'choker', 'chokar', 'sitahar', 'shitahar', 'pendant', 'locket', 'mala',
+            'নেকলেস', 'মালা', 'চোকার', 'সীতাহার', 'লকেট', 'পেন্ডেন্ট',
+        ] as $cue) {
+            if (str_contains($haystack, $cue)) {
+                return true;
+            }
+        }
+
+        return preg_match('/\b(haar|har|chain)\b/i', $haystack) === 1
+            || str_contains($haystack, 'হার')
+            || str_contains($haystack, 'চেইন');
+    }
+
     private function resolveProduct(ChannelConversation $conversation, ChannelMessage $inbound): ?Product
     {
         $productId = (int) ($inbound->matched_product_id ?? 0);
@@ -204,7 +231,7 @@ class InboxEarringIncludedAutomationService
             return null;
         }
 
-        return Product::query()->find($productId);
+        return Product::query()->with('category')->find($productId);
     }
 
     private function productIdFromMessage(?ChannelMessage $message): int

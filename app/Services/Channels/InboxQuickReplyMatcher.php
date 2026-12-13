@@ -1033,6 +1033,29 @@ class InboxQuickReplyMatcher
         return preg_match('/\b(reels?)\b/i', $normalized) === 1;
     }
 
+    public function looksLikeEarringIncludedAsk(string $text): bool
+    {
+        $compact = $this->compactYa($text);
+        if ($compact === '' || $this->looksLikePriceQuery($text)) {
+            return false;
+        }
+
+        $hasEarring = $this->containsAnyCue($compact, [
+            'কানেরদুল', 'কানের', 'দুল', 'ঝুমকা',
+            'earring', 'earing', 'kanerdul', 'jhumka',
+        ]) || preg_match('/\bdul\b/i', $this->normalize($text)) === 1;
+
+        if (! $hasEarring) {
+            return false;
+        }
+
+        return $this->containsAnyCue($compact, [
+            'সহ', 'সাথে', 'আছে', 'থাকবে', 'দিবেন', 'পাব', 'পাবো', 'নাকি', 'কিনা',
+            'soho', 'shoho', 'sathe', 'shathe', 'ache', 'ase', 'thakbe', 'diben', 'pabo', 'naki', 'kina',
+            'includ', 'with',
+        ]);
+    }
+
     public function looksLikeDeliveryCharge(string $text): bool
     {
         if ($this->looksLikeDeliveryReceipt($text) || $this->looksLikeAdvance($text) || $this->looksLikeCodPush($text)) {

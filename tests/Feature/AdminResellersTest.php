@@ -136,7 +136,7 @@ class AdminResellersTest extends TestCase
 
     public function test_active_reseller_can_send_login_credentials_via_whatsapp(): void
     {
-        $admin = $this->createAdmin();
+        $admin = $this->adminUser();
         $reseller = User::factory()->create([
             'name' => 'Farhana Akter',
             'phone' => '01799887766',

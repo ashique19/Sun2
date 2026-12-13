@@ -241,6 +241,32 @@ class FacebookPageTokenGateTest extends TestCase
     }
 
     #[Test]
+    public function user_token_without_app_credentials_is_converted_to_page_token(): void
+    {
+        config([
+            'facebook.app_id' => '',
+            'facebook.messenger.app_secret' => '',
+            'facebook.messenger.page_access_token' => '',
+            'facebook.messenger.page_id' => 'page-1',
+            'facebook.graph_version' => 'v25.0',
+        ]);
+
+        Http::fake(function (Request $request) {
+            if (str_contains($request->url(), '/page-1')) {
+                return Http::response(['access_token' => 'derived-page-token', 'id' => 'page-1'], 200);
+            }
+
+            return Http::response(['id' => 'page-1', 'name' => 'Sundoritoma'], 200);
+        });
+
+        $result = app(FacebookPageTokenService::class)->saveToken('raw-user-token');
+
+        $this->assertTrue($result['ok']);
+        $this->assertStringContainsString('WILL EXPIRE', $result['message']);
+        $this->assertSame('derived-page-token', Setting::getValue(FacebookPageTokenService::SETTING_KEY));
+    }
+
+    #[Test]
     public function failed_user_token_exchange_reports_real_page_token_expiry(): void
     {
         config([

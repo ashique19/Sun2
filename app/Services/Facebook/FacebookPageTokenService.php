@@ -239,9 +239,19 @@ class FacebookPageTokenService
         $pageId = $this->pageId();
 
         if ($appId === '' || $appSecret === '') {
+            $converted = null;
+
+            if ($pageId !== '') {
+                try {
+                    $converted = $this->pageAccessTokenFromUserToken($token, $pageId);
+                } catch (Throwable $e) {
+                    $converted = null;
+                }
+            }
+
             return [
-                'token' => $token,
-                'message' => 'Page access token saved and verified. Set FACEBOOK_APP_ID and FACEBOOK_APP_SECRET to auto-exchange tokens into long-lived Page tokens.',
+                'token' => $converted ?? $token,
+                'message' => 'Token saved, but it WILL EXPIRE: FACEBOOK_APP_ID / FACEBOOK_APP_SECRET are not configured on the server, so it could not be exchanged for a never-expiring Page token.',
                 'user_token' => null,
                 'expires_in' => null,
             ];

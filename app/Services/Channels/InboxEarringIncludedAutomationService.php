@@ -190,8 +190,8 @@ class InboxEarringIncludedAutomationService
         }
 
         foreach ([
-            'necklace', 'choker', 'chokar', 'sitahar', 'shitahar', 'pendant', 'locket', 'mala',
-            'নেকলেস', 'মালা', 'চোকার', 'সীতাহার', 'লকেট', 'পেন্ডেন্ট',
+            'necklace', 'choker', 'chokar', 'sitahar', 'shitahar', 'pendant', 'locket', 'mala', 'alchora', 'alchhora',
+            'নেকলেস', 'মালা', 'চোকার', 'সীতাহার', 'লকেট', 'পেন্ডেন্ট', 'আলছড়া', 'আলছড়া',
         ] as $cue) {
             if (str_contains($haystack, $cue)) {
                 return true;

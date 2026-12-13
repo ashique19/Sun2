@@ -640,10 +640,11 @@
                 </tbody>
             </table>
         </div>
-        @if ($products->hasPages())
-            <div class="px-4 py-3 border-t border-[#E7DFCF]">{{ $products->links() }}</div>
-        @endif
     </div>
+
+    @if ($products->hasPages())
+        <div class="mt-4 rounded-2xl border border-[#E7DFCF] bg-white px-4 py-3">{{ $products->links() }}</div>
+    @endif
 
     @teleport('body')
         <div wire:key="admin-products-modals">

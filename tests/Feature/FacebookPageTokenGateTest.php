@@ -241,6 +241,55 @@ class FacebookPageTokenGateTest extends TestCase
     }
 
     #[Test]
+    public function failed_user_token_exchange_reports_real_page_token_expiry(): void
+    {
+        config([
+            'facebook.app_id' => 'app-123',
+            'facebook.messenger.app_secret' => 'wrong-secret',
+            'facebook.messenger.page_access_token' => '',
+            'facebook.messenger.page_id' => 'page-1',
+            'facebook.graph_version' => 'v25.0',
+        ]);
+
+        $pageExpiresAt = now()->addHours(2)->timestamp;
+
+        Http::fake(function (Request $request) use ($pageExpiresAt) {
+            $url = $request->url();
+
+            if (str_contains($url, '/debug_token')) {
+                $isUser = ($request['input_token'] ?? '') === 'short-lived-user-token';
+
+                return Http::response([
+                    'data' => [
+                        'app_id' => 'app-123',
+                        'type' => $isUser ? 'USER' : 'PAGE',
+                        'is_valid' => true,
+                        'expires_at' => $isUser ? now()->addHour()->timestamp : $pageExpiresAt,
+                    ],
+                ], 200);
+            }
+
+            if (str_contains($url, '/oauth/access_token')) {
+                return Http::response(['error' => ['message' => 'Error validating client secret.']], 400);
+            }
+
+            if (str_contains($url, '/page-1')) {
+                return Http::response(['access_token' => 'short-page-token', 'id' => 'page-1'], 200);
+            }
+
+            return Http::response(['id' => 'page-1', 'name' => 'Sundoritoma'], 200);
+        });
+
+        $result = app(FacebookPageTokenService::class)->saveToken('short-lived-user-token');
+
+        $this->assertTrue($result['ok']);
+        $this->assertStringNotContainsString('never-expiring Page token', $result['message']);
+        $this->assertStringContainsString('EXPIRES', $result['message']);
+        $this->assertStringContainsString('Error validating client secret.', $result['message']);
+        $this->assertNotNull(Setting::getValue(FacebookPageTokenService::EXPIRES_SETTING_KEY));
+    }
+
+    #[Test]
     public function saving_page_token_that_never_expires_keeps_it(): void
     {
         config([

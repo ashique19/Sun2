@@ -274,6 +274,7 @@ class FacebookPageTokenService
         $working = $token;
         $expiresIn = null;
         $exchanged = false;
+        $exchangeError = '';
 
         try {
             $exchange = $this->exchangeForLongLivedToken($token, $appId, $appSecret);
@@ -281,8 +282,13 @@ class FacebookPageTokenService
             $expiresIn = $exchange['expires_in'];
             $exchanged = true;
         } catch (Throwable $e) {
-            Log::info('Facebook long-lived token exchange skipped.', ['message' => $e->getMessage()]);
+            $exchangeError = $e->getMessage();
+            Log::warning('Facebook long-lived token exchange failed.', ['message' => $exchangeError]);
         }
+
+        $exchangeWarning = $exchanged
+            ? ''
+            : ' WARNING: long-lived exchange failed ('.$exchangeError.'). Check FACEBOOK_APP_SECRET and make sure the token was generated for app '.$appId.'.';
 
         if ($type === 'USER') {
             if ($pageId === '') {
@@ -290,14 +296,23 @@ class FacebookPageTokenService
             }
 
             $pageToken = $this->pageAccessTokenFromUserToken($working, $pageId);
+            $pageDebug = $this->debugToken($pageToken, $appId, $appSecret);
+            $pageExpiresAt = (int) ($pageDebug['expires_at'] ?? 0);
+
+            if ($pageExpiresAt === 0) {
+                return [
+                    'token' => $pageToken,
+                    'user_token' => $working,
+                    'expires_in' => $expiresIn,
+                    'message' => 'Exchanged for a long-lived User token, saved a never-expiring Page token, and stored the User token for automatic refresh.',
+                ];
+            }
 
             return [
                 'token' => $pageToken,
                 'user_token' => $working,
-                'expires_in' => $expiresIn,
-                'message' => $exchanged
-                    ? 'Exchanged for a long-lived User token, saved a never-expiring Page token, and stored the User token for automatic refresh.'
-                    : 'Saved a never-expiring Page token from the User token and kept the User token for automatic refresh.',
+                'expires_in' => max(0, $pageExpiresAt - time()),
+                'message' => 'Page token saved but it EXPIRES at '.date('Y-m-d H:i', $pageExpiresAt).' (not never-expiring).'.$exchangeWarning,
             ];
         }
 
@@ -308,7 +323,7 @@ class FacebookPageTokenService
                 'expires_in' => $expiresIn ?? ($expiresAt > 0 ? max(0, $expiresAt - time()) : null),
                 'message' => $exchanged
                     ? 'Exchanged for a long-lived Page token and saved it on the server (~60 days). Paste a User token next time for a never-expiring Page token plus auto-refresh.'
-                    : 'Page access token saved and verified. This Page token still expires — paste a User token (with Page permissions) to exchange it and enable auto-refresh.',
+                    : 'Page access token saved and verified. This Page token still expires — paste a User token (with Page permissions) to exchange it and enable auto-refresh.'.$exchangeWarning,
             ];
         }
 

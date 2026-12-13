@@ -1,4 +1,4 @@
-<div class="space-y-4">
+<div class="space-y-4" x-data @open-whatsapp.window="window.open($event.detail.url, '_blank', 'noopener,noreferrer')">
     <div class="flex items-center justify-between gap-3">
         <div>
             <h1 class="font-serif text-2xl sm:text-3xl font-semibold text-[#1E1E1E]">Resellers</h1>
@@ -396,8 +396,10 @@
             @else
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     @foreach ($resellers as $reseller)
-                        <button type="button" wire:click="selectReseller({{ $reseller->id }})"
-                            class="w-full text-left rounded-2xl border border-[#EFE7D6] bg-white p-4 hover:border-[#C9A227] hover:shadow-sm transition">
+                        <div wire:click="selectReseller({{ $reseller->id }})"
+                            role="button"
+                            tabindex="0"
+                            class="w-full cursor-pointer text-left rounded-2xl border border-[#EFE7D6] bg-white p-4 hover:border-[#C9A227] hover:shadow-sm transition space-y-3">
                             <div class="flex items-start justify-between gap-2">
                                 <div class="min-w-0">
                                     <div class="font-semibold text-sm text-[#1E1E1E] truncate">{{ $reseller->name }}</div>
@@ -408,12 +410,23 @@
                                     <div class="text-[10px] text-[#8C8474]">Wallet</div>
                                 </div>
                             </div>
-                            <div class="mt-3 flex items-center justify-between border-t border-[#F4EFE4] pt-2.5 text-[11px] text-[#6B6459]">
+                            <div class="flex items-center justify-between border-t border-[#F4EFE4] pt-2.5 text-[11px] text-[#6B6459]">
                                 <span>Active orders: <strong class="text-[#1E1E1E]">{{ $reseller->active_orders_count }}</strong></span>
                                 <span>Total: <strong class="text-[#1E1E1E]">{{ $reseller->total_orders_count }}</strong></span>
                                 <span class="font-semibold text-[#C9A227]">Details &rarr;</span>
                             </div>
-                        </button>
+                            @if ($tab === 'active' && ! empty($reseller->phone))
+                                <div class="border-t border-[#F4EFE4] pt-2.5" @click.stop>
+                                    <button type="button"
+                                        wire:click.stop="sendLoginCredentials({{ $reseller->id }})"
+                                        wire:confirm="Generate a new temporary password and send login credentials to {{ $reseller->name }} on WhatsApp?"
+                                        wire:loading.attr="disabled"
+                                        class="w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100">
+                                        Send Login on WhatsApp
+                                    </button>
+                                </div>
+                            @endif
+                        </div>
                     @endforeach
                 </div>
             @endif

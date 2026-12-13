@@ -181,6 +181,39 @@ class AdminResellers extends Component
         $this->statusMessage = 'Reseller application dismissed.';
     }
 
+    public function sendLoginCredentials(int $userId): void
+    {
+        AdminAccess::ensureStaffAdmin();
+
+        $user = User::query()->findOrFail($userId);
+        $phone = trim((string) ($user->phone ?? ''));
+        $digits = preg_replace('/\D+/', '', $phone) ?? '';
+
+        if ($digits === '' || $phone === '') {
+            $this->approvalWhatsappUrl = null;
+            $this->statusMessage = "No phone number found for {$user->name}.";
+
+            return;
+        }
+
+        $tempPassword = Str::password(10, true, true, false);
+        $user->update([
+            'password' => Hash::make($tempPassword),
+        ]);
+
+        $waNumber = str_starts_with($digits, '88') ? $digits : '88'.ltrim($digits, '0');
+        $loginUrl = route('login');
+        $waText = "আসসালামু আলাইকুম {$user->name}! আপনার সুন্দরিতমা রিসেলার একাউন্টের লগইন তথ্য:\n"
+            ."লগইন লিংক: {$loginUrl}\n"
+            ."ফোন নাম্বার: {$phone}\n"
+            ."পাসওয়ার্ড: {$tempPassword}";
+
+        $url = 'https://wa.me/'.$waNumber.'?text='.rawurlencode($waText);
+        $this->approvalWhatsappUrl = $url;
+        $this->statusMessage = "New temporary password generated for {$user->name} ({$phone}): {$tempPassword}";
+        $this->dispatch('open-whatsapp', url: $url);
+    }
+
     public function deleteApplication(int $itemId): void
     {
         AdminAccess::ensureStaffAdmin();

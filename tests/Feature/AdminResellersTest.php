@@ -133,4 +133,27 @@ class AdminResellersTest extends TestCase
 
         $this->assertFalse((bool) $reseller->fresh()->is_active);
     }
+
+    public function test_active_reseller_can_send_login_credentials_via_whatsapp(): void
+    {
+        $admin = $this->createAdmin();
+        $reseller = User::factory()->create([
+            'name' => 'Farhana Akter',
+            'phone' => '01799887766',
+            'is_active' => true,
+        ]);
+        $reseller->assignRole('reseller');
+        $oldPasswordHash = $reseller->password;
+
+        $component = Livewire::actingAs($admin)
+            ->test(AdminResellers::class)
+            ->call('setTab', 'active')
+            ->assertSee('Send Login on WhatsApp')
+            ->call('sendLoginCredentials', $reseller->id)
+            ->assertDispatched('open-whatsapp');
+
+        $this->assertNotSame($oldPasswordHash, $reseller->fresh()->password);
+        $this->assertStringContainsString('https://wa.me/881799887766?text=', (string) $component->get('approvalWhatsappUrl'));
+        $this->assertStringContainsString('New temporary password generated for Farhana Akter', (string) $component->get('statusMessage'));
+    }
 }

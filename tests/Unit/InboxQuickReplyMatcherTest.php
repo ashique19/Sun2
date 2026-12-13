@@ -872,6 +872,17 @@ class InboxQuickReplyMatcherTest extends TestCase
         ]);
     }
 
+    public function test_delivery_charge_payment_statement_is_not_treated_as_charge_question(): void
+    {
+        $matcher = app(InboxQuickReplyMatcher::class);
+
+        $this->assertFalse($matcher->looksLikeDeliveryCharge('ডেলিভারি চার্জ দিয়ে দিবো'));
+        $this->assertFalse($matcher->looksLikeDeliveryCharge('delivery charge diye dibo'));
+        $this->assertFalse($matcher->looksLikeDeliveryCharge('ডেলিভারি চার্জ দিচ্ছি'));
+        $this->assertTrue($matcher->looksLikeDeliveryCharge('ডেলিভারি চার্জ কত দিবো?'));
+        $this->assertTrue($matcher->looksLikeDeliveryCharge('ডেলিভারি চার্জ কত?'));
+    }
+
     private function inbound(ChannelConversation $conversation, string $body, mixed $sentAt = null): ChannelMessage
     {
         return ChannelMessage::query()->create([

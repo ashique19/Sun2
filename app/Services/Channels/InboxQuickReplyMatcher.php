@@ -1089,7 +1089,20 @@ class InboxQuickReplyMatcher
             || str_contains($compact, 'kotodin');
         $asksHowMuch = str_contains($compact, $this->compactYa('কত'))
             || str_contains($compact, $this->compactYa('কতো'))
-            || str_contains($compact, 'koto');
+            || str_contains($compact, 'koto')
+            || str_contains($compact, 'howmuch');
+
+        if ($hasDelivery && $hasCharge && ! $asksHowMuch && ! $hasTime && $this->containsAnyCue($compact, [
+            'দিয়েদিব', 'দিয়েদিব', 'দিয়েদেবো', 'দিয়েদেবো', 'দিয়েদেব', 'দিয়েদেব',
+            'দিবো', 'দিব', 'দেবো', 'দেব',
+            'দিচ্ছি', 'দিয়েছি', 'দিয়েছি', 'দিছি', 'দিয়েদিছি', 'দিয়েদিছি',
+            'দিতেপারব', 'পেকরব', 'পেকরেছি',
+            'diyedibo', 'diyadibo', 'diyedebo', 'dibo', 'debo',
+            'dichi', 'diyechi', 'disi', 'paykorbo', 'paykorechi',
+            'willpay', 'paid',
+        ])) {
+            return false;
+        }
 
         if ($hasDelivery && ($hasCharge || $hasTime || $asksHowMuch)) {
             return true;

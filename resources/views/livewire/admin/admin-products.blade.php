@@ -252,11 +252,83 @@
                         </div>
 
                         <div class="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                            <span class="text-base font-bold tabular-nums text-[#1E1E1E]">&#2547; {{ number_format((float) $product->price, 0) }}</span>
+                            <span class="inline-flex items-baseline gap-0.5">
+                                @if ($editingProductId === $product->id && $editingField === 'price')
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        step="1"
+                                        wire:model="editingValue"
+                                        wire:keydown.enter.prevent="saveInlineEdit"
+                                        wire:keydown.escape.prevent="cancelInlineEdit"
+                                        wire:blur="saveInlineEdit"
+                                        x-init="$nextTick(() => { $el.focus(); $el.select() })"
+                                        class="w-20 rounded-lg border border-[#C9A227] bg-white px-2 py-0.5 text-sm font-bold tabular-nums shadow-sm focus:outline-none focus:ring-2 focus:ring-[#C9A227]/40"
+                                        aria-label="Edit price"
+                                    >
+                                @else
+                                    <span
+                                        x-data="{ lastTap: 0 }"
+                                        @touchend="const now = Date.now(); if (now - lastTap < 350) { $event.preventDefault(); $wire.startInlineEdit({{ $product->id }}, 'price', '{{ (int) round((float) $product->price) }}'); lastTap = 0; } else { lastTap = now; }"
+                                        wire:dblclick="startInlineEdit({{ $product->id }}, 'price', '{{ (int) round((float) $product->price) }}')"
+                                        title="Double-tap to edit price"
+                                        class="cursor-pointer select-none text-base font-bold tabular-nums text-[#1E1E1E]">&#2547; {{ number_format((float) $product->price, 0) }}</span>
+                                @endif
+                                <span class="text-xs text-[#8C8474]">/</span>
+                                @if ($editingProductId === $product->id && $editingField === 'price_unit')
+                                    <select
+                                        wire:model="editingValue"
+                                        wire:change="saveInlineEdit"
+                                        wire:blur="saveInlineEdit"
+                                        wire:keydown.escape.prevent="cancelInlineEdit"
+                                        x-init="$nextTick(() => $el.focus())"
+                                        class="rounded-lg border border-[#C9A227] bg-white px-1.5 py-0.5 text-xs text-[#1E1E1E] shadow-sm focus:outline-none focus:ring-2 focus:ring-[#C9A227]/40"
+                                        aria-label="Edit price unit"
+                                    >
+                                        @php $currentUnit = $product->priceUnitLabel(); @endphp
+                                        @foreach (\App\Models\Product::PRICE_UNIT_PRESETS as $preset)
+                                            <option value="{{ $preset }}">{{ $preset }}</option>
+                                        @endforeach
+                                        @if (! in_array($currentUnit, \App\Models\Product::PRICE_UNIT_PRESETS, true))
+                                            <option value="{{ $currentUnit }}">{{ $currentUnit }}</option>
+                                        @endif
+                                    </select>
+                                @else
+                                    <span
+                                        x-data="{ lastTap: 0 }"
+                                        @touchend="const now = Date.now(); if (now - lastTap < 350) { $event.preventDefault(); $wire.startInlineEdit({{ $product->id }}, 'price_unit', @js($product->priceUnitLabel())); lastTap = 0; } else { lastTap = now; }"
+                                        wire:dblclick="startInlineEdit({{ $product->id }}, 'price_unit', '{{ $product->priceUnitLabel() }}')"
+                                        title="Double-tap to edit unit"
+                                        class="cursor-pointer select-none text-xs font-medium text-[#6B6459]">{{ $product->priceUnitLabel() }}</span>
+                                @endif
+                            </span>
                             @if ($product->compare_at_price)
                                 <span class="text-xs line-through tabular-nums text-[#8C8474]">&#2547; {{ number_format((float) $product->compare_at_price, 0) }}</span>
                             @endif
-                            <span class="text-xs tabular-nums text-[#6B6459]">Cost: &#2547; {{ number_format($product->effectiveUnitCost(), 0) }}</span>
+                            @if ($editingProductId === $product->id && $editingField === 'purchase_price')
+                                <span class="inline-flex items-center gap-1 text-xs text-[#6B6459]">
+                                    <span>Cost:</span>
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        step="1"
+                                        wire:model="editingValue"
+                                        wire:keydown.enter.prevent="saveInlineEdit"
+                                        wire:keydown.escape.prevent="cancelInlineEdit"
+                                        wire:blur="saveInlineEdit"
+                                        x-init="$nextTick(() => { $el.focus(); $el.select() })"
+                                        class="w-20 rounded-lg border border-[#C9A227] bg-white px-2 py-0.5 text-xs tabular-nums shadow-sm focus:outline-none focus:ring-2 focus:ring-[#C9A227]/40"
+                                        aria-label="Edit cost"
+                                    >
+                                </span>
+                            @else
+                                <span
+                                    x-data="{ lastTap: 0 }"
+                                    @touchend="const now = Date.now(); if (now - lastTap < 350) { $event.preventDefault(); $wire.startInlineEdit({{ $product->id }}, 'purchase_price', '{{ (int) round((float) $product->purchase_price) }}'); lastTap = 0; } else { lastTap = now; }"
+                                    wire:dblclick="startInlineEdit({{ $product->id }}, 'purchase_price', '{{ (int) round((float) $product->purchase_price) }}')"
+                                    title="Double-tap to edit cost"
+                                    class="cursor-pointer select-none text-xs tabular-nums text-[#6B6459]">Cost: &#2547; {{ number_format($product->effectiveUnitCost(), 0) }}</span>
+                            @endif
                         </div>
 
                         <div class="mt-2 flex flex-wrap items-center gap-1.5">
@@ -415,7 +487,35 @@
                                             <p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>
                                         @enderror
                                     @else
-                                        {{ $cell['prefix'] }}{{ $cell['value'] !== '' ? number_format((float) $cell['value'], 0) : '—' }}
+                                        <span>{{ $cell['prefix'] }}{{ $cell['value'] !== '' ? number_format((float) $cell['value'], 0) : '—' }}</span>
+                                        @if ($field === 'price')
+                                            <span class="text-[#8C8474]">/</span>
+                                            @if ($editingProductId === $product->id && $editingField === 'price_unit')
+                                                <select
+                                                    wire:model="editingValue"
+                                                    wire:change="saveInlineEdit"
+                                                    wire:blur="saveInlineEdit"
+                                                    wire:keydown.escape.prevent="cancelInlineEdit"
+                                                    x-init="$nextTick(() => $el.focus())"
+                                                    @dblclick.stop
+                                                    class="rounded-lg border border-[#C9A227] bg-white px-1.5 py-0.5 text-xs text-[#1E1E1E] shadow-sm focus:outline-none focus:ring-2 focus:ring-[#C9A227]/40"
+                                                    aria-label="Edit price unit"
+                                                >
+                                                    @php $currentUnit = $product->priceUnitLabel(); @endphp
+                                                    @foreach (\App\Models\Product::PRICE_UNIT_PRESETS as $preset)
+                                                        <option value="{{ $preset }}">{{ $preset }}</option>
+                                                    @endforeach
+                                                    @if (! in_array($currentUnit, \App\Models\Product::PRICE_UNIT_PRESETS, true))
+                                                        <option value="{{ $currentUnit }}">{{ $currentUnit }}</option>
+                                                    @endif
+                                                </select>
+                                            @else
+                                                <span
+                                                    wire:dblclick.stop="startInlineEdit({{ $product->id }}, 'price_unit', '{{ $product->priceUnitLabel() }}')"
+                                                    title="Double-click to edit unit"
+                                                    class="text-xs text-[#6B6459] hover:text-[#1E1E1E]">{{ $product->priceUnitLabel() }}</span>
+                                            @endif
+                                        @endif
                                     @endif
                                 </td>
                             @endforeach

@@ -158,4 +158,21 @@ class AdminProductInlineEditTest extends TestCase
 
         $this->assertSame(10, (int) $product->fresh()->stock_quantity);
     }
+
+    #[Test]
+    public function inline_edit_updates_price_unit(): void
+    {
+        $this->actingAs($this->adminUser());
+        $product = $this->product();
+
+        Livewire::test(AdminProducts::class)
+            ->assertSee('পিস')
+            ->call('startInlineEdit', $product->id, 'price_unit', 'পিস')
+            ->set('editingValue', 'মালা+দুল')
+            ->call('saveInlineEdit')
+            ->assertSet('editingProductId', null)
+            ->assertSee('মালা+দুল');
+
+        $this->assertSame('মালা+দুল', $product->fresh()->price_unit);
+    }
 }

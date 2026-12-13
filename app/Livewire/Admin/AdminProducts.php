@@ -26,7 +26,7 @@ class AdminProducts extends Component
 {
     use WithPagination;
 
-    private const INLINE_FIELDS = ['price', 'compare_at_price', 'purchase_price', 'commission', 'max_discount', 'stock_quantity'];
+    private const INLINE_FIELDS = ['price', 'price_unit', 'compare_at_price', 'purchase_price', 'commission', 'max_discount', 'stock_quantity'];
 
     private const PUT_PRICE_BATCH_SIZE = 10;
 
@@ -384,6 +384,7 @@ class AdminProducts extends Component
         $this->validate([
             'editingValue' => match ($field) {
                 'price', 'commission' => ['required', 'numeric', 'min:0'],
+                'price_unit' => ['nullable', 'string', 'max:40'],
                 'compare_at_price' => ['nullable', 'numeric', 'min:0'],
                 'purchase_price', 'max_discount' => ['nullable', 'numeric', 'min:0'],
                 'stock_quantity' => ['required', 'integer', 'min:0'],
@@ -406,6 +407,7 @@ class AdminProducts extends Component
 
         $value = match ($field) {
             'price', 'purchase_price', 'commission' => (int) round((float) ($this->editingValue === '' ? 0 : $this->editingValue)),
+            'price_unit' => trim($this->editingValue) !== '' ? trim($this->editingValue) : null,
             'compare_at_price' => $this->editingValue === ''
                 ? null
                 : (int) round((float) $this->editingValue),

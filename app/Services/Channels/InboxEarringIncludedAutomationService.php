@@ -14,6 +14,8 @@ class InboxEarringIncludedAutomationService
 
     public const BODY_YES = 'জি আপু, কানের দুল সহ।';
 
+    public const BODY_NO_PIECE = 'না আপু, কানের দুল ছাড়া শুধু মালা।';
+
     /**
      * Conversation ids already queued this HTTP request.
      *
@@ -106,13 +108,24 @@ class InboxEarringIncludedAutomationService
                 }
 
                 $product = $this->resolveProduct($conversation, $message);
-                if (! $product || ! self::includesEarrings($product)) {
+                if (! $product) {
+                    return null;
+                }
+
+                $body = null;
+                if (self::includesEarrings($product)) {
+                    $body = self::BODY_YES;
+                } elseif (self::isPerPieceUnit($product)) {
+                    $body = self::BODY_NO_PIECE;
+                }
+
+                if ($body === null) {
                     return null;
                 }
 
                 $result = $this->replies->sendText(
                     $conversation,
-                    self::BODY_YES,
+                    $body,
                     false,
                     $message,
                 );
@@ -151,6 +164,16 @@ class InboxEarringIncludedAutomationService
         }
 
         return false;
+    }
+
+    public static function isPerPieceUnit(Product $product): bool
+    {
+        $unit = mb_strtolower(trim((string) ($product->price_unit ?? '')), 'UTF-8');
+        if ($unit === '' || $unit === 'পিস') {
+            return true;
+        }
+
+        return preg_match('/\b(piece|pcs?|per\s*piece)\b/i', $unit) === 1;
     }
 
     private function resolveProduct(ChannelConversation $conversation, ChannelMessage $inbound): ?Product

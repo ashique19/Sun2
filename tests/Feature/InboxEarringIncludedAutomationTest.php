@@ -142,9 +142,56 @@ class InboxEarringIncludedAutomationTest extends TestCase
         $this->assertNotNull($sent);
     }
 
-    public function test_does_not_reply_when_price_unit_is_piece(): void
+    public function test_declines_earrings_when_price_unit_is_piece(): void
     {
         $product = $this->createProduct('পিস');
+        $conversation = $this->createConversation();
+
+        ChannelMessage::query()->create([
+            'channel_conversation_id' => $conversation->id,
+            'direction' => ChannelMessage::DIRECTION_INBOUND,
+            'matched_product_id' => $product->id,
+            'sent_at' => now()->subMinute(),
+        ]);
+
+        $inbound = ChannelMessage::query()->create([
+            'channel_conversation_id' => $conversation->id,
+            'direction' => ChannelMessage::DIRECTION_INBOUND,
+            'body' => 'কানের দুল সহ না কি',
+            'sent_at' => now(),
+        ]);
+
+        $replies = Mockery::mock(ChannelReplyService::class);
+        $replies->shouldReceive('sendText')
+            ->once()
+            ->withArgs(function ($conv, $body, $human, $replyTo) use ($conversation, $inbound): bool {
+                return $conv->id === $conversation->id
+                    && $body === InboxEarringIncludedAutomationService::BODY_NO_PIECE
+                    && $human === false
+                    && $replyTo?->id === $inbound->id;
+            })
+            ->andReturnUsing(function () use ($conversation, $inbound): array {
+                $stored = ChannelMessage::query()->create([
+                    'channel_conversation_id' => $conversation->id,
+                    'direction' => ChannelMessage::DIRECTION_OUTBOUND,
+                    'reply_to_message_id' => $inbound->id,
+                    'body' => InboxEarringIncludedAutomationService::BODY_NO_PIECE,
+                    'sent_at' => now(),
+                ]);
+
+                return ['ok' => true, 'message' => $stored];
+            });
+        $this->app->instance(ChannelReplyService::class, $replies);
+
+        $sent = app(InboxEarringIncludedAutomationService::class)->reply($conversation, $inbound);
+
+        $this->assertNotNull($sent);
+        $this->assertSame(InboxEarringIncludedAutomationService::BODY_NO_PIECE, $sent->body);
+    }
+
+    public function test_does_not_reply_when_price_unit_is_pair(): void
+    {
+        $product = $this->createProduct('জোড়া');
         $conversation = $this->createConversation();
 
         ChannelMessage::query()->create([

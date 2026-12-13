@@ -331,6 +331,7 @@ Route::middleware(['auth', 'role:admin|dev|moderator'])->prefix('admin')->name('
             ->name('users.customers.export');
         Route::get('/users/moderators', AdminUsers::class)->defaults('segment', 'moderators')->name('users.moderators');
         Route::get('/users/resellers', AdminResellers::class)->name('users.resellers');
+        Route::get('/users/resellers/{reseller}', AdminResellers::class)->whereNumber('reseller')->name('users.resellers.show');
         Route::get('/users/admins', AdminUsers::class)->defaults('segment', 'admins')->name('users.admins');
         Route::get('/users/create', AdminUserEdit::class)->name('users.create');
         Route::get('/customers/{user}', AdminCustomerShow::class)->whereNumber('user')->name('customers.show');

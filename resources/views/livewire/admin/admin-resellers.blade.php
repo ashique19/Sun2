@@ -56,10 +56,10 @@
         @endphp
 
         <div class="space-y-4">
-            <button type="button" wire:click="closeDetail"
+            <a href="{{ route('admin.users.resellers', ['tab' => $tab]) }}" wire:navigate
                 class="inline-flex items-center gap-1.5 rounded-lg border border-[#E7DFCF] bg-white px-3 py-1.5 text-xs font-medium text-[#6B6459] hover:border-[#C9A227] hover:text-[#1E1E1E]">
                 &larr; Back to {{ ucfirst($tab) }} list
-            </button>
+            </a>
 
             {{-- Reseller Summary Card --}}
             <div class="rounded-2xl border border-[#EFE7D6] bg-white p-4 sm:p-5 space-y-4">
@@ -396,29 +396,30 @@
             @else
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     @foreach ($resellers as $reseller)
-                        <div wire:click="selectReseller({{ $reseller->id }})"
-                            role="button"
-                            tabindex="0"
-                            class="w-full cursor-pointer text-left rounded-2xl border border-[#EFE7D6] bg-white p-4 hover:border-[#C9A227] hover:shadow-sm transition space-y-3">
-                            <div class="flex items-start justify-between gap-2">
-                                <div class="min-w-0">
-                                    <div class="font-semibold text-sm text-[#1E1E1E] truncate">{{ $reseller->name }}</div>
-                                    <div class="text-xs text-[#6B6459] mt-0.5">{{ $reseller->phone ?: $reseller->email }}</div>
+                        <div class="w-full rounded-2xl border border-[#EFE7D6] bg-white p-4 hover:border-[#C9A227] hover:shadow-sm transition space-y-3">
+                            <a href="{{ route('admin.users.resellers.show', ['reseller' => $reseller->id, 'tab' => $tab]) }}"
+                                wire:navigate
+                                class="block text-left space-y-3">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div class="min-w-0">
+                                        <div class="font-semibold text-sm text-[#1E1E1E] truncate">{{ $reseller->name }}</div>
+                                        <div class="text-xs text-[#6B6459] mt-0.5">{{ $reseller->phone ?: $reseller->email }}</div>
+                                    </div>
+                                    <div class="shrink-0 text-right">
+                                        <div class="text-xs font-bold text-[#7A6114]">৳ {{ number_format($walletBalances[$reseller->id] ?? 0, 0) }}</div>
+                                        <div class="text-[10px] text-[#8C8474]">Wallet</div>
+                                    </div>
                                 </div>
-                                <div class="shrink-0 text-right">
-                                    <div class="text-xs font-bold text-[#7A6114]">৳ {{ number_format($walletBalances[$reseller->id] ?? 0, 0) }}</div>
-                                    <div class="text-[10px] text-[#8C8474]">Wallet</div>
+                                <div class="flex items-center justify-between border-t border-[#F4EFE4] pt-2.5 text-[11px] text-[#6B6459]">
+                                    <span>Active orders: <strong class="text-[#1E1E1E]">{{ $reseller->active_orders_count }}</strong></span>
+                                    <span>Total: <strong class="text-[#1E1E1E]">{{ $reseller->total_orders_count }}</strong></span>
+                                    <span class="font-semibold text-[#C9A227]">Details &rarr;</span>
                                 </div>
-                            </div>
-                            <div class="flex items-center justify-between border-t border-[#F4EFE4] pt-2.5 text-[11px] text-[#6B6459]">
-                                <span>Active orders: <strong class="text-[#1E1E1E]">{{ $reseller->active_orders_count }}</strong></span>
-                                <span>Total: <strong class="text-[#1E1E1E]">{{ $reseller->total_orders_count }}</strong></span>
-                                <span class="font-semibold text-[#C9A227]">Details &rarr;</span>
-                            </div>
+                            </a>
                             @if ($tab === 'active' && ! empty($reseller->phone))
-                                <div class="border-t border-[#F4EFE4] pt-2.5" @click.stop>
+                                <div class="border-t border-[#F4EFE4] pt-2.5">
                                     <button type="button"
-                                        wire:click.stop="sendLoginCredentials({{ $reseller->id }})"
+                                        wire:click="sendLoginCredentials({{ $reseller->id }})"
                                         wire:confirm="Generate a new temporary password and send login credentials to {{ $reseller->name }} on WhatsApp?"
                                         wire:loading.attr="disabled"
                                         class="w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100">

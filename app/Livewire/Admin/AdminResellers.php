@@ -30,19 +30,28 @@ class AdminResellers extends Component
 
     public ?int $selectedApplicationId = null;
 
+    #[Url]
     public string $detailTab = 'active_orders';
 
     public ?string $statusMessage = null;
 
     public ?string $approvalWhatsappUrl = null;
 
-    public function mount(): void
+    public function mount(?int $reseller = null): void
     {
         AdminAccess::ensureStaffAdmin();
         Role::findOrCreate('reseller');
 
         if (! in_array($this->tab, ['pending', 'active', 'suspended'], true)) {
             $this->tab = 'pending';
+        }
+
+        if (! in_array($this->detailTab, ['active_orders', 'order_history', 'withdraw_history'], true)) {
+            $this->detailTab = 'active_orders';
+        }
+
+        if ($reseller !== null) {
+            $this->selectedResellerId = $reseller;
         }
     }
 

@@ -156,4 +156,22 @@ class AdminResellersTest extends TestCase
         $this->assertStringContainsString('https://wa.me/881799887766?text=', (string) $component->get('approvalWhatsappUrl'));
         $this->assertStringContainsString('New temporary password generated for Farhana Akter', (string) $component->get('statusMessage'));
     }
+
+    public function test_reseller_detail_page_opens_at_separate_url(): void
+    {
+        $admin = $this->adminUser();
+        $reseller = User::factory()->create([
+            'name' => 'Mim Akter',
+            'phone' => '01755443322',
+            'is_active' => true,
+        ]);
+        $reseller->assignRole('reseller');
+
+        $this->actingAs($admin)
+            ->get(route('admin.users.resellers.show', ['reseller' => $reseller->id, 'tab' => 'active']))
+            ->assertOk()
+            ->assertSee('Mim Akter')
+            ->assertSee('01755443322')
+            ->assertSee('Back to Active list');
+    }
 }

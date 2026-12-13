@@ -181,16 +181,10 @@ class InboxCustomerInvoiceImageService
         } else {
             foreach ($items as $item) {
                 /** @var OrderProduct $item */
-                $nameLines = $this->wrap($font, 13, $item->displayName(), 320);
-                $rowHeight = max(56, count($nameLines) * 18);
+                $rowHeight = 56;
                 $photoPath = $this->localPhotoPath($item);
                 if ($photoPath) {
                     $draw[] = ['type' => 'photo', 'path' => $photoPath, 'x' => self::PAD, 'y' => $y];
-                }
-                $textY = $y + 18;
-                foreach ($nameLines as $line) {
-                    $draw[] = $this->text($line, 108, $textY, 13, false);
-                    $textY += 18;
                 }
                 $qty = (string) max(1, (int) $item->quantity);
                 $unit = number_format((float) $item->price, 0).' Tk';

@@ -1415,6 +1415,28 @@ class AdminOrderForm extends Component
         }
     }
 
+    public function revertToDispatched(): void
+    {
+        if (! $this->order) {
+            return;
+        }
+
+        $previousStatus = (string) $this->order->status;
+        if (! in_array($previousStatus, ['delivered', 'cancelled'], true)) {
+            return;
+        }
+
+        $this->order->forceFill([
+            'status' => 'dispatched',
+            'actual_delivery_date' => null,
+            'dispatch_date' => $this->order->dispatch_date ?? now(),
+        ])->save();
+
+        $this->order = $this->order->fresh();
+        $this->message = 'Order reverted from '.ucfirst($previousStatus).' to Dispatched.';
+        $this->error = null;
+    }
+
     public function delete(AdminOrderService $orders): void
     {
         if (! $this->order) {

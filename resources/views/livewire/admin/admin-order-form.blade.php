@@ -6,10 +6,20 @@
             <h1 class="font-serif text-2xl sm:text-3xl font-semibold mt-1 sm:mt-2">{{ $order ? 'Edit' : 'Create' }} Order</h1>
         </div>
         @if ($order)
-            <button type="button" wire:click="delete" wire:confirm="Delete this order and restore product stock?"
-                class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-700 hover:bg-rose-100">
-                Delete order
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+                @if (in_array($order->status, ['delivered', 'cancelled'], true))
+                    <button type="button"
+                        wire:click="revertToDispatched"
+                        wire:confirm="Revert this {{ $order->status }} order back to Dispatched?"
+                        class="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-medium text-amber-800 hover:bg-amber-100">
+                        Revert to Dispatched
+                    </button>
+                @endif
+                <button type="button" wire:click="delete" wire:confirm="Delete this order and restore product stock?"
+                    class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-700 hover:bg-rose-100">
+                    Delete order
+                </button>
+            </div>
         @endif
     </div>
 

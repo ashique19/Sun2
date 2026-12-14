@@ -295,7 +295,26 @@ class InboxPriceNegotiateAutomationTest extends TestCase
             ->reply($conversation, $inbound);
 
         $this->assertNotNull($sent);
-        $this->assertSame(InboxPriceNegotiateAutomationService::BODY_1, $sent->body);
+        $this->assertSame(InboxPriceNegotiateAutomationService::BODY_FIXED_PRICE, $sent->body);
+    }
+
+    #[Test]
+    public function replies_affirmatively_when_customer_asks_if_price_is_fixed(): void
+    {
+        Http::fake([
+            'https://graph.facebook.com/*' => Http::response([
+                'message_id' => 'm_auto_fixed_1',
+                'recipient_id' => 'psid-fixed-1',
+            ], 200),
+        ]);
+
+        $conversation = $this->conversation('psid-fixed-1');
+        $inbound = $this->inbound($conversation, 'Price ki fix');
+
+        $sent = app(InboxPriceNegotiateAutomationService::class)->reply($conversation, $inbound);
+
+        $this->assertNotNull($sent);
+        $this->assertSame(InboxPriceNegotiateAutomationService::BODY_FIXED_PRICE, $sent->body);
     }
 
     private function conversation(string $psid): ChannelConversation

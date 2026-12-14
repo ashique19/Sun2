@@ -548,6 +548,22 @@ class InboxQuickReplyMatcher
         );
     }
 
+    public function looksLikeFixedPriceAsk(string $text): bool
+    {
+        $compact = $this->compactYa($text);
+        if ($compact === '') {
+            return false;
+        }
+
+        return $this->containsAnyCue($compact, [
+            'pricekifix', 'pricefix', 'fixprice', 'fixedprice', 'ispricefix', 'isthepricefix',
+            'damkifix', 'daamkifix', 'damfix', 'daamfix', 'ekdam', 'ekdaam',
+            'একদাম', 'দামকিফিক্স', 'দামফিক্স', 'প্রাইসকিফিক্স', 'প্রাইসফিক্স',
+            'ফিক্সডপ্রাইস', 'ফিক্সপ্রাইস', 'ফিক্সডনাকি', 'ফিক্সনাকি', 'ফিক্সডকি', 'ফিক্সকি',
+            'fixednaki', 'fixnaki', 'fixedki', 'fixki',
+        ]);
+    }
+
     /**
      * True when this inbound is a price / which-product ask: staff-tagged against
      * the “কোন প্রডাক্ট?” reply, a saved reply tag, or price-shaped wording.

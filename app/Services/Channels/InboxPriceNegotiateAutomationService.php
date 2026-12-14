@@ -15,6 +15,8 @@ class InboxPriceNegotiateAutomationService
 
     public const BODY_3 = 'দুঃখিত আপু।';
 
+    public const BODY_FIXED_PRICE = 'জি আপু, আমাদের প্রোডাক্টের দাম ফিক্সড।';
+
     public const RAW_FLAG = 'auto_price_negotiate';
 
     /**
@@ -48,7 +50,9 @@ class InboxPriceNegotiateAutomationService
             return;
         }
 
-        if (! app(InboxQuickReplyMatcher::class)->isPriceNegotiateAsk($message)) {
+        $matcher = app(InboxQuickReplyMatcher::class);
+        $text = trim((string) ($message->body ?? ''));
+        if (! $matcher->isPriceNegotiateAsk($message) && ! $matcher->looksLikeFixedPriceAsk($text)) {
             return;
         }
 
@@ -96,7 +100,8 @@ class InboxPriceNegotiateAutomationService
             return null;
         }
 
-        if (! $this->matcher->isPriceNegotiateAsk($message)) {
+        $isFixedPriceAsk = $this->matcher->looksLikeFixedPriceAsk(trim((string) ($message->body ?? '')));
+        if (! $isFixedPriceAsk && ! $this->matcher->isPriceNegotiateAsk($message)) {
             return null;
         }
 
@@ -106,12 +111,14 @@ class InboxPriceNegotiateAutomationService
 
         return InboxPriceQueryAutomationService::withConversationLock(
             (int) $conversation->id,
-            function () use ($conversation, $message): ?ChannelMessage {
+            function () use ($conversation, $message, $isFixedPriceAsk): ?ChannelMessage {
                 if ($this->alreadyReplied($conversation, $message)) {
                     return null;
                 }
 
-                $body = $this->bodyForSession($conversation);
+                $body = $isFixedPriceAsk
+                    ? self::BODY_FIXED_PRICE
+                    : $this->bodyForSession($conversation);
                 $result = $this->replies->sendText(
                     $conversation,
                     $body,

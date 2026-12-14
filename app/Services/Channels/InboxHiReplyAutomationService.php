@@ -141,13 +141,6 @@ class InboxHiReplyAutomationService
                 return true;
             }
 
-            $payload = is_array($row->raw_payload) ? $row->raw_payload : [];
-            $isAuto = ($payload[self::RAW_FLAG] ?? false) === true
-                || (string) $row->body === self::BODY;
-            if (! $isAuto) {
-                continue;
-            }
-
             if ($row->sent_at === null || $row->sent_at->greaterThanOrEqualTo($cutoff)) {
                 return true;
             }

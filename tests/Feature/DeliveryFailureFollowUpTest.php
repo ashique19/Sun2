@@ -107,24 +107,28 @@ class DeliveryFailureFollowUpTest extends TestCase
         });
     }
 
-    public function test_skips_outside_8am_to_8pm_bd_time_and_within_12h_cooldown(): void
+    public function test_skips_outside_11am_to_11pm_bd_time_and_within_12h_cooldown(): void
     {
         Http::fake([
             'https://graph.facebook.com/*' => Http::response(['message_id' => 'm_skip_1'], 200),
         ]);
 
         $order = $this->createDispatchedOrder();
-        $bdNight = Carbon::create(2026, 12, 15, 21, 30, 0, 'Asia/Dhaka');
+        $bdMorning = Carbon::create(2026, 12, 15, 9, 30, 0, 'Asia/Dhaka');
 
-        $nightResult = app(DeliveryFailureFollowUpService::class)
-            ->notify($order, 'Customer unreachable', false, $bdNight);
-        $this->assertFalse($nightResult['ok']);
-        $this->assertTrue($nightResult['skipped']);
+        $morningResult = app(DeliveryFailureFollowUpService::class)
+            ->notify($order, 'Customer unreachable', false, $bdMorning);
+        $this->assertFalse($morningResult['ok']);
+        $this->assertTrue($morningResult['skipped']);
 
         $bdNoon = Carbon::create(2026, 12, 15, 12, 0, 0, 'Asia/Dhaka');
         $first = app(DeliveryFailureFollowUpService::class)
             ->notify($order, 'Customer unreachable', false, $bdNoon);
         $this->assertTrue($first['ok']);
+
+        $this->assertDatabaseHas('admin_attention_items', [
+            'title' => "Delivery failed: Order #{$order->order_number}",
+        ]);
 
         $secondWithin12h = app(DeliveryFailureFollowUpService::class)
             ->notify($order, 'Customer unreachable', false, $bdNoon->copy()->addHours(4));

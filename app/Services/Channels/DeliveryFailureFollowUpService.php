@@ -4,6 +4,7 @@ namespace App\Services\Channels;
 
 use App\Models\ChannelConversation;
 use App\Models\Order;
+use App\Services\Admin\AdminAttentionService;
 use App\Services\Couriers\CourierTrackingService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -18,9 +19,9 @@ class DeliveryFailureFollowUpService
 
     public const COOLDOWN_HOURS = 12;
 
-    public const WINDOW_START_HOUR_BD = 8;
+    public const WINDOW_START_HOUR_BD = 11;
 
-    public const WINDOW_END_HOUR_BD = 20;
+    public const WINDOW_END_HOUR_BD = 23;
 
     public function __construct(
         private readonly ChannelReplyService $replies,
@@ -132,6 +133,19 @@ class DeliveryFailureFollowUpService
         }
 
         $message = self::buildMessage($kind, $order->customerCourierTrackingUrl());
+
+        app(AdminAttentionService::class)->recordSystemAlert(
+            fingerprint: 'delivery-failure:order:'.$order->id,
+            title: "Delivery failed: Order #{$order->order_number}",
+            description: ($kind === self::KIND_UNREACHABLE ? 'Customer unreachable' : 'Delivery rescheduled/failed')
+                .($resolvedText !== null && trim($resolvedText) !== '' ? ' — '.trim($resolvedText) : ''),
+            data: [
+                'order_id' => $order->id,
+                'order_number' => $order->order_number,
+                'kind' => $kind,
+                'tracking_url' => $order->customerCourierTrackingUrl(),
+            ],
+        );
 
         try {
             $result = $this->replies->sendText($conversation, $message, true);

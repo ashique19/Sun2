@@ -32,7 +32,7 @@ Schedule::command('social:cleanup-orphan-videos')
     ->withoutOverlapping();
 
 Schedule::command('inbox:poll-delivery-failures')
-    ->hourly()
+    ->everyFifteenMinutes()
     ->timezone('Asia/Dhaka')
-    ->between('08:00', '20:00')
+    ->between('11:00', '23:00')
     ->withoutOverlapping();

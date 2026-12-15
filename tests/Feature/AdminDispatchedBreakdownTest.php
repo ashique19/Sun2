@@ -77,7 +77,7 @@ class AdminDispatchedBreakdownTest extends TestCase
             ->assertSee('Dispatch Date & Category Breakdown')
             ->assertSee('14 Dec')
             ->assertSee('Necklace')
-            ->assertSee('2,080');
+            ->assertSee('2,000');
     }
 
     public function test_new_orders_segment_does_not_show_dispatch_breakdown_button(): void

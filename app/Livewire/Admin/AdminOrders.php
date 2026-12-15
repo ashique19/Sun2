@@ -1285,13 +1285,13 @@ class AdminOrders extends Component
     {
         $orders = $this->filteredOrdersQuery()
             ->with(['items:id,order_id,product_id,quantity,line_total', 'items.product:id,category_id', 'items.product.category:id,name'])
-            ->get(['id', 'dispatch_date', 'placed_at', 'total']);
+            ->get(['id', 'dispatch_date', 'placed_at', 'subtotal', 'total']);
 
         $byDate = [];
         $totals = ['order_qty' => 0, 'item_qty' => 0, 'order_value' => 0.0];
 
         foreach ($orders as $order) {
-            $carbon = $order->dispatch_date ?? $order->placed_at;
+            $carbon = ($order->dispatch_date ?? $order->placed_at)?->copy()->timezone('Asia/Dhaka');
             $dateKey = $carbon ? $carbon->format('Y-m-d') : 'unknown';
             $label = $carbon ? $carbon->format('d M') : 'Unknown';
 
@@ -1306,11 +1306,29 @@ class AdminOrders extends Component
                 ];
             }
 
-            $orderValue = (float) $order->total;
             $byDate[$dateKey]['order_qty']++;
-            $byDate[$dateKey]['order_value'] += $orderValue;
             $totals['order_qty']++;
-            $totals['order_value'] += $orderValue;
+
+            if ($order->items->isEmpty()) {
+                $fallbackValue = (float) ($order->subtotal > 0 ? $order->subtotal : $order->total);
+                $byDate[$dateKey]['order_value'] += $fallbackValue;
+                $totals['order_value'] += $fallbackValue;
+
+                if (! isset($byDate[$dateKey]['categories']['none'])) {
+                    $byDate[$dateKey]['categories']['none'] = [
+                        'category_id' => null,
+                        'name' => 'Uncategorized',
+                        'order_qty' => 0,
+                        'item_qty' => 0,
+                        'order_value' => 0.0,
+                    ];
+                }
+
+                $byDate[$dateKey]['categories']['none']['order_qty']++;
+                $byDate[$dateKey]['categories']['none']['order_value'] += $fallbackValue;
+
+                continue;
+            }
 
             $seenCategoriesForOrder = [];
 
@@ -1322,7 +1340,9 @@ class AdminOrders extends Component
                 $catName = $item->product?->category?->name ?? 'Uncategorized';
 
                 $byDate[$dateKey]['item_qty'] += $qty;
+                $byDate[$dateKey]['order_value'] += $lineTotal;
                 $totals['item_qty'] += $qty;
+                $totals['order_value'] += $lineTotal;
 
                 if (! isset($byDate[$dateKey]['categories'][$catKey])) {
                     $byDate[$dateKey]['categories'][$catKey] = [

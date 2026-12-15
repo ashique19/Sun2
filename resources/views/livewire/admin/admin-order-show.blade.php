@@ -184,9 +184,38 @@
         </div>
     @endif
 
-    <div class="grid items-start gap-4 sm:gap-6 xl:grid-cols-3">
+    <div x-data="{ activeTab: 'overview' }">
+        {{-- Mobile-first tab bar (desktop xl+ shows full 2-column layout) --}}
+        <div class="mb-4 grid grid-cols-3 gap-1.5 rounded-xl border border-[#EFE7D6] bg-white p-1 xl:hidden">
+            <button type="button"
+                @click="activeTab = 'overview'"
+                :class="activeTab === 'overview' ? 'bg-[#C9A227] text-white shadow-sm' : 'text-[#6B6459] hover:bg-[#FAF6EF]'"
+                class="rounded-lg px-2 py-2 text-xs font-semibold transition">
+                Overview
+            </button>
+            <button type="button"
+                @click="activeTab = 'payments'"
+                :class="activeTab === 'payments' ? 'bg-[#C9A227] text-white shadow-sm' : 'text-[#6B6459] hover:bg-[#FAF6EF]'"
+                class="rounded-lg px-2 py-2 text-xs font-semibold transition">
+                Payments
+                @if ($order->paymentTransactions->count() > 0)
+                    <span class="ml-0.5 opacity-80">({{ $order->paymentTransactions->count() }})</span>
+                @endif
+            </button>
+            <button type="button"
+                @click="activeTab = 'history'"
+                :class="activeTab === 'history' ? 'bg-[#C9A227] text-white shadow-sm' : 'text-[#6B6459] hover:bg-[#FAF6EF]'"
+                class="rounded-lg px-2 py-2 text-xs font-semibold transition">
+                History
+                @if (($order->statusHistory->count() + $order->adjustmentLogs->count()) > 0)
+                    <span class="ml-0.5 opacity-80">({{ $order->statusHistory->count() + $order->adjustmentLogs->count() }})</span>
+                @endif
+            </button>
+        </div>
+
+        <div class="grid items-start gap-4 sm:gap-6 xl:grid-cols-3">
         <div class="space-y-4 sm:space-y-6 xl:col-span-2">
-            <div class="rounded-xl border border-[#EFE7D6] bg-white p-4 sm:p-6">
+            <div :class="activeTab === 'overview' ? 'block' : 'hidden xl:block'" class="rounded-xl border border-[#EFE7D6] bg-white p-4 sm:p-6">
                 <h2 class="mb-4 font-semibold">Customer &amp; Delivery</h2>
                 <dl class="grid gap-3 text-sm sm:grid-cols-2 sm:gap-4">
                     <div>
@@ -243,7 +272,7 @@
                 </dl>
             </div>
 
-            <div class="rounded-xl border border-[#EFE7D6] bg-white p-4 sm:p-6">
+            <div :class="activeTab === 'overview' ? 'block' : 'hidden xl:block'" class="rounded-xl border border-[#EFE7D6] bg-white p-4 sm:p-6">
                 <h2 class="mb-4 font-semibold">Items</h2>
                 <div class="space-y-3 text-sm">
                     @foreach ($order->items as $item)
@@ -512,7 +541,7 @@
                 </div>
             </div>
 
-            <div class="rounded-xl border border-[#EFE7D6] bg-white p-4 sm:p-6">
+            <div :class="activeTab === 'payments' ? 'block' : 'hidden xl:block'" class="rounded-xl border border-[#EFE7D6] bg-white p-4 sm:p-6">
                 <h2 class="mb-4 font-semibold">Payments</h2>
                 @if ($order->paymentTransactions->isNotEmpty())
                     <div class="space-y-3 text-sm mb-4">
@@ -590,7 +619,7 @@
                 @endunless
             </div>
 
-            <div class="rounded-xl border border-[#EFE7D6] bg-white p-4 sm:p-6">
+            <div :class="activeTab === 'history' ? 'block' : 'hidden xl:block'" class="rounded-xl border border-[#EFE7D6] bg-white p-4 sm:p-6">
                 <h2 class="mb-4 font-semibold">Money history</h2>
                 @if ($order->adjustmentLogs->isEmpty())
                     <p class="text-sm text-[#8C8474]">No money changes logged yet.</p>
@@ -636,7 +665,7 @@
                 @endif
             </div>
 
-            <div class="rounded-xl border border-[#EFE7D6] bg-white p-4 sm:p-6">
+            <div :class="activeTab === 'history' ? 'block' : 'hidden xl:block'" class="rounded-xl border border-[#EFE7D6] bg-white p-4 sm:p-6">
                 <h2 class="mb-4 font-semibold">Order Timeline</h2>
                 @if ($order->statusHistory->isEmpty())
                     <p class="text-sm text-[#8C8474]">No history recorded.</p>
@@ -658,7 +687,7 @@
             </div>
         </div>
 
-        <div class="space-y-4 sm:space-y-6">
+        <div :class="activeTab === 'overview' ? 'block' : 'hidden xl:block'" class="space-y-4 sm:space-y-6">
             @unless ($readOnly)
             <form wire:submit="saveStatus" class="space-y-4 rounded-xl border border-[#EFE7D6] bg-white p-4 sm:p-6">
                 <h2 class="font-semibold">Manage Order</h2>
@@ -829,6 +858,7 @@
                     </div>
                 @endif
             @endunless
+        </div>
         </div>
     </div>
 

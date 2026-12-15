@@ -1878,10 +1878,14 @@
                         @endif
                         <div class="min-w-0 flex-1 self-center">
                             @if ($selectedConversation && ! $selectedConversation->isWithinMessagingWindow())
-                                <label class="mb-1.5 flex cursor-pointer items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-medium text-amber-900">
-                                    <input type="checkbox" wire:model.live="sendAsOrderUpdate" class="rounded border-amber-400 text-[#C9A227] focus:ring-[#C9A227]">
-                                    <span>Send as Order / Delivery Update (outside 24h window)</span>
-                                </label>
+                                <button type="button"
+                                    wire:click="sendDeliveryFailedNotification"
+                                    wire:loading.attr="disabled"
+                                    wire:target="sendDeliveryFailedNotification"
+                                    class="mb-1.5 block text-left text-xs font-semibold text-[#C9A227] underline underline-offset-2 hover:text-[#a8841b] disabled:opacity-60">
+                                    <span wire:loading.remove wire:target="sendDeliveryFailedNotification">Send delivery failed notification</span>
+                                    <span wire:loading wire:target="sendDeliveryFailedNotification">Sending delivery failed notification…</span>
+                                </button>
                             @endif
                             <div wire:loading wire:target="replyImages" class="mb-1 text-[11px] text-[#8C8474]">Uploading images…</div>
                             @php

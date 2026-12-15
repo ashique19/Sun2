@@ -4,7 +4,10 @@ namespace App\Livewire\Admin\Concerns;
 
 use App\Models\ChannelConversation;
 use App\Models\ChannelMessage;
+use App\Models\Order;
 use App\Services\Channels\ChannelReplyService;
+use App\Services\Channels\DeliveryFailureFollowUpService;
+use App\Services\Couriers\CourierTrackingService;
 use App\Support\AdminAccess;
 use App\Support\Fileinfo;
 use Illuminate\Http\UploadedFile;
@@ -60,6 +63,59 @@ trait ManagesInboxComposer
     public ?string $failedOutboundError = null;
 
     public bool $sendAsOrderUpdate = false;
+
+    public function sendDeliveryFailedNotification(): void
+    {
+        AdminAccess::ensureStaffAdmin();
+
+        $this->error = null;
+        $this->statusMessage = null;
+
+        if (! $this->selectedConversationId) {
+            return;
+        }
+
+        $conversation = ChannelConversation::query()->find($this->selectedConversationId);
+        if (! $conversation) {
+            $this->error = 'Conversation not found.';
+
+            return;
+        }
+
+        $order = Order::query()
+            ->where('channel_conversation_id', $conversation->id)
+            ->orderByRaw("CASE WHEN status = 'dispatched' THEN 0 ELSE 1 END")
+            ->latest('dispatch_date')
+            ->latest('id')
+            ->with(['channelConversation', 'courier'])
+            ->first();
+
+        if (! $order) {
+            $this->error = 'No linked order found for this conversation.';
+
+            return;
+        }
+
+        $service = app(DeliveryFailureFollowUpService::class);
+        $liveText = null;
+
+        try {
+            $liveText = app(CourierTrackingService::class)
+                ->fetchAndRecordLiveStatus($order, false);
+        } catch (Throwable) {
+            $liveText = null;
+        }
+
+        $result = $service->notify($order, $liveText, manual: true);
+
+        if (! $result['ok']) {
+            $this->error = $result['reason'] ?: 'Could not send delivery failed notification.';
+
+            return;
+        }
+
+        $this->statusMessage = 'Delivery failed notification sent.';
+    }
 
     public function sendReply(): void
     {

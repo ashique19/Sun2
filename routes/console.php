@@ -30,3 +30,9 @@ Schedule::command('db:backup')
 Schedule::command('social:cleanup-orphan-videos')
     ->daily()
     ->withoutOverlapping();
+
+Schedule::command('inbox:poll-delivery-failures')
+    ->hourly()
+    ->timezone('Asia/Dhaka')
+    ->between('08:00', '20:00')
+    ->withoutOverlapping();

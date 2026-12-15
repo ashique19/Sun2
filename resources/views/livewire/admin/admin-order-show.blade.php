@@ -84,11 +84,6 @@
                     </button>
                 @endif
                 @if ($order->channelConversation)
-                    <button type="button"
-                        wire:click="toggleConversation"
-                        class="inline-flex h-8 items-center rounded-lg border border-[#E0D6C2] bg-white px-2.5 text-xs text-[#6B6459] hover:bg-[#FAF6EF]">
-                        {{ $showConversation ? 'Hide conversation' : 'Conversation' }}
-                    </button>
                     <a href="{{ route('admin.inbox', ['conversation' => $order->channelConversation->id]) }}"
                         wire:navigate
                         aria-label="Open conversation in Inbox"

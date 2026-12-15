@@ -4,6 +4,7 @@ namespace App\Livewire\Admin;
 
 use App\Models\Category;
 use App\Services\Admin\CategoryImageService;
+use App\Support\CategoryKnowledgeQuestions;
 use App\Support\Fileinfo;
 use App\Support\StorefrontAssets;
 use Illuminate\Support\Str;
@@ -27,6 +28,17 @@ class AdminCategoryEdit extends Component
     public string $summary = '';
 
     public string $ai_reply_notes = '';
+
+    /** @var array<string, string> */
+    public array $qaAnswers = [];
+
+    public string $selectedQuestionId = '';
+
+    public string $answerInput = '';
+
+    public bool $showManageQuestions = false;
+
+    public string $newQuestionText = '';
 
     public ?string $thumb_image = null;
 
@@ -54,6 +66,7 @@ class AdminCategoryEdit extends Component
             $this->headline = (string) ($category->headline ?? '');
             $this->summary = (string) ($category->summary ?? '');
             $this->ai_reply_notes = (string) ($category->ai_reply_notes ?? '');
+            $this->qaAnswers = CategoryKnowledgeQuestions::parseAnswers($category->ai_reply_notes);
             $this->thumb_image = $category->thumb_image;
             $this->display_order = (int) $category->display_order;
             $this->is_active = (bool) $category->is_active;
@@ -81,6 +94,82 @@ class AdminCategoryEdit extends Component
         $this->error = null;
     }
 
+    public function updatedSelectedQuestionId(string $value): void
+    {
+        $this->answerInput = $this->qaAnswers[$value] ?? '';
+    }
+
+    public function editQaAnswer(string $questionId): void
+    {
+        $this->selectedQuestionId = $questionId;
+        $this->answerInput = $this->qaAnswers[$questionId] ?? '';
+    }
+
+    public function saveQaAnswer(): void
+    {
+        $qid = trim($this->selectedQuestionId);
+        $answer = trim($this->answerInput);
+
+        if ($qid === '' || $answer === '') {
+            return;
+        }
+
+        $this->qaAnswers[$qid] = $answer;
+        $this->selectedQuestionId = '';
+        $this->answerInput = '';
+
+        if ($this->category) {
+            $this->category->update([
+                'ai_reply_notes' => CategoryKnowledgeQuestions::encodeAnswers($this->qaAnswers),
+            ]);
+        }
+    }
+
+    public function removeQaAnswer(string $questionId): void
+    {
+        unset($this->qaAnswers[$questionId]);
+
+        if ($this->selectedQuestionId === $questionId) {
+            $this->answerInput = '';
+        }
+
+        if ($this->category) {
+            $this->category->update([
+                'ai_reply_notes' => CategoryKnowledgeQuestions::encodeAnswers($this->qaAnswers),
+            ]);
+        }
+    }
+
+    public function addMasterQuestion(): void
+    {
+        $text = trim($this->newQuestionText);
+        if ($text === '') {
+            return;
+        }
+
+        $created = CategoryKnowledgeQuestions::add($text);
+        $this->newQuestionText = '';
+        $this->selectedQuestionId = $created['id'];
+        $this->answerInput = $this->qaAnswers[$created['id']] ?? '';
+    }
+
+    public function deleteMasterQuestion(string $questionId): void
+    {
+        CategoryKnowledgeQuestions::delete($questionId);
+        unset($this->qaAnswers[$questionId]);
+
+        if ($this->selectedQuestionId === $questionId) {
+            $this->selectedQuestionId = '';
+            $this->answerInput = '';
+        }
+
+        if ($this->category) {
+            $this->category->update([
+                'ai_reply_notes' => CategoryKnowledgeQuestions::encodeAnswers($this->qaAnswers),
+            ]);
+        }
+    }
+
     public function clearThumbnail(): void
     {
         $this->thumbUpload = null;
@@ -103,7 +192,6 @@ class AdminCategoryEdit extends Component
             'slug' => ['required', 'string', 'max:120', $slugUnique],
             'headline' => ['nullable', 'string', 'max:255'],
             'summary' => ['nullable', 'string', 'max:500'],
-            'ai_reply_notes' => ['nullable', 'string', 'max:2000'],
             'display_order' => ['integer', 'min:0', 'max:32767'],
             'is_active' => ['boolean'],
             'is_homepage' => ['boolean'],
@@ -114,12 +202,18 @@ class AdminCategoryEdit extends Component
             $validated['slug'] = Str::slug($validated['name']);
         }
 
+        if (trim($this->selectedQuestionId) !== '' && trim($this->answerInput) !== '') {
+            $this->qaAnswers[trim($this->selectedQuestionId)] = trim($this->answerInput);
+            $this->selectedQuestionId = '';
+            $this->answerInput = '';
+        }
+
         $payload = [
             'name' => $validated['name'],
             'slug' => $validated['slug'],
             'headline' => $validated['headline'] ?: null,
             'summary' => $validated['summary'] ?: null,
-            'ai_reply_notes' => trim((string) ($validated['ai_reply_notes'] ?? '')) ?: null,
+            'ai_reply_notes' => CategoryKnowledgeQuestions::encodeAnswers($this->qaAnswers),
             'display_order' => $validated['display_order'],
             'is_active' => $validated['is_active'],
             'is_homepage' => $validated['is_homepage'],
@@ -196,6 +290,7 @@ class AdminCategoryEdit extends Component
         return view('livewire.admin.admin-category-edit', [
             'thumbPreviewUrl' => $this->thumbPreviewUrl(),
             'canDelete' => $canDelete,
+            'masterQuestions' => CategoryKnowledgeQuestions::all(),
         ])->title($this->title());
     }
 

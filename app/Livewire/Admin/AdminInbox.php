@@ -33,6 +33,7 @@ use App\Services\Channels\InboxQuickReplyService;
 use App\Services\Channels\MessengerConversationSyncService;
 use App\Services\Facebook\FacebookPageTokenService;
 use App\Support\AdminAccess;
+use App\Support\CategoryKnowledgeQuestions;
 use App\Support\Fileinfo;
 use App\Support\PublicImageUpload;
 use App\Support\StorefrontAssets;
@@ -2755,10 +2756,7 @@ class AdminInbox extends Component
                 if (! $cat || $rawNotes === '' || isset($categoryReplyNotes[$cat->id])) {
                     continue;
                 }
-                $bullets = array_values(array_filter(array_map(
-                    static fn (string $line): string => ltrim(trim($line), "-•* \t"),
-                    preg_split('/\r\n|\r|\n/', $rawNotes) ?: [],
-                )));
+                $bullets = CategoryKnowledgeQuestions::bulletsForInbox($rawNotes);
                 if ($bullets !== []) {
                     $categoryReplyNotes[$cat->id] = [
                         'category' => $cat->name,

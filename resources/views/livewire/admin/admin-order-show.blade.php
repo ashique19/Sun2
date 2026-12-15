@@ -63,15 +63,26 @@
         </div>
 
         {{-- Status & courier action buttons --}}
-        <div class="flex flex-wrap items-center gap-2 pt-1">
+        <div class="flex items-center gap-1.5 overflow-x-auto pt-1 sm:flex-wrap sm:gap-2">
             @if ($steadfastUrl = $order->steadfastConsignmentUrl())
+                @php
+                    $courierFull = $order->courier?->name ?? 'Courier';
+                    $courierShort = match (strtolower(trim($courierFull))) {
+                        'steadfast' => 'SF',
+                        'pathao' => 'PT',
+                        'redx' => 'RX',
+                        'carrybee' => 'CB',
+                        default => \Illuminate\Support\Str::limit($courierFull, 6, ''),
+                    };
+                @endphp
                 <a href="{{ $steadfastUrl }}"
                     target="_blank"
                     rel="noopener noreferrer"
                     data-order-courier-link
-                    title="Open {{ $order->courier?->name ?? 'Steadfast' }} consignment"
-                    class="inline-flex h-8 items-center rounded-lg border border-[#E0D6C2] bg-white px-2.5 text-xs font-semibold text-[#C9A227] hover:bg-[#FAF6EF] sm:px-3">
-                    {{ $order->courier?->name ?? 'Courier' }} ↗
+                    title="Open {{ $courierFull }} consignment"
+                    class="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-lg border border-[#E0D6C2] bg-white px-2 text-[11px] font-semibold text-[#C9A227] hover:bg-[#FAF6EF] sm:px-3 sm:text-xs">
+                    <span class="sm:hidden">{{ $courierShort }} ↗</span>
+                    <span class="hidden sm:inline">{{ $courierFull }} ↗</span>
                 </a>
             @endif
             @unless ($readOnly)
@@ -79,7 +90,7 @@
                     <button type="button"
                         wire:click="confirmDraft"
                         wire:confirm="Confirm this AI draft and move it to New for moderators?"
-                        class="inline-flex h-8 items-center rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-700">
+                        class="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-lg bg-emerald-600 px-2.5 text-[11px] font-semibold text-white hover:bg-emerald-700 sm:px-3 sm:text-xs">
                         Confirm → New
                     </button>
                 @endif
@@ -88,7 +99,7 @@
                         wire:navigate
                         aria-label="Open conversation in Inbox"
                         title="Open conversation in Inbox"
-                        class="inline-flex h-8 items-center rounded-lg border border-[#E0D6C2] bg-white px-2.5 text-xs text-[#6B6459] hover:bg-[#FAF6EF]">
+                        class="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-lg border border-[#E0D6C2] bg-white px-2 text-[11px] text-[#6B6459] hover:bg-[#FAF6EF] sm:px-2.5 sm:text-xs">
                         Inbox
                     </a>
                 @endif
@@ -96,19 +107,21 @@
                     <button type="button"
                         wire:click="markDelivered"
                         wire:confirm="Mark order #{{ $order->order_number }} as delivered?"
-                        class="inline-flex h-8 items-center rounded-lg border border-emerald-200 bg-white px-2.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-50">
+                        class="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-lg border border-emerald-200 bg-white px-2 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-50 sm:px-2.5 sm:text-xs">
                         Delivered
                     </button>
                     <button type="button"
                         wire:click="openPartialReturn"
-                        class="inline-flex h-8 items-center rounded-lg border border-[#E0D6C2] bg-white px-2.5 text-xs font-semibold text-[#6B6459] hover:bg-[#FAF6EF]">
+                        class="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-lg border border-[#E0D6C2] bg-white px-2 text-[11px] font-semibold text-[#6B6459] hover:bg-[#FAF6EF] sm:px-2.5 sm:text-xs">
                         Partial
                     </button>
                     <button type="button"
                         wire:click="cancelAndReturn"
                         wire:confirm="Cancel &amp; return order #{{ $order->order_number }} with no delivery charge collected?"
-                        class="inline-flex h-8 items-center rounded-lg border border-rose-200 bg-white px-2.5 text-xs font-semibold text-rose-700 hover:bg-rose-50">
-                        Cancel/Return
+                        title="Cancel/Return"
+                        class="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-lg border border-rose-200 bg-white px-2 text-[11px] font-semibold text-rose-700 hover:bg-rose-50 sm:px-2.5 sm:text-xs">
+                        <span class="sm:hidden">Cancel</span>
+                        <span class="hidden sm:inline">Cancel/Return</span>
                     </button>
                 @endif
                 @if ($order->status === 'delivered' && ! $order->has_return)

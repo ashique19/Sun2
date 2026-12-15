@@ -9,28 +9,36 @@
             <button type="button"
                 wire:click="resetToRandomPin"
                 wire:confirm="Reset password for {{ $displayName }} to a random 6-digit number?"
-                class="shrink-0 whitespace-nowrap rounded-lg border border-[#E0D6C2] bg-white px-2.5 py-1.5 text-xs font-medium text-[#6B6459] hover:bg-[#FAF6EF] sm:px-4 sm:py-2 sm:text-sm">
-                Reset password
+                title="Reset password"
+                class="shrink-0 whitespace-nowrap rounded-lg border border-[#E0D6C2] bg-white px-2 py-1.5 text-[11px] font-medium text-[#6B6459] hover:bg-[#FAF6EF] sm:px-4 sm:py-2 sm:text-sm">
+                <span class="sm:hidden">Reset PW</span>
+                <span class="hidden sm:inline">Reset password</span>
             </button>
             <a href="{{ route('admin.users.edit', $customer) }}" wire:navigate
-                class="shrink-0 whitespace-nowrap rounded-lg border border-[#E0D6C2] bg-white px-2.5 py-1.5 text-xs font-medium text-[#6B6459] hover:bg-[#FAF6EF] sm:px-4 sm:py-2 sm:text-sm">
-                Edit user
+                title="Edit user"
+                class="shrink-0 whitespace-nowrap rounded-lg border border-[#E0D6C2] bg-white px-2 py-1.5 text-[11px] font-medium text-[#6B6459] hover:bg-[#FAF6EF] sm:px-4 sm:py-2 sm:text-sm">
+                <span class="sm:hidden">Edit</span>
+                <span class="hidden sm:inline">Edit user</span>
             </a>
             <a href="{{ route('admin.orders.create', ['customer' => $customer->id]) }}" wire:navigate
-                class="shrink-0 whitespace-nowrap rounded-lg bg-[#C9A227] px-2.5 py-1.5 text-xs font-medium text-white hover:bg-[#b89220] sm:px-4 sm:py-2 sm:text-sm">
-                Create order
+                title="Create order"
+                class="shrink-0 whitespace-nowrap rounded-lg bg-[#C9A227] px-2 py-1.5 text-[11px] font-medium text-white hover:bg-[#b89220] sm:px-4 sm:py-2 sm:text-sm">
+                <span class="sm:hidden">+ Order</span>
+                <span class="hidden sm:inline">Create order</span>
             </a>
             @if ($customer->hasRole('reseller'))
                 <a href="{{ route('admin.users.resellers.show', ['reseller' => $customer->id, 'tab' => 'active']) }}" wire:navigate
-                    class="shrink-0 whitespace-nowrap rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 sm:px-4 sm:py-2 sm:text-sm">
+                    class="shrink-0 whitespace-nowrap rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1.5 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100 sm:px-4 sm:py-2 sm:text-sm">
                     Reseller &rarr;
                 </a>
             @else
                 <button type="button"
                     wire:click="grantReseller"
                     wire:confirm="Grant Reseller access to {{ $displayName }}?"
-                    class="shrink-0 whitespace-nowrap rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 sm:px-4 sm:py-2 sm:text-sm">
-                    Grant Reseller
+                    title="Grant Reseller"
+                    class="shrink-0 whitespace-nowrap rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1.5 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100 sm:px-4 sm:py-2 sm:text-sm">
+                    <span class="sm:hidden">+ Reseller</span>
+                    <span class="hidden sm:inline">Grant Reseller</span>
                 </button>
             @endif
         </div>

@@ -336,12 +336,15 @@ class ChannelReplyService
                 [$storedPath, $mediaMime, $publicUrl] = $this->persistOutboundImage($conversation, $image);
             }
 
+            $usePostPurchaseTag = $force && ! $conversation->isWithinMessagingWindow();
+
             $externalId = match ($conversation->channel) {
                 ChannelConversation::CHANNEL_MESSENGER => $this->sendMessenger(
                     $conversation,
                     $text,
                     $publicUrl,
                     $replyTo,
+                    $usePostPurchaseTag,
                 ),
                 default => throw new RuntimeException('Unsupported channel for outbound replies: '.$conversation->channel),
             };
@@ -448,6 +451,7 @@ class ChannelReplyService
         string $text,
         ?string $imageUrl,
         ?ChannelMessage $replyTo,
+        bool $usePostPurchaseTag = false,
     ): ?string {
         $token = $this->tokens->token();
         if ($token === '') {
@@ -474,9 +478,12 @@ class ChannelReplyService
         // reply_to is a top-level Send API field (sibling of message), not inside message.
         $payload = [
             'recipient' => ['id' => $conversation->external_user_id],
-            'messaging_type' => 'RESPONSE',
+            'messaging_type' => $usePostPurchaseTag ? 'MESSAGE_TAG' : 'RESPONSE',
             'message' => $message,
         ];
+        if ($usePostPurchaseTag) {
+            $payload['tag'] = 'POST_PURCHASE_UPDATE';
+        }
         $replyToMid = $this->messengerReplyMid($replyTo);
         if ($replyToMid) {
             $payload['reply_to'] = ['mid' => $replyToMid];
@@ -510,9 +517,12 @@ class ChannelReplyService
         if ($imageUrl && $text !== '') {
             $captionPayload = [
                 'recipient' => ['id' => $conversation->external_user_id],
-                'messaging_type' => 'RESPONSE',
+                'messaging_type' => $usePostPurchaseTag ? 'MESSAGE_TAG' : 'RESPONSE',
                 'message' => ['text' => $text],
             ];
+            if ($usePostPurchaseTag) {
+                $captionPayload['tag'] = 'POST_PURCHASE_UPDATE';
+            }
             if ($mid) {
                 $captionPayload['reply_to'] = ['mid' => $mid];
             } elseif ($replyToMid) {

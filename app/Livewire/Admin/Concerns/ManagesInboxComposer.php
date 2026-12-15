@@ -59,6 +59,8 @@ trait ManagesInboxComposer
 
     public ?string $failedOutboundError = null;
 
+    public bool $sendAsOrderUpdate = false;
+
     public function sendReply(): void
     {
         AdminAccess::ensureStaffAdmin();
@@ -168,6 +170,8 @@ trait ManagesInboxComposer
             }
         }
 
+        $forceOrderUpdate = $this->sendAsOrderUpdate && ! $conversation->isWithinMessagingWindow();
+
         if ($this->pendingReplyImages !== []) {
             $caption = $this->pendingReplyText;
             $images = array_values($this->pendingReplyImages);
@@ -177,7 +181,7 @@ trait ManagesInboxComposer
                     $conversation,
                     $image,
                     $index === 0 ? $caption : '',
-                    false,
+                    $forceOrderUpdate,
                     $index === 0 ? $replyTo : null,
                 );
 
@@ -195,7 +199,7 @@ trait ManagesInboxComposer
             $result = $replies->sendText(
                 $conversation,
                 $this->pendingReplyText,
-                false,
+                $forceOrderUpdate,
                 $replyTo,
             );
 
@@ -206,6 +210,7 @@ trait ManagesInboxComposer
             }
         }
 
+        $this->sendAsOrderUpdate = false;
         $this->clearPendingOutbound();
         $this->markConversationRead($conversation, $replies);
         $this->statusMessage = 'Reply sent.';

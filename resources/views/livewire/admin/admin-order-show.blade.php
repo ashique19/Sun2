@@ -4,7 +4,7 @@
             <a href="{{ route('admin.orders.new') }}" wire:navigate class="text-sm text-[#C9A227] hover:underline">&larr; Back to orders</a>
             <h1 class="mt-2 font-serif text-2xl font-semibold sm:text-3xl">Order #{{ $order->order_number }}</h1>
             <p class="text-sm text-[#8C8474]">
-                Placed {{ $order->placed_at?->format('d M Y, h:i A') }}
+                Placed {{ $order->placed_at?->copy()->timezone('Asia/Dhaka')->format('d M Y, h:i A') }}
                 <span class="text-[#D8CDB6]">·</span>
                 Placed by {{ $order->placedByLabel() }}
             </p>
@@ -525,7 +525,7 @@
                                         @endif
                                         <span class="text-[#8C8474] normal-case"> &middot; {{ $txn->status }}</span>
                                     </p>
-                                    <p class="text-xs text-[#8C8474]">{{ ($txn->paid_at ?? $txn->created_at)?->format('d M Y, h:i A') }}
+                                    <p class="text-xs text-[#8C8474]">{{ ($txn->paid_at ?? $txn->created_at)?->copy()->timezone('Asia/Dhaka')->format('d M Y, h:i A') }}
                                         @if ($txn->receivedBy) &middot; {{ $txn->receivedBy->name }} @endif
                                     </p>
                                     @if ($txn->reference)
@@ -611,7 +611,7 @@
                                     <span class="font-normal text-[#8C8474]">&middot; {{ str_replace('_', ' ', $log->action) }}</span>
                                 </p>
                                 <p class="text-xs text-[#8C8474]">
-                                    {{ $log->created_at?->format('d M Y, h:i A') }}
+                                    {{ $log->created_at?->copy()->timezone('Asia/Dhaka')->format('d M Y, h:i A') }}
                                     @if ($log->actor) &middot; {{ $log->actor->name }} @endif
                                     @if ($log->phase) &middot; {{ $log->phase }} @endif
                                 </p>
@@ -645,7 +645,7 @@
                         @foreach ($order->statusHistory as $entry)
                             <div class="border-l-2 border-[#C9A227] pl-4">
                                 <p class="font-medium capitalize">{{ $entry->status }}</p>
-                                <p class="text-xs text-[#8C8474]">{{ $entry->created_at?->format('d M Y, h:i A') }}
+                                <p class="text-xs text-[#8C8474]">{{ $entry->created_at?->copy()->timezone('Asia/Dhaka')->format('d M Y, h:i A') }}
                                     @if ($entry->changedBy) &middot; {{ $entry->changedBy->name }} @endif
                                 </p>
                                 @if ($entry->note)
@@ -704,7 +704,7 @@
                     <p class="text-xs font-medium uppercase tracking-wide text-[#8C8474]">Courier cost override</p>
                     @if ($order->isCourierChargeConfirmed())
                         <p class="rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
-                            Confirmed {{ $order->courier_charge_confirmed_at?->format('d M Y, h:i A') }}
+                            Confirmed {{ $order->courier_charge_confirmed_at?->copy()->timezone('Asia/Dhaka')->format('d M Y, h:i A') }}
                             @if ($order->courierChargeConfirmedBy)
                                 by {{ $order->courierChargeConfirmedBy->name }}
                             @endif
@@ -769,7 +769,7 @@
                             :pending="$courierLivePending"
                         />
                         @if ($order->dispatch_date)
-                            <p class="text-xs text-[#8C8474]">Dispatched {{ $order->dispatch_date->format('d M Y, h:i A') }}</p>
+                            <p class="text-xs text-[#8C8474]">Dispatched {{ $order->dispatch_date->copy()->timezone('Asia/Dhaka')->format('d M Y, h:i A') }}</p>
                         @endif
                     </div>
                     @unless ($readOnly)

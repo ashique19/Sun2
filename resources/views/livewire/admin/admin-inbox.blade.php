@@ -716,6 +716,39 @@
                             </p>
                         </div>
                         <div class="flex shrink-0 items-center gap-1">
+                            @php
+                                $threadPhone = trim((string) (
+                                    $selectedConversation->customer_phone
+                                    ?: $selectedConversation->draftOrder?->phone
+                                    ?: ($recentConversationOrders->first()?->phone ?? '')
+                                ));
+                                $threadDigits = preg_replace('/\D+/', '', $threadPhone) ?? '';
+                                $threadWa = str_starts_with($threadDigits, '88')
+                                    ? $threadDigits
+                                    : ($threadDigits !== '' ? '88'.ltrim($threadDigits, '0') : '');
+                            @endphp
+                            @if ($threadPhone !== '')
+                                <a href="tel:{{ $threadPhone }}"
+                                    title="Call {{ $threadPhone }}"
+                                    aria-label="Call {{ $threadPhone }}"
+                                    class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#E0D6C2] bg-white text-[#6B6459] hover:border-[#C9A227] hover:text-[#C9A227]">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true">
+                                        <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+                                    </svg>
+                                </a>
+                            @endif
+                            @if ($threadWa !== '')
+                                <a href="https://wa.me/{{ $threadWa }}"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    title="WhatsApp {{ $threadPhone }}"
+                                    aria-label="WhatsApp {{ $threadPhone }}"
+                                    class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="h-4 w-4" aria-hidden="true">
+                                        <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2m5.81 13.97c-.24.69-1.41 1.32-1.95 1.4-.5.07-1.13.1-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.94-4.38-.14-.2-1.18-1.57-1.18-2.99 0-1.42.75-2.12 1.01-2.41.27-.29.58-.36.77-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.83 2.02.9 2.17.07.14.12.31.02.5-.1.2-.14.31-.29.48-.14.17-.3.38-.43.51-.14.14-.3.3-.13.59.17.29.75 1.24 1.62 2.01 1.11.99 2.05 1.3 2.34 1.44.29.14.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.39-.24.65-.14.27.1 1.69.8 1.98.94.29.14.48.22.55.34.07.12.07.7-.17 1.39Z" />
+                                    </svg>
+                                </a>
+                            @endif
                             <x-admin.inbox-thread-quick-replies
                                 :quick-replies="$quickReplies"
                                 :latest-inbound-match-id="$latestInboundMatchId"

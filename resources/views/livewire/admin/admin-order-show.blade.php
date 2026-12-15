@@ -234,8 +234,8 @@
                 :class="activeTab === 'history' ? 'bg-[#C9A227] text-white shadow-sm' : 'text-[#6B6459] hover:bg-[#FAF6EF]'"
                 class="rounded-lg px-2 py-2 text-xs font-semibold transition">
                 History
-                @if (($order->statusHistory->count() + $order->adjustmentLogs->count()) > 0)
-                    <span class="ml-0.5 opacity-80">({{ $order->statusHistory->count() + $order->adjustmentLogs->count() }})</span>
+                @if ($previousOrders->count() > 0)
+                    <span class="ml-0.5 opacity-80">({{ $previousOrders->count() }})</span>
                 @endif
             </button>
         </div>
@@ -644,6 +644,30 @@
                         </button>
                     </form>
                 @endunless
+            </div>
+
+            <div :class="activeTab === 'history' ? 'block' : 'hidden xl:block'" class="rounded-xl border border-[#EFE7D6] bg-white p-4 sm:p-6">
+                <h2 class="mb-4 font-semibold">Previous Orders ({{ $previousOrders->count() }})</h2>
+                @if ($previousOrders->isEmpty())
+                    <p class="text-sm text-[#8C8474]">No previous orders for this customer.</p>
+                @else
+                    <div class="divide-y divide-[#F0EBE0] text-sm">
+                        @foreach ($previousOrders as $prevOrder)
+                            <a href="{{ route('admin.orders.show', $prevOrder) }}"
+                                wire:navigate
+                                class="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0 hover:text-[#C9A227]">
+                                <div class="min-w-0">
+                                    <p class="font-medium text-[#1E1E1E]">#{{ $prevOrder->order_number }}</p>
+                                    <p class="text-xs text-[#8C8474]">{{ $prevOrder->placed_at?->copy()->timezone('Asia/Dhaka')->format('d M Y, h:i A') }}</p>
+                                </div>
+                                <div class="shrink-0 text-right">
+                                    <p class="font-semibold tabular-nums text-[#1E1E1E]">&#2547; {{ number_format((float) $prevOrder->total, 0) }}</p>
+                                    <span class="text-[11px] capitalize text-[#8C8474]">{{ $prevOrder->status === 'draft' ? 'Draft by AI' : $prevOrder->status }}</span>
+                                </div>
+                            </a>
+                        @endforeach
+                    </div>
+                @endif
             </div>
 
             <div :class="activeTab === 'history' ? 'block' : 'hidden xl:block'" class="rounded-xl border border-[#EFE7D6] bg-white p-4 sm:p-6">

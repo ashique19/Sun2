@@ -856,6 +856,29 @@ class AdminOrderShow extends Component
             )
             : [];
 
+        $previousOrders = Order::query()
+            ->where('id', '!=', $this->order->id)
+            ->where(function ($q) {
+                $phone = trim((string) ($this->order->phone ?? ''));
+                if ($phone !== '') {
+                    $q->where('phone', $phone);
+                }
+                if ($this->order->user_id) {
+                    if ($phone !== '') {
+                        $q->orWhere('user_id', $this->order->user_id);
+                    } else {
+                        $q->where('user_id', $this->order->user_id);
+                    }
+                }
+                if ($phone === '' && ! $this->order->user_id) {
+                    $q->whereRaw('1 = 0');
+                }
+            })
+            ->latest('placed_at')
+            ->latest('id')
+            ->limit(20)
+            ->get(['id', 'order_number', 'status', 'total', 'placed_at']);
+
         return view('livewire.admin.admin-order-show', [
             'couriers' => Courier::query()->where('is_active', true)->orderBy('name')->get(),
             'apiCouriers' => $apiCouriers,
@@ -867,6 +890,7 @@ class AdminOrderShow extends Component
             'courierApiAvailable' => $courierApiAvailable,
             'courierLivePending' => $courierLivePending,
             'courierLivePendingIds' => $courierLivePending ? [(int) $this->order->id] : [],
+            'previousOrders' => $previousOrders,
             'openNewOrders' => $openNewOrders,
         ])->title($this->title());
     }

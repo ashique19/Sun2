@@ -1,0 +1,205 @@
+<?php
+
+namespace App\Services\Channels;
+
+use App\Models\ChannelConversation;
+use App\Models\ChannelMessage;
+use App\Models\Product;
+use App\Support\CategoryKnowledgeQuestions;
+use Illuminate\Support\Facades\Log;
+use Throwable;
+
+class InboxProductQaAutomationService
+{
+    public const RAW_FLAG = 'auto_product_qa';
+
+    /**
+     * Conversation ids already queued this HTTP request.
+     *
+     * @var array<int, true>
+     */
+    private static array $scheduled = [];
+
+    public function __construct(
+        private InboxQuickReplyMatcher $matcher,
+        private ChannelReplyService $replies,
+    ) {}
+
+    public static function scheduleAfterInbound(ChannelConversation $conversation, ChannelMessage $message): void
+    {
+        if ($message->direction !== ChannelMessage::DIRECTION_INBOUND) {
+            return;
+        }
+
+        if (app()->runningInConsole() && ! app()->runningUnitTests()) {
+            return;
+        }
+
+        if ($message->isImageAttachment() && ! $message->isStickerAttachment()) {
+            return;
+        }
+
+        $text = trim((string) ($message->body ?? ''));
+        if ($text === '' || app(InboxQuickReplyMatcher::class)->looksLikePriceQuery($text)) {
+            return;
+        }
+
+        $conversationId = (int) $conversation->id;
+        $messageId = (int) $message->id;
+        if ($conversationId <= 0 || $messageId <= 0 || isset(self::$scheduled[$conversationId])) {
+            return;
+        }
+
+        if (self::$scheduled === []) {
+            app()->terminating(static function (): void {
+                self::$scheduled = [];
+            });
+        }
+
+        self::$scheduled[$conversationId] = true;
+
+        dispatch(function () use ($conversationId, $messageId): void {
+            try {
+                app(self::class)->replyFromIds($conversationId, $messageId);
+            } catch (Throwable $e) {
+                Log::warning('Inbox product Q&A automation failed.', [
+                    'conversation_id' => $conversationId,
+                    'message_id' => $messageId,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        })->afterResponse();
+    }
+
+    public function replyFromIds(int $conversationId, int $messageId): ?ChannelMessage
+    {
+        $conversation = ChannelConversation::query()->find($conversationId);
+        $message = ChannelMessage::query()->find($messageId);
+        if (! $conversation || ! $message) {
+            return null;
+        }
+
+        return $this->reply($conversation, $message);
+    }
+
+    public function reply(ChannelConversation $conversation, ChannelMessage $message): ?ChannelMessage
+    {
+        if ($message->direction !== ChannelMessage::DIRECTION_INBOUND) {
+            return null;
+        }
+
+        $text = trim((string) ($message->body ?? ''));
+        if ($text === '' || $this->matcher->looksLikePriceQuery($text)) {
+            return null;
+        }
+
+        if (! $conversation->isWithinMessagingWindow()) {
+            return null;
+        }
+
+        return InboxPriceQueryAutomationService::withConversationLock(
+            (int) $conversation->id,
+            function () use ($conversation, $message, $text): ?ChannelMessage {
+                if ($this->alreadyReplied($conversation, $message)) {
+                    return null;
+                }
+
+                $product = $this->resolveProduct($conversation, $message);
+                if (! $product) {
+                    return null;
+                }
+
+                $answers = CategoryKnowledgeQuestions::mergedAnswersMap(
+                    $product->category?->ai_reply_notes,
+                    $product->materials->first()?->ai_reply_notes,
+                );
+
+                if ($answers === []) {
+                    return null;
+                }
+
+                $matchedQuestionId = CategoryKnowledgeQuestions::matchQuestionId($text, array_keys($answers));
+                if ($matchedQuestionId === null || ! isset($answers[$matchedQuestionId])) {
+                    return null;
+                }
+
+                $result = $this->replies->sendText(
+                    $conversation,
+                    $answers[$matchedQuestionId],
+                    false,
+                    $message,
+                );
+
+                $stored = $result['message'] ?? null;
+                if (! ($result['ok'] ?? false) || ! $stored instanceof ChannelMessage) {
+                    return null;
+                }
+
+                $payload = is_array($stored->raw_payload) ? $stored->raw_payload : [];
+                $payload[self::RAW_FLAG] = true;
+                $payload['auto_product_qa_question'] = $matchedQuestionId;
+                $stored->forceFill(['raw_payload' => $payload])->save();
+
+                return $stored->fresh();
+            },
+        );
+    }
+
+    private function resolveProduct(ChannelConversation $conversation, ChannelMessage $inbound): ?Product
+    {
+        $productId = (int) ($inbound->matched_product_id ?? 0);
+
+        if ($productId <= 0 && $inbound->reply_to_message_id) {
+            $replied = ChannelMessage::query()->find($inbound->reply_to_message_id);
+            $productId = $this->productIdFromMessage($replied);
+        }
+
+        if ($productId <= 0) {
+            $recent = ChannelMessage::query()
+                ->where('channel_conversation_id', $conversation->id)
+                ->orderByDesc('id')
+                ->limit(25)
+                ->get(['id', 'matched_product_id', 'raw_payload']);
+
+            foreach ($recent as $msg) {
+                $productId = $this->productIdFromMessage($msg);
+                if ($productId > 0) {
+                    break;
+                }
+            }
+        }
+
+        if ($productId <= 0) {
+            return null;
+        }
+
+        return Product::query()->with(['category', 'materials'])->find($productId);
+    }
+
+    private function productIdFromMessage(?ChannelMessage $message): int
+    {
+        if (! $message) {
+            return 0;
+        }
+
+        $matched = (int) ($message->matched_product_id ?? 0);
+        if ($matched > 0) {
+            return $matched;
+        }
+
+        $payload = is_array($message->raw_payload) ? $message->raw_payload : [];
+
+        return (int) ($payload[InboxPriceQueryAutomationService::RAW_PRICED_PRODUCT_ID] ?? 0);
+    }
+
+    private function alreadyReplied(ChannelConversation $conversation, ChannelMessage $inbound): bool
+    {
+        $inboundId = (int) $inbound->id;
+
+        return ChannelMessage::query()
+            ->where('channel_conversation_id', $conversation->id)
+            ->where('direction', ChannelMessage::DIRECTION_OUTBOUND)
+            ->where('reply_to_message_id', $inboundId)
+            ->exists();
+    }
+}

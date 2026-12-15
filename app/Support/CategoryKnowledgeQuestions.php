@@ -164,16 +164,25 @@ class CategoryKnowledgeQuestions
     /**
      * Merge Category Q&A with Primary Material Q&A (Material overrides Category for the same question).
      *
+     * @return array<string, string>
+     */
+    public static function mergedAnswersMap(?string $categoryRaw, ?string $materialRaw): array
+    {
+        return array_merge(
+            self::parseAnswers($categoryRaw),
+            self::parseAnswers($materialRaw),
+        );
+    }
+
+    /**
+     * Merge Category Q&A with Primary Material Q&A (Material overrides Category for the same question).
+     *
      * @return list<string>
      */
     public static function mergedBulletsForInbox(?string $categoryRaw, ?string $materialRaw): array
     {
-        $catQa = self::parseAnswers($categoryRaw);
-        $matQa = self::parseAnswers($materialRaw);
-
-        if ($catQa !== [] || $matQa !== []) {
-            $merged = array_merge($catQa, $matQa);
-
+        $merged = self::mergedAnswersMap($categoryRaw, $materialRaw);
+        if ($merged !== []) {
             return array_values($merged);
         }
 
@@ -181,5 +190,64 @@ class CategoryKnowledgeQuestions
             self::bulletsForInbox($categoryRaw),
             self::bulletsForInbox($materialRaw),
         )));
+    }
+
+    /**
+     * Match an inbound customer message against built-in and custom Q&A questions.
+     *
+     * @param  list<string>  $availableQuestionIds
+     */
+    public static function matchQuestionId(string $text, array $availableQuestionIds): ?string
+    {
+        $normalized = mb_strtolower(trim($text), 'UTF-8');
+        if ($normalized === '' || $availableQuestionIds === []) {
+            return null;
+        }
+
+        $compact = preg_replace('/[\s\p{P}]+/u', '', $normalized) ?? '';
+
+        $builtinCues = [
+            'water_care' => ['পানি', 'জল', 'পারফিউম', 'ভিজলে', 'ধোয়া', 'water', 'perfume', 'wash'],
+            'color_guarantee' => ['কালার', 'রং', 'রঙ', 'কালো', 'গ্যারান্টি', 'গারান্টি', 'color', 'colour', 'guarantee', 'fade', 'kalo', 'nosto'],
+            'material' => ['ম্যাটেরিয়াল', 'মেটেরিয়াল', 'কিসের', 'কিদিয়ে', 'কিদিয়ে', 'পিতল', 'রুপা', 'রূপা', 'সিলভার', 'অক্সি', 'চাঁদি', 'চাদি', 'material', 'brass', 'silver', 'oxidized', 'metal'],
+            'size_fit' => ['সাইজ', 'মাপ', 'লম্বা', 'ইঞ্চি', 'size', 'inch', 'lomba', 'adjustable'],
+            'earring_included' => ['কানেরদুল', 'দুলসহ', 'earring', 'earing', 'kanerdul'],
+        ];
+
+        foreach ($builtinCues as $qid => $cues) {
+            if (! in_array($qid, $availableQuestionIds, true)) {
+                continue;
+            }
+            foreach ($cues as $cue) {
+                $needle = preg_replace('/[\s\p{P}]+/u', '', mb_strtolower($cue, 'UTF-8')) ?? '';
+                if ($needle !== '' && str_contains($compact, $needle)) {
+                    return $qid;
+                }
+            }
+        }
+
+        // Fallback: match custom questions by significant keywords.
+        $stopwords = ['কি', 'কী', 'নাকি', 'না', 'আছে', 'হবে', 'কেমন', 'কত', 'এইটা', 'এটা', 'is', 'the', 'it', 'a', 'or', 'are', 'will'];
+        $questions = self::all();
+        foreach ($questions as $q) {
+            if (! in_array($q['id'], $availableQuestionIds, true) || isset($builtinCues[$q['id']])) {
+                continue;
+            }
+            $tokens = preg_split('/[\s\p{P}]+/u', mb_strtolower($q['question'], 'UTF-8'), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+            $keywords = array_values(array_filter(
+                $tokens,
+                static fn (string $tok): bool => mb_strlen($tok, 'UTF-8') >= 3 && ! in_array($tok, $stopwords, true),
+            ));
+            if ($keywords === []) {
+                continue;
+            }
+            foreach ($keywords as $kw) {
+                if (str_contains($compact, $kw)) {
+                    return $q['id'];
+                }
+            }
+        }
+
+        return null;
     }
 }

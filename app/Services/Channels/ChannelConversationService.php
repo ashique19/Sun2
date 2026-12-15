@@ -107,6 +107,7 @@ class ChannelConversationService
                     ChannelOrderDraftCatcher::scheduleAfterInbound($conversation);
                     InboxPriceQueryAutomationService::scheduleAfterInbound($conversation, $message);
                     InboxHiReplyAutomationService::scheduleAfterInbound($conversation, $message);
+                    InboxProductQaAutomationService::scheduleAfterInbound($conversation, $message);
                     InboxColorGuaranteeAutomationService::scheduleAfterInbound($conversation, $message);
                     InboxDeliveryChargeAutomationService::scheduleAfterInbound($conversation, $message);
                     InboxDeliveryReceiptAutomationService::scheduleAfterInbound($conversation, $message);

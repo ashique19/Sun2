@@ -10,6 +10,7 @@ use Illuminate\Validation\Rules\Password;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Livewire\WithPagination;
+use Spatie\Permission\Models\Role;
 
 #[Layout('components.layouts.admin')]
 class AdminCustomerShow extends Component
@@ -132,6 +133,26 @@ class AdminCustomerShow extends Component
         } else {
             $this->message = "Password reset to {$pin} for {$this->displayName}.";
         }
+    }
+
+    public function grantReseller(): void
+    {
+        AdminAccess::ensureStaffAdmin();
+
+        $this->message = null;
+        $this->error = null;
+        $this->generatedPassword = null;
+        $this->resetPasswordWhatsappUrl = null;
+
+        Role::findOrCreate('reseller');
+        $this->customer->assignRole('reseller');
+
+        if (! $this->customer->is_active) {
+            $this->customer->update(['is_active' => true]);
+        }
+
+        $this->customer = $this->customer->fresh(['roles']);
+        $this->message = "{$this->displayName} has been granted Reseller access.";
     }
 
     public function render()

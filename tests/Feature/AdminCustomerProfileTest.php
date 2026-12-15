@@ -146,4 +146,19 @@ class AdminCustomerProfileTest extends TestCase
         $this->assertTrue(Hash::check($pin, $customer->fresh()->password));
         $this->assertStringContainsString('https://wa.me/', (string) $component->get('resetPasswordWhatsappUrl'));
     }
+
+    #[Test]
+    public function customer_profile_can_grant_reseller_role(): void
+    {
+        $this->actingAs($this->adminUser());
+        $customer = $this->customerUser();
+
+        Livewire::test(AdminCustomerShow::class, ['user' => $customer])
+            ->assertSee('Grant Reseller')
+            ->call('grantReseller')
+            ->assertSee('has been granted Reseller access')
+            ->assertDontSee('Grant Reseller');
+
+        $this->assertTrue($customer->fresh()->hasRole('reseller'));
+    }
 }

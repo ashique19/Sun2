@@ -20,6 +20,19 @@
                 class="shrink-0 whitespace-nowrap rounded-lg bg-[#C9A227] px-2.5 py-1.5 text-xs font-medium text-white hover:bg-[#b89220] sm:px-4 sm:py-2 sm:text-sm">
                 Create order
             </a>
+            @if ($customer->hasRole('reseller'))
+                <a href="{{ route('admin.users.resellers.show', ['reseller' => $customer->id, 'tab' => 'active']) }}" wire:navigate
+                    class="shrink-0 whitespace-nowrap rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 sm:px-4 sm:py-2 sm:text-sm">
+                    Reseller &rarr;
+                </a>
+            @else
+                <button type="button"
+                    wire:click="grantReseller"
+                    wire:confirm="Grant Reseller access to {{ $displayName }}?"
+                    class="shrink-0 whitespace-nowrap rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 sm:px-4 sm:py-2 sm:text-sm">
+                    Grant Reseller
+                </button>
+            @endif
         </div>
     </div>
 

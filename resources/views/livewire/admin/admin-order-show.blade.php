@@ -1,32 +1,76 @@
 <div>
-    <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
-        <div class="min-w-0">
-            <a href="{{ route('admin.orders.new') }}" wire:navigate class="text-sm text-[#C9A227] hover:underline">&larr; Back to orders</a>
-            <h1 class="mt-2 font-serif text-2xl font-semibold sm:text-3xl">Order #{{ $order->order_number }}</h1>
-            <p class="text-sm text-[#8C8474]">
-                Placed {{ $order->placed_at?->copy()->timezone('Asia/Dhaka')->format('d M Y, h:i A') }}
-                <span class="text-[#D8CDB6]">·</span>
-                Placed by {{ $order->placedByLabel() }}
-            </p>
-            <div class="mt-1 flex flex-wrap items-center gap-2">
-                @if ($order->is_replacement)
-                    <span title="Exchange order"
-                        class="inline-flex items-center rounded border border-sky-200 bg-sky-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-sky-700">
-                        Exc
-                    </span>
-                @endif
-                <x-admin.order-exchange-links :order="$order" />
+    <div class="mb-4 space-y-2">
+        {{-- Top row: Back icon + #OrderID + Status + Action icon buttons --}}
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="{{ route('admin.orders.new') }}"
+                wire:navigate
+                aria-label="Back to orders"
+                title="Back to orders"
+                class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#E0D6C2] bg-white text-[#6B6459] hover:border-[#C9A227] hover:text-[#C9A227]">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true">
+                    <path d="M19 12H5" />
+                    <path d="m12 19-7-7 7-7" />
+                </svg>
+            </a>
+            <h1 class="font-serif text-xl font-semibold text-[#1E1E1E] sm:text-2xl">#{{ $order->order_number }}</h1>
+            <span @class([
+                'inline-flex h-7 items-center rounded-full border px-2.5 text-xs font-medium capitalize',
+                'border-amber-200 bg-amber-50 text-amber-800' => $order->status === 'draft',
+                'border-[#E7DFCF] bg-[#FAF6EF] text-[#1E1E1E]' => $order->status !== 'draft',
+            ])>{{ $order->status === 'draft' ? 'Draft by AI' : $order->status }}</span>
+            @if ($order->is_replacement)
+                <span title="Exchange order"
+                    class="inline-flex items-center rounded border border-sky-200 bg-sky-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-sky-700">
+                    Exc
+                </span>
+            @endif
+
+            <div class="ml-auto flex items-center gap-1.5">
+                <x-admin.order-print-menu :order="$order" />
+                @unless ($readOnly)
+                    <a href="{{ route('admin.orders.create', ['repeat' => $order->id]) }}"
+                        title="Repeat order"
+                        aria-label="Repeat order"
+                        class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E0D6C2] bg-white opacity-80 hover:bg-[#FAF6EF] hover:opacity-100">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                            <path fill="#6B6459" d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/>
+                        </svg>
+                    </a>
+                    <a href="{{ route('admin.orders.edit', $order) }}"
+                        title="Edit order"
+                        aria-label="Edit order"
+                        class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E0D6C2] bg-white text-[#6B6459] hover:border-[#C9A227] hover:text-[#C9A227]">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true">
+                            <path d="M12 20h9" />
+                            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                        </svg>
+                    </a>
+                @endunless
             </div>
         </div>
-        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-            <x-admin.order-print-menu :order="$order" />
+
+        {{-- Tiny metadata lines --}}
+        <div class="space-y-0.5 text-[11px] leading-snug text-[#8C8474]">
+            <p>
+                Placed on {{ $order->placed_at?->copy()->timezone('Asia/Dhaka')->format('d M Y, h:i A') }}
+                <span class="text-[#D8CDB6]">&middot;</span>
+                by {{ $order->placedByLabel() }}
+            </p>
+            @if ($order->dispatch_date)
+                <p>Dispatched on {{ $order->dispatch_date->copy()->timezone('Asia/Dhaka')->format('d M Y, h:i A') }}</p>
+            @endif
+            <x-admin.order-exchange-links :order="$order" />
+        </div>
+
+        {{-- Status & courier action buttons --}}
+        <div class="flex flex-wrap items-center gap-2 pt-1">
             @if ($steadfastUrl = $order->steadfastConsignmentUrl())
                 <a href="{{ $steadfastUrl }}"
                     target="_blank"
                     rel="noopener noreferrer"
                     data-order-courier-link
                     title="Open {{ $order->courier?->name ?? 'Steadfast' }} consignment"
-                    class="inline-flex h-9 items-center rounded-lg border border-[#E0D6C2] bg-white px-3 text-sm font-semibold text-[#C9A227] hover:bg-[#FAF6EF] sm:px-4">
+                    class="inline-flex h-8 items-center rounded-lg border border-[#E0D6C2] bg-white px-2.5 text-xs font-semibold text-[#C9A227] hover:bg-[#FAF6EF] sm:px-3">
                     {{ $order->courier?->name ?? 'Courier' }} ↗
                 </a>
             @endif
@@ -35,94 +79,77 @@
                     <button type="button"
                         wire:click="confirmDraft"
                         wire:confirm="Confirm this AI draft and move it to New for moderators?"
-                        class="inline-flex h-9 items-center rounded-lg bg-emerald-600 px-3 text-sm font-semibold text-white hover:bg-emerald-700 sm:px-4">
+                        class="inline-flex h-8 items-center rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-700">
                         Confirm → New
                     </button>
                 @endif
                 @if ($order->channelConversation)
                     <button type="button"
                         wire:click="toggleConversation"
-                        class="inline-flex h-9 items-center rounded-lg border border-[#E0D6C2] bg-white px-3 text-sm text-[#6B6459] hover:bg-[#FAF6EF] sm:px-4">
+                        class="inline-flex h-8 items-center rounded-lg border border-[#E0D6C2] bg-white px-2.5 text-xs text-[#6B6459] hover:bg-[#FAF6EF]">
                         {{ $showConversation ? 'Hide conversation' : 'Conversation' }}
                     </button>
                     <a href="{{ route('admin.inbox', ['conversation' => $order->channelConversation->id]) }}"
                         wire:navigate
                         aria-label="Open conversation in Inbox"
                         title="Open conversation in Inbox"
-                        class="inline-flex h-9 items-center rounded-lg border border-[#E0D6C2] bg-white px-3 text-sm text-[#6B6459] hover:bg-[#FAF6EF] sm:px-4">
+                        class="inline-flex h-8 items-center rounded-lg border border-[#E0D6C2] bg-white px-2.5 text-xs text-[#6B6459] hover:bg-[#FAF6EF]">
                         Inbox
                     </a>
                 @endif
-                <a href="{{ route('admin.orders.create', ['repeat' => $order->id]) }}"
-                    title="Repeat order"
-                    aria-label="Repeat order"
-                    class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E0D6C2] bg-white opacity-80 hover:bg-[#FAF6EF] hover:opacity-100">
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-                        <path fill="#6B6459" d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/>
-                    </svg>
-                </a>
                 @if ($order->status === 'dispatched')
                     <button type="button"
                         wire:click="markDelivered"
                         wire:confirm="Mark order #{{ $order->order_number }} as delivered?"
-                        class="inline-flex h-9 items-center rounded-lg border border-emerald-200 bg-white px-3 text-sm font-semibold text-emerald-700 hover:bg-emerald-50 sm:px-4">
+                        class="inline-flex h-8 items-center rounded-lg border border-emerald-200 bg-white px-2.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-50">
                         Delivered
                     </button>
                     <button type="button"
                         wire:click="openPartialReturn"
-                        class="inline-flex h-9 items-center rounded-lg border border-[#E0D6C2] bg-white px-3 text-sm font-semibold text-[#6B6459] hover:bg-[#FAF6EF] sm:px-4">
+                        class="inline-flex h-8 items-center rounded-lg border border-[#E0D6C2] bg-white px-2.5 text-xs font-semibold text-[#6B6459] hover:bg-[#FAF6EF]">
                         Partial
                     </button>
                     <button type="button"
                         wire:click="cancelAndReturn"
                         wire:confirm="Cancel &amp; return order #{{ $order->order_number }} with no delivery charge collected?"
-                        class="inline-flex h-9 items-center rounded-lg border border-rose-200 bg-white px-3 text-sm font-semibold text-rose-700 hover:bg-rose-50 sm:px-4">
+                        class="inline-flex h-8 items-center rounded-lg border border-rose-200 bg-white px-2.5 text-xs font-semibold text-rose-700 hover:bg-rose-50">
                         Cancel/Return
                     </button>
                 @endif
                 @if ($order->status === 'delivered' && ! $order->has_return)
                     <button type="button"
                         wire:click="toggleHasReturn"
-                        class="inline-flex h-9 items-center rounded-lg border border-[#E0D6C2] bg-white px-3 text-sm font-semibold text-[#6B6459] hover:bg-[#FAF6EF] sm:px-4"
+                        class="inline-flex h-8 items-center rounded-lg border border-[#E0D6C2] bg-white px-2.5 text-xs font-semibold text-[#6B6459] hover:bg-[#FAF6EF]"
                         title="Flag returned units (moves to Return Pending)">
                         H/R
                     </button>
                 @endif
                 @if ($order->has_return)
-                    @php($hasPendingReturn = (bool) $order->has_return)
-                    @php($hasReceivedReturn = $order->items->contains(fn ($item) => (bool) $item->return_received))
+                    @php $hasPendingReturn = (bool) $order->has_return; @endphp
+                    @php $hasReceivedReturn = $order->items->contains(fn ($item) => (bool) $item->return_received); @endphp
                     <button type="button"
                         wire:click="markReturnReceived"
                         @disabled(! $hasPendingReturn)
-                        class="inline-flex h-9 items-center rounded-lg border border-emerald-200 bg-white px-3 text-sm font-semibold text-emerald-700 hover:bg-emerald-50 disabled:opacity-40 sm:px-4">
+                        class="inline-flex h-8 items-center rounded-lg border border-emerald-200 bg-white px-2.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 disabled:opacity-40">
                         Received
                     </button>
                     <button type="button"
                         wire:click="undoReturnReceived"
                         @disabled(! $hasReceivedReturn)
-                        class="inline-flex h-9 items-center rounded-lg border border-amber-200 bg-white px-3 text-sm font-semibold text-amber-700 hover:bg-amber-50 disabled:opacity-40 sm:px-4">
+                        class="inline-flex h-8 items-center rounded-lg border border-amber-200 bg-white px-2.5 text-xs font-semibold text-amber-700 hover:bg-amber-50 disabled:opacity-40">
                         Undo
                     </button>
                     <button type="button"
                         wire:click="toggleHasReturn"
                         @class([
-                            'inline-flex h-9 items-center rounded-lg border px-3 text-sm font-semibold sm:px-4',
+                            'inline-flex h-8 items-center rounded-lg border px-2.5 text-xs font-semibold',
                             'border-[#C9A227] bg-[#C9A227] text-white' => $order->has_return,
                             'border-[#E0D6C2] bg-white text-[#6B6459] hover:bg-[#FAF6EF]' => ! $order->has_return,
                         ])>
                         H/R
                     </button>
                 @endif
-                <a href="{{ route('admin.orders.edit', $order) }}"
-                    class="inline-flex h-9 items-center rounded-lg border border-[#E0D6C2] bg-white px-3 text-sm text-[#6B6459] hover:bg-[#FAF6EF] sm:px-4">
-                    Edit order
-                </a>
             @endunless
-            <span @class([
-                'inline-flex h-9 items-center rounded-full border px-3 text-sm capitalize sm:px-4',
-                'border-amber-200 bg-amber-50 text-amber-800' => $order->status === 'draft',
-                'border-[#E7DFCF] bg-[#FAF6EF]' => $order->status !== 'draft',
-            ])>{{ $order->status === 'draft' ? 'Draft by AI' : $order->status }}</span>
         </div>
     </div>
 

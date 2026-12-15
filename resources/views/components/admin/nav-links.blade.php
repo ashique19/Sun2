@@ -134,18 +134,36 @@
 @endif
 
 @unless ($isModeratorOnly)
-    <a href="{{ route('admin.products') }}" wire:navigate {!! $click !!}
-        class="{{ $isMobile ? 'mt-2 ' : '' }}{{ $linkBase }} {{ $linkPad }} {{ request()->routeIs('admin.products') || request()->routeIs('admin.products.create') || request()->routeIs('admin.products.edit') || request()->routeIs('admin.products*') ? $active : $inactive }}">
-        Products
-    </a>
-    <a href="{{ route('admin.categories') }}" wire:navigate {!! $click !!}
-        class="{{ $linkBase }} {{ $linkPad }} {{ request()->routeIs('admin.categories*') ? $active : $inactive }}">
-        Categories
-    </a>
-    <a href="{{ route('admin.materials') }}" wire:navigate {!! $click !!}
-        class="{{ $linkBase }} {{ $linkPad }} {{ request()->routeIs('admin.materials*') ? $active : $inactive }}">
-        Materials
-    </a>
+    @php
+        $catalogLinks = [
+            'admin.products' => ['label' => 'Products', 'active' => request()->routeIs('admin.products*')],
+            'admin.categories' => ['label' => 'Categories', 'active' => request()->routeIs('admin.categories*')],
+            'admin.materials' => ['label' => 'Materials', 'active' => request()->routeIs('admin.materials*')],
+        ];
+    @endphp
+    @if ($isMobile)
+        <p class="{{ $sectionLabel }}">Catalog</p>
+        <div class="{{ $subGroupMobile }}">
+            @foreach ($catalogLinks as $routeName => $item)
+                <a href="{{ route($routeName) }}" wire:navigate {!! $click !!}
+                    class="{{ $linkBase }} {{ $linkPadSm }} {{ $item['active'] ? $active : $inactive }}">
+                    {{ $item['label'] }}
+                </a>
+            @endforeach
+        </div>
+    @else
+        <div class="pt-2">
+            <p class="{{ $sectionLabel }}">Catalog</p>
+            <div class="ml-3 space-y-0.5 border-l border-[#E7DFCF] pl-2">
+                @foreach ($catalogLinks as $routeName => $item)
+                    <a href="{{ route($routeName) }}" wire:navigate
+                        class="block rounded-lg px-3 {{ $linkPadSm }} {{ $item['active'] ? $active : $inactive }}">
+                        {{ $item['label'] }}
+                    </a>
+                @endforeach
+            </div>
+        </div>
+    @endif
     <a href="{{ route('admin.ai-prompts') }}" wire:navigate {!! $click !!}
         class="{{ $linkBase }} {{ $linkPad }} {{ request()->routeIs('admin.ai-prompts*') ? $active : $inactive }}">
         AI Prompts

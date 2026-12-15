@@ -48,6 +48,8 @@ class AdminOrders extends Component
 
     public bool $showSendToModal = false;
 
+    public bool $showDispatchBreakdown = false;
+
     public string $sendToCourierSlug = '';
 
     public bool $showDispatchModal = false;
@@ -1251,6 +1253,110 @@ class AdminOrders extends Component
             'courierLivePendingIds' => $courierLivePendingIds,
             'readOnly' => AdminAccess::isModeratorOnly(),
             'dateGroupCounts' => $this->dateGroupCounts(),
+            'dispatchBreakdown' => ($this->segment === 'dispatched' && $this->showDispatchBreakdown)
+                ? $this->dispatchBreakdownData()
+                : null,
         ])->title(AdminOrderSegment::label($this->segment).' Orders');
+    }
+
+    public function toggleDispatchBreakdown(): void
+    {
+        if ($this->segment !== 'dispatched') {
+            return;
+        }
+
+        $this->showDispatchBreakdown = ! $this->showDispatchBreakdown;
+    }
+
+    /**
+     * @return array{
+     *     days: list<array{
+     *         date: string,
+     *         label: string,
+     *         order_qty: int,
+     *         item_qty: int,
+     *         order_value: float,
+     *         categories: list<array{category_id: ?int, name: string, order_qty: int, item_qty: int, order_value: float}>
+     *     }>,
+     *     totals: array{order_qty: int, item_qty: int, order_value: float}
+     * }
+     */
+    private function dispatchBreakdownData(): array
+    {
+        $orders = $this->filteredOrdersQuery()
+            ->with(['items:id,order_id,product_id,quantity,line_total', 'items.product:id,category_id', 'items.product.category:id,name'])
+            ->get(['id', 'dispatch_date', 'placed_at', 'total']);
+
+        $byDate = [];
+        $totals = ['order_qty' => 0, 'item_qty' => 0, 'order_value' => 0.0];
+
+        foreach ($orders as $order) {
+            $carbon = $order->dispatch_date ?? $order->placed_at;
+            $dateKey = $carbon ? $carbon->format('Y-m-d') : 'unknown';
+            $label = $carbon ? $carbon->format('d M') : 'Unknown';
+
+            if (! isset($byDate[$dateKey])) {
+                $byDate[$dateKey] = [
+                    'date' => $dateKey,
+                    'label' => $label,
+                    'order_qty' => 0,
+                    'item_qty' => 0,
+                    'order_value' => 0.0,
+                    'categories' => [],
+                ];
+            }
+
+            $orderValue = (float) $order->total;
+            $byDate[$dateKey]['order_qty']++;
+            $byDate[$dateKey]['order_value'] += $orderValue;
+            $totals['order_qty']++;
+            $totals['order_value'] += $orderValue;
+
+            $seenCategoriesForOrder = [];
+
+            foreach ($order->items as $item) {
+                $qty = max(0, (int) $item->quantity);
+                $lineTotal = (float) $item->line_total;
+                $catId = $item->product?->category_id ? (int) $item->product->category_id : null;
+                $catKey = $catId !== null ? (string) $catId : 'none';
+                $catName = $item->product?->category?->name ?? 'Uncategorized';
+
+                $byDate[$dateKey]['item_qty'] += $qty;
+                $totals['item_qty'] += $qty;
+
+                if (! isset($byDate[$dateKey]['categories'][$catKey])) {
+                    $byDate[$dateKey]['categories'][$catKey] = [
+                        'category_id' => $catId,
+                        'name' => $catName,
+                        'order_qty' => 0,
+                        'item_qty' => 0,
+                        'order_value' => 0.0,
+                    ];
+                }
+
+                if (! isset($seenCategoriesForOrder[$catKey])) {
+                    $byDate[$dateKey]['categories'][$catKey]['order_qty']++;
+                    $seenCategoriesForOrder[$catKey] = true;
+                }
+
+                $byDate[$dateKey]['categories'][$catKey]['item_qty'] += $qty;
+                $byDate[$dateKey]['categories'][$catKey]['order_value'] += $lineTotal;
+            }
+        }
+
+        krsort($byDate);
+
+        $days = [];
+        foreach ($byDate as $day) {
+            $cats = array_values($day['categories']);
+            usort($cats, static fn (array $a, array $b): int => $b['order_value'] <=> $a['order_value']);
+            $day['categories'] = $cats;
+            $days[] = $day;
+        }
+
+        return [
+            'days' => $days,
+            'totals' => $totals,
+        ];
     }
 }

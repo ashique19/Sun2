@@ -4,6 +4,7 @@ namespace App\Livewire\Admin;
 
 use App\Models\AiPromptGroup;
 use App\Models\Category;
+use App\Models\Material;
 use App\Models\Product;
 use App\Services\Admin\GeminiClient;
 use App\Services\Admin\ProductAiImageGenerator;
@@ -953,13 +954,49 @@ class AdminProducts extends Component
         $this->message = $this->bulkAiMessage;
     }
 
+    public function setPrimaryMaterial(int $productId, ?int $materialId): void
+    {
+        $product = Product::query()->with('materials')->findOrFail($productId);
+
+        if ($materialId === null || $materialId <= 0) {
+            $product->materials()->detach();
+        } else {
+            $material = Material::query()->findOrFail($materialId);
+            $sync = [];
+
+            foreach ($product->materials as $existing) {
+                if ((int) $existing->id === (int) $material->id) {
+                    continue;
+                }
+                $sync[$existing->id] = [
+                    'quantity' => (float) ($existing->pivot->quantity ?? 1),
+                    'is_primary' => false,
+                ];
+            }
+
+            $existingTarget = $product->materials->firstWhere('id', $material->id);
+            $sync[$material->id] = [
+                'quantity' => (float) ($existingTarget?->pivot->quantity ?? 1),
+                'is_primary' => true,
+            ];
+
+            $product->materials()->sync($sync);
+        }
+
+        app(ProductUnitCostService::class)->recalculate($product->fresh());
+    }
+
     public function render()
     {
         $filters = $this->listFilters();
         $filters->remember();
 
         $products = $filters->apply(
-            Product::query()->with(['category:id,name', 'images' => fn ($q) => $q->where('is_admin_only', false)->orderBy('sort_order')->limit(1)])
+            Product::query()->with([
+                'category:id,name',
+                'materials:id,name',
+                'images' => fn ($q) => $q->where('is_admin_only', false)->orderBy('sort_order')->limit(1),
+            ])
         )
             ->orderBy('display_order')
             ->orderByDesc('id')
@@ -977,6 +1014,7 @@ class AdminProducts extends Component
         return view('livewire.admin.admin-products', [
             'products' => $products,
             'categories' => Category::query()->orderBy('name')->get(['id', 'name']),
+            'materials' => Material::query()->orderBy('name')->get(['id', 'name']),
             'aiPromptGroups' => $aiPromptGroups,
             'geminiConfigured' => app(GeminiClient::class)->isConfigured(),
         ]);

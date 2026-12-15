@@ -344,6 +344,45 @@
                                 class="rounded-full px-2 py-0.5 text-[11px] font-medium {{ $product->is_published ? 'bg-emerald-50 text-emerald-700' : 'bg-[#FAF6EF] text-[#8C8474]' }}">
                                 {{ $product->is_published ? 'Published' : 'Draft' }}
                             </button>
+                            @if ($materials->isNotEmpty())
+                                @php $primaryMaterial = $product->materials->first(); @endphp
+                                <div class="relative" x-data="{ open: false }" @click.outside="open = false">
+                                    <button type="button"
+                                        @click="open = ! open"
+                                        title="Quick change material"
+                                        aria-label="Change material"
+                                        class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium transition {{ $primaryMaterial ? 'border-[#E0D6C2] bg-[#FAF6EF] text-[#1E1E1E]' : 'border-dashed border-[#D8CDB6] bg-white text-[#8C8474]' }} hover:border-[#C9A227]">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3 w-3 shrink-0 text-[#C9A227]" aria-hidden="true">
+                                            <polygon points="12 2 2 7 12 12 22 7 12 2" />
+                                            <polyline points="2 17 12 22 22 17" />
+                                            <polyline points="2 12 12 17 22 12" />
+                                        </svg>
+                                        <span class="max-w-[7rem] truncate">{{ $primaryMaterial?->name ?? 'Material' }}</span>
+                                    </button>
+                                    <div x-show="open" x-cloak
+                                        class="absolute left-0 top-full z-40 mt-1 w-48 rounded-xl border border-[#E7DFCF] bg-white p-1 shadow-lg">
+                                        @foreach ($materials as $mat)
+                                            <button type="button"
+                                                wire:click="setPrimaryMaterial({{ $product->id }}, {{ $mat->id }})"
+                                                @click="open = false"
+                                                class="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs hover:bg-[#FAF6EF] {{ $primaryMaterial && (int) $primaryMaterial->id === (int) $mat->id ? 'font-semibold text-[#7A6114] bg-[#FAF6EF]/70' : 'text-[#1E1E1E]' }}">
+                                                <span class="truncate">{{ $mat->name }}</span>
+                                                @if ($primaryMaterial && (int) $primaryMaterial->id === (int) $mat->id)
+                                                    <span class="text-[#C9A227]">&check;</span>
+                                                @endif
+                                            </button>
+                                        @endforeach
+                                        @if ($primaryMaterial)
+                                            <button type="button"
+                                                wire:click="setPrimaryMaterial({{ $product->id }}, null)"
+                                                @click="open = false"
+                                                class="mt-0.5 flex w-full items-center rounded-lg border-t border-[#F4EFE4] px-2.5 py-1.5 text-left text-xs text-rose-600 hover:bg-rose-50">
+                                                Clear material
+                                            </button>
+                                        @endif
+                                    </div>
+                                </div>
+                            @endif
                         </div>
                     </div>
                 </div>

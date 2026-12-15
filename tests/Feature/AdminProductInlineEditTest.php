@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Livewire\Admin\AdminProducts;
+use App\Models\Material;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -174,5 +175,29 @@ class AdminProductInlineEditTest extends TestCase
             ->assertSee('মালা+দুল');
 
         $this->assertSame('মালা+দুল', $product->fresh()->price_unit);
+    }
+
+    #[Test]
+    public function quick_material_dropdown_updates_primary_material(): void
+    {
+        $this->actingAs($this->adminUser());
+        $product = $this->product();
+        $material = Material::query()->create([
+            'name' => 'পিতল (Brass)',
+            'unit' => 'pcs',
+            'unit_cost' => 120,
+            'stock_quantity' => 50,
+        ]);
+
+        Livewire::test(AdminProducts::class)
+            ->call('setPrimaryMaterial', $product->id, $material->id)
+            ->assertSee('পিতল (Brass)');
+
+        $this->assertSame($material->id, $product->fresh(['materials'])->materials->first()?->id);
+
+        Livewire::test(AdminProducts::class)
+            ->call('setPrimaryMaterial', $product->id, null);
+
+        $this->assertCount(0, $product->fresh(['materials'])->materials);
     }
 }

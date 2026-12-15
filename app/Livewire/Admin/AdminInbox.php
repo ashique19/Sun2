@@ -2751,15 +2751,20 @@ class AdminInbox extends Component
         $categoryReplyNotes = [];
         if ($selectedConversation) {
             foreach ($selectedConversation->messages as $threadMessage) {
-                $cat = $threadMessage->matchedProduct?->category;
-                $rawNotes = trim((string) ($cat?->ai_reply_notes ?? ''));
-                if (! $cat || $rawNotes === '' || isset($categoryReplyNotes[$cat->id])) {
+                $product = $threadMessage->matchedProduct;
+                $cat = $product?->category;
+                $primaryMaterial = $product?->materials?->first();
+                $rawCatNotes = trim((string) ($cat?->ai_reply_notes ?? ''));
+                $rawMatNotes = trim((string) ($primaryMaterial?->ai_reply_notes ?? ''));
+                $groupKey = ($cat?->id ?? 0).':'.($primaryMaterial?->id ?? 0);
+                if (($rawCatNotes === '' && $rawMatNotes === '') || isset($categoryReplyNotes[$groupKey])) {
                     continue;
                 }
-                $bullets = CategoryKnowledgeQuestions::bulletsForInbox($rawNotes);
+                $bullets = CategoryKnowledgeQuestions::mergedBulletsForInbox($rawCatNotes, $rawMatNotes);
                 if ($bullets !== []) {
-                    $categoryReplyNotes[$cat->id] = [
-                        'category' => $cat->name,
+                    $label = collect([$cat?->name, $primaryMaterial?->name])->filter()->implode(' · ');
+                    $categoryReplyNotes[$groupKey] = [
+                        'category' => $label !== '' ? $label : 'Product Q&A',
                         'bullets' => array_slice($bullets, 0, 8),
                     ];
                 }

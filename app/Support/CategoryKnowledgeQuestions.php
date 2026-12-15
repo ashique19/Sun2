@@ -160,4 +160,26 @@ class CategoryKnowledgeQuestions
             preg_split('/\r\n|\r|\n/', $raw) ?: [],
         )));
     }
+
+    /**
+     * Merge Category Q&A with Primary Material Q&A (Material overrides Category for the same question).
+     *
+     * @return list<string>
+     */
+    public static function mergedBulletsForInbox(?string $categoryRaw, ?string $materialRaw): array
+    {
+        $catQa = self::parseAnswers($categoryRaw);
+        $matQa = self::parseAnswers($materialRaw);
+
+        if ($catQa !== [] || $matQa !== []) {
+            $merged = array_merge($catQa, $matQa);
+
+            return array_values($merged);
+        }
+
+        return array_values(array_unique(array_merge(
+            self::bulletsForInbox($categoryRaw),
+            self::bulletsForInbox($materialRaw),
+        )));
+    }
 }

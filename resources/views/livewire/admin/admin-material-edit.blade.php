@@ -40,6 +40,91 @@
                 <label class="mb-1 block text-sm font-medium">Notes</label>
                 <textarea wire:model="notes" rows="2" class="w-full rounded-lg border border-[#E0D6C2] px-4 py-2 text-sm"></textarea>
             </div>
+            <div class="sm:col-span-2 space-y-3 rounded-xl border border-[#EFE7D6] bg-[#FAF6EF]/50 p-3.5 sm:p-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <label class="block text-sm font-semibold text-[#1E1E1E]">Material Q&amp;A (Inbox Knowledge)</label>
+                        <p class="text-xs text-[#8C8474]">Overrides Category Q&amp;A for products using this material.</p>
+                    </div>
+                    <button type="button"
+                        wire:click="$toggle('showManageQuestions')"
+                        class="rounded-lg border border-[#E0D6C2] bg-white px-2.5 py-1 text-xs font-medium text-[#6B6459] hover:border-[#C9A227] hover:text-[#C9A227]">
+                        {{ $showManageQuestions ? 'Done managing' : 'Manage questions' }}
+                    </button>
+                </div>
+
+                @if ($showManageQuestions)
+                    <div class="space-y-2.5 rounded-lg border border-[#E7DFCF] bg-white p-3">
+                        <p class="text-xs font-semibold text-[#1E1E1E]">Shared Question List (all categories &amp; materials)</p>
+                        <div class="flex gap-2">
+                            <input type="text"
+                                wire:model="newQuestionText"
+                                wire:keydown.enter.prevent="addMasterQuestion"
+                                placeholder="Add a new question…"
+                                class="min-w-0 flex-1 rounded-lg border border-[#E0D6C2] px-3 py-1.5 text-xs focus:border-[#C9A227] focus:outline-none">
+                            <button type="button"
+                                wire:click="addMasterQuestion"
+                                class="shrink-0 rounded-lg bg-[#C9A227] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#b8931f]">
+                                + Add
+                            </button>
+                        </div>
+                        <div class="divide-y divide-[#F4EFE4] text-xs">
+                            @foreach ($masterQuestions as $mq)
+                                <div class="flex items-center justify-between gap-2 py-1.5" wire:key="mat-master-q-{{ $mq['id'] }}">
+                                    <span class="text-[#1E1E1E]">{{ $mq['question'] }}</span>
+                                    <button type="button"
+                                        wire:click="deleteMasterQuestion('{{ $mq['id'] }}')"
+                                        wire:confirm="Delete this question from the shared list?"
+                                        class="shrink-0 text-rose-600 hover:underline">
+                                        Delete
+                                    </button>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+
+                <div class="space-y-2">
+                    <select wire:model.live="selectedQuestionId"
+                        class="w-full rounded-lg border border-[#E0D6C2] bg-white px-3 py-2 text-sm focus:border-[#C9A227] focus:outline-none">
+                        <option value="">Select a question…</option>
+                        @foreach ($masterQuestions as $mq)
+                            <option value="{{ $mq['id'] }}">
+                                {{ $mq['question'] }}{{ isset($qaAnswers[$mq['id']]) ? ' ✓' : '' }}
+                            </option>
+                        @endforeach
+                    </select>
+                    <textarea wire:model="answerInput" rows="2"
+                        placeholder="Write this material's answer for the selected question…"
+                        class="w-full rounded-lg border border-[#E0D6C2] bg-white px-3 py-2 text-sm focus:border-[#C9A227] focus:outline-none"></textarea>
+                    <button type="button"
+                        wire:click="saveQaAnswer"
+                        @disabled($selectedQuestionId === '')
+                        class="rounded-lg bg-[#1E1E1E] px-4 py-1.5 text-xs font-semibold text-white hover:bg-black disabled:opacity-40">
+                        Save answer
+                    </button>
+                </div>
+
+                @if ($qaAnswers !== [])
+                    @php
+                        $questionLabels = collect($masterQuestions)->pluck('question', 'id')->all();
+                    @endphp
+                    <div class="space-y-2 border-t border-[#E7DFCF] pt-3">
+                        @foreach ($qaAnswers as $qid => $ans)
+                            <div class="rounded-lg border border-[#E7DFCF] bg-white p-2.5 text-xs" wire:key="mat-qa-{{ $qid }}">
+                                <div class="flex items-start justify-between gap-2">
+                                    <p class="font-semibold text-[#1E1E1E]">{{ $questionLabels[$qid] ?? $qid }}</p>
+                                    <div class="flex shrink-0 items-center gap-2">
+                                        <button type="button" wire:click="editQaAnswer('{{ $qid }}')" class="text-[#C9A227] hover:underline">Edit</button>
+                                        <button type="button" wire:click="removeQaAnswer('{{ $qid }}')" class="text-rose-600 hover:underline">Remove</button>
+                                    </div>
+                                </div>
+                                <p class="mt-1 whitespace-pre-line text-[#6B6459]">{{ $ans }}</p>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
         </div>
 
         <div class="flex flex-wrap items-center gap-3 pt-2">

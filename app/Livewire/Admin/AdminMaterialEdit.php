@@ -4,6 +4,7 @@ namespace App\Livewire\Admin;
 
 use App\Models\Material;
 use App\Services\Admin\ProductUnitCostService;
+use App\Support\CategoryKnowledgeQuestions;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -24,6 +25,17 @@ class AdminMaterialEdit extends Component
 
     public string $notes = '';
 
+    /** @var array<string, string> */
+    public array $qaAnswers = [];
+
+    public string $selectedQuestionId = '';
+
+    public string $answerInput = '';
+
+    public bool $showManageQuestions = false;
+
+    public string $newQuestionText = '';
+
     public string $receive_quantity = '';
 
     public string $receive_total_cost = '';
@@ -42,6 +54,83 @@ class AdminMaterialEdit extends Component
             $this->unit_cost = (string) round((float) $material->unit_cost, 2);
             $this->stock_quantity = (string) round((float) $material->stock_quantity, 3);
             $this->notes = (string) ($material->notes ?? '');
+            $this->qaAnswers = CategoryKnowledgeQuestions::parseAnswers($material->ai_reply_notes);
+        }
+    }
+
+    public function updatedSelectedQuestionId(string $value): void
+    {
+        $this->answerInput = $this->qaAnswers[$value] ?? '';
+    }
+
+    public function editQaAnswer(string $questionId): void
+    {
+        $this->selectedQuestionId = $questionId;
+        $this->answerInput = $this->qaAnswers[$questionId] ?? '';
+    }
+
+    public function saveQaAnswer(): void
+    {
+        $qid = trim($this->selectedQuestionId);
+        $answer = trim($this->answerInput);
+
+        if ($qid === '' || $answer === '') {
+            return;
+        }
+
+        $this->qaAnswers[$qid] = $answer;
+        $this->selectedQuestionId = '';
+        $this->answerInput = '';
+
+        if ($this->material) {
+            $this->material->update([
+                'ai_reply_notes' => CategoryKnowledgeQuestions::encodeAnswers($this->qaAnswers),
+            ]);
+        }
+    }
+
+    public function removeQaAnswer(string $questionId): void
+    {
+        unset($this->qaAnswers[$questionId]);
+
+        if ($this->selectedQuestionId === $questionId) {
+            $this->answerInput = '';
+        }
+
+        if ($this->material) {
+            $this->material->update([
+                'ai_reply_notes' => CategoryKnowledgeQuestions::encodeAnswers($this->qaAnswers),
+            ]);
+        }
+    }
+
+    public function addMasterQuestion(): void
+    {
+        $text = trim($this->newQuestionText);
+        if ($text === '') {
+            return;
+        }
+
+        $created = CategoryKnowledgeQuestions::add($text);
+        $this->newQuestionText = '';
+        $this->selectedQuestionId = $created['id'];
+        $this->answerInput = $this->qaAnswers[$created['id']] ?? '';
+    }
+
+    public function deleteMasterQuestion(string $questionId): void
+    {
+        CategoryKnowledgeQuestions::delete($questionId);
+        unset($this->qaAnswers[$questionId]);
+
+        if ($this->selectedQuestionId === $questionId) {
+            $this->selectedQuestionId = '';
+            $this->answerInput = '';
+        }
+
+        if ($this->material) {
+            $this->material->update([
+                'ai_reply_notes' => CategoryKnowledgeQuestions::encodeAnswers($this->qaAnswers),
+            ]);
         }
     }
 
@@ -68,6 +157,12 @@ class AdminMaterialEdit extends Component
             'notes' => ['nullable', 'string', 'max:2000'],
         ]);
 
+        if (trim($this->selectedQuestionId) !== '' && trim($this->answerInput) !== '') {
+            $this->qaAnswers[trim($this->selectedQuestionId)] = trim($this->answerInput);
+            $this->selectedQuestionId = '';
+            $this->answerInput = '';
+        }
+
         $payload = [
             'name' => $validated['name'],
             'sku' => $validated['sku'] !== '' ? $validated['sku'] : null,
@@ -75,6 +170,7 @@ class AdminMaterialEdit extends Component
             'unit_cost' => round((float) $validated['unit_cost'], 2),
             'stock_quantity' => round((float) $validated['stock_quantity'], 3),
             'notes' => $validated['notes'] !== '' ? $validated['notes'] : null,
+            'ai_reply_notes' => CategoryKnowledgeQuestions::encodeAnswers($this->qaAnswers),
         ];
 
         $costChanged = false;
@@ -154,6 +250,7 @@ class AdminMaterialEdit extends Component
     {
         return view('livewire.admin.admin-material-edit', [
             'canDelete' => $this->material && ! $this->material->products()->exists(),
+            'masterQuestions' => CategoryKnowledgeQuestions::all(),
         ])->title($this->title());
     }
 }

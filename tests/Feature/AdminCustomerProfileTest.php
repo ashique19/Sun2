@@ -130,4 +130,20 @@ class AdminCustomerProfileTest extends TestCase
 
         $this->assertTrue(Hash::check('OldPass123!', $customer->fresh()->password));
     }
+
+    #[Test]
+    public function customer_profile_reset_to_random_pin_generates_6_digits_and_whatsapp_link(): void
+    {
+        $this->actingAs($this->adminUser());
+        $customer = $this->customerUser();
+
+        $component = Livewire::test(AdminCustomerShow::class, ['user' => $customer])
+            ->call('resetToRandomPin')
+            ->assertSee('Send on WhatsApp');
+
+        $pin = (string) $component->get('generatedPassword');
+        $this->assertMatchesRegularExpression('/^\d{6}$/', $pin);
+        $this->assertTrue(Hash::check($pin, $customer->fresh()->password));
+        $this->assertStringContainsString('https://wa.me/', (string) $component->get('resetPasswordWhatsappUrl'));
+    }
 }

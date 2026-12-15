@@ -6,7 +6,9 @@
             <p class="text-sm text-[#8C8474] mt-1">Customer profile</p>
         </div>
         <div class="flex items-center gap-1.5 overflow-x-auto sm:gap-2">
-            <button type="button" wire:click="openResetPasswordModal"
+            <button type="button"
+                wire:click="resetToRandomPin"
+                wire:confirm="Reset password for {{ $displayName }} to a random 6-digit number?"
                 class="shrink-0 whitespace-nowrap rounded-lg border border-[#E0D6C2] bg-white px-2.5 py-1.5 text-xs font-medium text-[#6B6459] hover:bg-[#FAF6EF] sm:px-4 sm:py-2 sm:text-sm">
                 Reset password
             </button>
@@ -22,7 +24,17 @@
     </div>
 
     @if ($message)
-        <div class="rounded-lg bg-emerald-50 text-emerald-700 text-sm px-4 py-3 mb-4">{{ $message }}</div>
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+            <span>{{ $message }}</span>
+            @if ($resetPasswordWhatsappUrl)
+                <a href="{{ $resetPasswordWhatsappUrl }}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex shrink-0 items-center rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700">
+                    Send on WhatsApp
+                </a>
+            @endif
+        </div>
     @endif
     @if ($error)
         <div class="rounded-lg bg-rose-50 text-rose-700 text-sm px-4 py-3 mb-4">{{ $error }}</div>

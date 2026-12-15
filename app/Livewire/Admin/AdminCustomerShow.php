@@ -37,6 +37,10 @@ class AdminCustomerShow extends Component
 
     public ?string $message = null;
 
+    public ?string $generatedPassword = null;
+
+    public ?string $resetPasswordWhatsappUrl = null;
+
     public ?string $error = null;
 
     public function mount(User $user): void
@@ -94,6 +98,40 @@ class AdminCustomerShow extends Component
 
         $this->closeResetPasswordModal();
         $this->message = 'Password reset for '.$this->customer->name.'.';
+    }
+
+    public function resetToRandomPin(): void
+    {
+        AdminAccess::ensureStaffAdmin();
+
+        $this->message = null;
+        $this->error = null;
+        $this->generatedPassword = null;
+        $this->resetPasswordWhatsappUrl = null;
+
+        $pin = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+
+        $this->customer->update([
+            'password' => $pin,
+        ]);
+
+        $this->generatedPassword = $pin;
+        $phone = trim($this->displayPhone !== '' ? $this->displayPhone : (string) ($this->customer->phone ?? ''));
+        $digits = preg_replace('/\D+/', '', $phone) ?? '';
+
+        if ($digits !== '' && $phone !== '') {
+            $waNumber = str_starts_with($digits, '88') ? $digits : '88'.ltrim($digits, '0');
+            $loginUrl = route('login');
+            $waText = "আসসালামু আলাইকুম {$this->displayName}! আপনার সুন্দরিতমা একাউন্টের নতুন পাসওয়ার্ড:\n"
+                ."লগইন লিংক: {$loginUrl}\n"
+                ."ফোন নাম্বার: {$phone}\n"
+                ."পাসওয়ার্ড: {$pin}";
+
+            $this->resetPasswordWhatsappUrl = 'https://wa.me/'.$waNumber.'?text='.rawurlencode($waText);
+            $this->message = "Password reset to {$pin} for {$this->displayName}. Send this password to the customer on WhatsApp?";
+        } else {
+            $this->message = "Password reset to {$pin} for {$this->displayName}.";
+        }
     }
 
     public function render()

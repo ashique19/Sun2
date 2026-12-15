@@ -39,33 +39,42 @@
             <div class="flex items-center justify-between gap-3 border-b border-[#E7DFCF] bg-[#FAF6EF] px-4 py-2.5">
                 <div>
                     <h2 class="text-sm font-semibold text-[#1E1E1E]">Dispatch Date &amp; Category Breakdown</h2>
-                    <p class="text-[11px] text-[#8C8474]">Tap + on any dispatch date to view category-wise orders, items, and value.</p>
+                    <p class="text-[11px] text-[#8C8474]">Tap a date or category to filter orders below.</p>
                 </div>
-                <button type="button"
-                    wire:click="toggleDispatchBreakdown"
-                    class="rounded-md px-2 py-1 text-sm leading-none text-[#8C8474] hover:text-[#1E1E1E]"
-                    aria-label="Close breakdown">
-                    &times;
-                </button>
+                <div class="flex items-center gap-2">
+                    @if ($dispatchDateFilter !== '' || $dispatchCategoryFilter !== '')
+                        <button type="button"
+                            wire:click="clearDispatchBreakdownFilter"
+                            class="rounded-full border border-[#C9A227] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#7A6114] hover:bg-[#FAF6EF]">
+                            Clear filter
+                        </button>
+                    @endif
+                    <button type="button"
+                        wire:click="toggleDispatchBreakdown"
+                        class="rounded-md px-2 py-1 text-sm leading-none text-[#8C8474] hover:text-[#1E1E1E]"
+                        aria-label="Close breakdown">
+                        &times;
+                    </button>
+                </div>
             </div>
             <div class="overflow-x-auto">
                 <table class="w-full text-xs sm:text-sm">
                     <thead class="border-b border-[#E7DFCF] bg-[#FAF6EF]/60 text-[11px] uppercase tracking-wide text-[#8C8474]">
                         <tr>
                             <th class="px-2 py-2 text-left font-medium">Dispatch Date</th>
-                            <th class="px-2 py-2 text-right font-medium">Orders</th>
-                            <th class="px-2 py-2 text-right font-medium">Items</th>
-                            <th class="px-2 py-2 text-right font-medium">Value (৳)</th>
+                            <th class="px-2 py-2 text-right font-medium">O.Q.</th>
+                            <th class="px-2 py-2 text-right font-medium">O.V.</th>
                         </tr>
                     </thead>
                     @forelse ($dispatchBreakdown['days'] as $day)
                         @php
                             $canExpand = $day['categories'] !== [];
+                            $isDayActive = $dispatchDateFilter === $day['date'] && $dispatchCategoryFilter === '';
                         @endphp
-                        <tbody x-data="{ open: false }"
+                        <tbody x-data="{ open: {{ $dispatchDateFilter === $day['date'] ? 'true' : 'false' }} }"
                             class="divide-y divide-[#E7DFCF] border-b border-[#E7DFCF] last:border-b-0"
                             wire:key="dispatch-day-group-{{ $day['date'] }}">
-                            <tr class="hover:bg-[#FAF6EF]/50">
+                            <tr class="{{ $isDayActive ? 'bg-amber-50/80' : 'hover:bg-[#FAF6EF]/50' }}">
                                 <td class="px-2 py-2 font-medium tabular-nums">
                                     <div class="flex items-center gap-1.5">
                                         @if ($canExpand)
@@ -80,23 +89,34 @@
                                         @else
                                             <span class="inline-flex h-5 w-5 shrink-0" aria-hidden="true"></span>
                                         @endif
-                                        <span>{{ $day['label'] }}</span>
+                                        <button type="button"
+                                            wire:click="filterByDispatchBreakdown('{{ $day['date'] }}')"
+                                            class="text-left underline decoration-[#E0D6C2] underline-offset-2 hover:text-[#C9A227] {{ $isDayActive ? 'text-[#7A6114] font-semibold' : '' }}">
+                                            {{ $day['label'] }}
+                                        </button>
                                     </div>
                                 </td>
                                 <td class="px-2 py-2 text-right tabular-nums">{{ number_format($day['order_qty']) }}</td>
-                                <td class="px-2 py-2 text-right tabular-nums">{{ number_format($day['item_qty']) }}</td>
                                 <td class="px-2 py-2 text-right tabular-nums">{{ number_format($day['order_value'], 0) }}</td>
                             </tr>
                             @foreach ($day['categories'] as $categoryRow)
+                                @php
+                                    $catFilterValue = $categoryRow['category_id'] !== null ? (string) $categoryRow['category_id'] : 'none';
+                                    $isCatActive = $dispatchDateFilter === $day['date'] && $dispatchCategoryFilter === $catFilterValue;
+                                @endphp
                                 <tr x-show="open"
                                     x-cloak
-                                    class="bg-[#FAF6EF]/40 text-[#6B6459]"
-                                    wire:key="dispatch-day-cat-{{ $day['date'] }}-{{ $categoryRow['category_id'] ?? 'none' }}">
+                                    class="{{ $isCatActive ? 'bg-amber-50 text-[#7A6114] font-medium' : 'bg-[#FAF6EF]/40 text-[#6B6459] hover:bg-[#FAF6EF]' }}"
+                                    wire:key="dispatch-day-cat-{{ $day['date'] }}-{{ $catFilterValue }}">
                                     <td class="px-2 py-1.5 pl-8">
-                                        <span class="block truncate text-[11px] sm:text-xs" title="{{ $categoryRow['name'] }}">{{ $categoryRow['name'] }}</span>
+                                        <button type="button"
+                                            wire:click="filterByDispatchBreakdown('{{ $day['date'] }}', '{{ $catFilterValue }}')"
+                                            class="block max-w-full truncate text-left text-[11px] sm:text-xs underline decoration-[#E0D6C2] underline-offset-2 hover:text-[#C9A227]"
+                                            title="{{ $categoryRow['name'] }}">
+                                            {{ $categoryRow['name'] }}
+                                        </button>
                                     </td>
                                     <td class="px-2 py-1.5 text-right tabular-nums text-[11px] sm:text-xs">{{ number_format($categoryRow['order_qty']) }}</td>
-                                    <td class="px-2 py-1.5 text-right tabular-nums text-[11px] sm:text-xs">{{ number_format($categoryRow['item_qty']) }}</td>
                                     <td class="px-2 py-1.5 text-right tabular-nums text-[11px] sm:text-xs">{{ number_format($categoryRow['order_value'], 0) }}</td>
                                 </tr>
                             @endforeach
@@ -104,7 +124,7 @@
                     @empty
                         <tbody>
                             <tr>
-                                <td colspan="4" class="px-3 py-6 text-center text-[#8C8474]">No dispatched orders found.</td>
+                                <td colspan="3" class="px-3 py-6 text-center text-[#8C8474]">No dispatched orders found.</td>
                             </tr>
                         </tbody>
                     @endforelse
@@ -113,7 +133,6 @@
                             <tr>
                                 <td class="px-2 py-2">Total</td>
                                 <td class="px-2 py-2 text-right tabular-nums">{{ number_format($dispatchBreakdown['totals']['order_qty']) }}</td>
-                                <td class="px-2 py-2 text-right tabular-nums">{{ number_format($dispatchBreakdown['totals']['item_qty']) }}</td>
                                 <td class="px-2 py-2 text-right tabular-nums">{{ number_format($dispatchBreakdown['totals']['order_value'], 0) }}</td>
                             </tr>
                         </tfoot>

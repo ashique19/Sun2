@@ -50,6 +50,10 @@ class AdminOrders extends Component
 
     public bool $showDispatchBreakdown = false;
 
+    public string $dispatchDateFilter = '';
+
+    public string $dispatchCategoryFilter = '';
+
     public string $sendToCourierSlug = '';
 
     public bool $showDispatchModal = false;
@@ -1001,7 +1005,7 @@ class AdminOrders extends Component
             ->all();
     }
 
-    private function filteredOrdersQuery(): Builder
+    private function filteredOrdersQuery(bool $applyBreakdownFilter = true): Builder
     {
         $query = AdminOrderSegment::apply(
             Order::query()
@@ -1018,6 +1022,10 @@ class AdminOrders extends Component
 
         $this->applyDateRangeFilter($query);
 
+        if ($applyBreakdownFilter && $this->segment === 'dispatched') {
+            $this->applyDispatchBreakdownFilter($query);
+        }
+
         // Dispatched: newest dispatch date first (for date grouping).
         // Other segments: newest order date first.
         if ($this->segment === 'dispatched') {
@@ -1025,6 +1033,37 @@ class AdminOrders extends Component
         }
 
         return $query->latest('placed_at')->latest('id');
+    }
+
+    private function applyDispatchBreakdownFilter(Builder $query): void
+    {
+        $date = $this->normalizedDate($this->dispatchDateFilter);
+        if ($date !== '') {
+            $start = Carbon::createFromFormat('Y-m-d', $date, 'Asia/Dhaka')->startOfDay()->timezone('UTC');
+            $end = Carbon::createFromFormat('Y-m-d', $date, 'Asia/Dhaka')->endOfDay()->timezone('UTC');
+
+            $query->where(function (Builder $q) use ($start, $end) {
+                $q->whereBetween('dispatch_date', [$start, $end])
+                    ->orWhere(function (Builder $fallback) use ($start, $end) {
+                        $fallback->whereNull('dispatch_date')
+                            ->whereBetween('placed_at', [$start, $end]);
+                    });
+            });
+        }
+
+        $category = trim($this->dispatchCategoryFilter);
+        if ($category === 'none') {
+            $query->where(function (Builder $q) {
+                $q->whereDoesntHave('items')
+                    ->orWhereHas('items', function (Builder $itemQ) {
+                        $itemQ->whereNull('product_id')
+                            ->orWhereHas('product', fn (Builder $p) => $p->whereNull('category_id'));
+                    });
+            });
+        } elseif ($category !== '' && ctype_digit($category)) {
+            $categoryId = (int) $category;
+            $query->whereHas('items.product', fn (Builder $p) => $p->where('category_id', $categoryId));
+        }
     }
 
     private function applyDateRangeFilter(Builder $query): void
@@ -1268,6 +1307,30 @@ class AdminOrders extends Component
         $this->showDispatchBreakdown = ! $this->showDispatchBreakdown;
     }
 
+    public function filterByDispatchBreakdown(string $date, string $category = ''): void
+    {
+        if ($this->segment !== 'dispatched') {
+            return;
+        }
+
+        if ($this->dispatchDateFilter === $date && $this->dispatchCategoryFilter === $category) {
+            $this->clearDispatchBreakdownFilter();
+
+            return;
+        }
+
+        $this->dispatchDateFilter = $date;
+        $this->dispatchCategoryFilter = $category;
+        $this->resetPage();
+    }
+
+    public function clearDispatchBreakdownFilter(): void
+    {
+        $this->dispatchDateFilter = '';
+        $this->dispatchCategoryFilter = '';
+        $this->resetPage();
+    }
+
     /**
      * @return array{
      *     days: list<array{
@@ -1283,7 +1346,7 @@ class AdminOrders extends Component
      */
     private function dispatchBreakdownData(): array
     {
-        $orders = $this->filteredOrdersQuery()
+        $orders = $this->filteredOrdersQuery(false)
             ->with(['items:id,order_id,product_id,quantity,line_total', 'items.product:id,category_id', 'items.product.category:id,name'])
             ->get(['id', 'dispatch_date', 'placed_at', 'subtotal', 'total']);
 

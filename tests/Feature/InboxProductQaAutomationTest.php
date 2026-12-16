@@ -180,4 +180,50 @@ class InboxProductQaAutomationTest extends TestCase
 
         $this->assertNull($matched);
     }
+
+    public function test_does_not_reply_when_no_recent_product_in_session(): void
+    {
+        $category = Category::query()->create([
+            'name' => 'পাহাড়ি আলছড়া',
+            'slug' => 'pahari-alchora-old',
+            'ai_reply_notes' => CategoryKnowledgeQuestions::encodeAnswers([
+                'water_care' => 'পানি লাগলে মুছে নিবেন।',
+            ]),
+            'is_active' => true,
+            'is_homepage' => true,
+        ]);
+
+        $product = Product::query()->create([
+            'category_id' => $category->id,
+            'name' => 'Old Necklace',
+            'slug' => 'old-necklace',
+            'price' => 1000,
+            'purchase_price' => 400,
+            'stock_quantity' => 5,
+            'is_published' => true,
+        ]);
+
+        $conversation = $this->createConversation();
+        ChannelMessage::query()->create([
+            'channel_conversation_id' => $conversation->id,
+            'direction' => ChannelMessage::DIRECTION_INBOUND,
+            'matched_product_id' => $product->id,
+            'sent_at' => now()->subHours(5),
+        ]);
+
+        $inbound = ChannelMessage::query()->create([
+            'channel_conversation_id' => $conversation->id,
+            'direction' => ChannelMessage::DIRECTION_INBOUND,
+            'body' => 'পানি লাগলে নষ্ট হবে?',
+            'sent_at' => now(),
+        ]);
+
+        $replies = Mockery::mock(ChannelReplyService::class);
+        $replies->shouldNotReceive('sendText');
+        $this->app->instance(ChannelReplyService::class, $replies);
+
+        $sent = app(InboxProductQaAutomationService::class)->reply($conversation, $inbound);
+
+        $this->assertNull($sent);
+    }
 }

@@ -100,6 +100,12 @@ class AdminInbox extends Component
     public ?string $lastSyncedAt = null;
 
     /**
+     * Highest channel_messages.id rendered by this Livewire instance.
+     * Used by pollDbUpdates() to detect webhook-delivered messages without Graph calls.
+     */
+    public int $lastSeenMessageId = 0;
+
+    /**
      * Last Graph sync failure message (kept until the next success).
      */
     public ?string $lastSyncError = null;
@@ -1801,6 +1807,47 @@ class AdminInbox extends Component
         return max(3, min(15, (int) config('channels.inbox.graph_poll_open_thread_seconds', 5)));
     }
 
+    public function dbPollSeconds(): int
+    {
+        if ($this->realtimeEnabled()) {
+            return 0;
+        }
+
+        return max(1, min(10, (int) config('channels.inbox.db_poll_seconds', 2)));
+    }
+
+    /**
+     * Fast DB-only check for webhook-delivered or staff-sent messages while
+     * the browser tab is visible. Skips render when no new message exists so
+     * typing in the composer is never interrupted.
+     */
+    public function pollDbUpdates(): void
+    {
+        AdminAccess::ensureStaffAdmin();
+
+        $latestId = (int) (ChannelMessage::query()->max('id') ?? 0);
+
+        if ($latestId <= $this->lastSeenMessageId) {
+            $this->skipRender();
+
+            return;
+        }
+
+        $previousId = $this->lastSeenMessageId;
+        $this->lastSeenMessageId = $latestId;
+
+        if ($this->selectedConversationId) {
+            $hasNewInOpenThread = ChannelMessage::query()
+                ->where('channel_conversation_id', $this->selectedConversationId)
+                ->where('id', '>', $previousId)
+                ->exists();
+
+            if ($hasNewInOpenThread) {
+                $this->touchOpenThreadAfterSync(['messages' => 1]);
+            }
+        }
+    }
+
     public function clearFilters(): void
     {
         $this->channel = '';
@@ -2771,6 +2818,8 @@ class AdminInbox extends Component
             }
         }
 
+        $this->lastSeenMessageId = (int) (ChannelMessage::query()->max('id') ?? 0);
+
         return view('livewire.admin.admin-inbox', [
             'conversations' => $conversations,
             'selectedConversation' => $selectedConversation,
@@ -2803,6 +2852,7 @@ class AdminInbox extends Component
             'threadLookbackHours' => $lookbackHours,
             'realtimeEnabled' => $this->realtimeEnabled(),
             'graphPollSeconds' => $this->graphPollSeconds(),
+            'dbPollSeconds' => $this->dbPollSeconds(),
             'openThreadPollSeconds' => $this->selectedConversationId
                 && $selectedConversation
                 && $selectedConversation->channel === ChannelConversation::CHANNEL_MESSENGER

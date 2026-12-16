@@ -48,6 +48,14 @@
         data-inbox-realtime="{{ $realtimeEnabled ? '1' : '0' }}"
         data-graph-poll-seconds="{{ $graphPollSeconds }}"
     ></div>
+    @if ($dbPollSeconds > 0)
+        <div
+            wire:poll.{{ $dbPollSeconds }}s.visible="pollDbUpdates"
+            class="pointer-events-none fixed bottom-0 left-[2px] z-[60] h-px w-px opacity-0"
+            aria-hidden="true"
+            data-db-poll-seconds="{{ $dbPollSeconds }}"
+        ></div>
+    @endif
     @if ($openThreadPollSeconds > 0)
         <div
             wire:poll.{{ $openThreadPollSeconds }}s.visible="pollOpenThreadFromFacebook"

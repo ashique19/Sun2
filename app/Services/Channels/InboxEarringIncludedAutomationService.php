@@ -215,6 +215,7 @@ class InboxEarringIncludedAutomationService
         if ($productId <= 0) {
             $recent = ChannelMessage::query()
                 ->where('channel_conversation_id', $conversation->id)
+                ->where('sent_at', '>=', now()->subHours(24))
                 ->orderByDesc('id')
                 ->limit(25)
                 ->get(['id', 'matched_product_id', 'raw_payload']);

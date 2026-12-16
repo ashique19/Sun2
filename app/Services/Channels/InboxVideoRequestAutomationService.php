@@ -143,6 +143,7 @@ class InboxVideoRequestAutomationService
         if ($productId <= 0) {
             $productId = (int) (ChannelMessage::query()
                 ->where('channel_conversation_id', $conversation->id)
+                ->where('sent_at', '>=', now()->subHours(24))
                 ->whereNotNull('matched_product_id')
                 ->orderByDesc('id')
                 ->value('matched_product_id') ?? 0);

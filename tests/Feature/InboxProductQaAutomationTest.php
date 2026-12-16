@@ -208,7 +208,7 @@ class InboxProductQaAutomationTest extends TestCase
             'channel_conversation_id' => $conversation->id,
             'direction' => ChannelMessage::DIRECTION_INBOUND,
             'matched_product_id' => $product->id,
-            'sent_at' => now()->subHours(5),
+            'sent_at' => now()->subHours(25),
         ]);
 
         $inbound = ChannelMessage::query()->create([

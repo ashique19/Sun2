@@ -35,7 +35,7 @@ class ProductUnitCostService
 
         $headsTotal = round((float) $product->costHeads->sum('amount'), 2);
 
-        if ($product->materials->isNotEmpty()) {
+        if ($product->materials->isNotEmpty() && $materialsTotal > 0) {
             if ($primaryTotal === null) {
                 $first = $product->materials->first();
                 $primaryTotal = round((float) $first->pivot->quantity * (float) $first->unit_cost, 2);

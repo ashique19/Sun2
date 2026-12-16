@@ -164,14 +164,9 @@
                 <div>
                     <label class="block text-sm font-medium mb-1">Main cost / purchase price (&#2547;)</label>
                     <input type="number" min="0" step="1" wire:model.live="purchase_price"
-                        @disabled($hasBomMaterials)
-                        class="w-full rounded-lg border border-[#E0D6C2] px-4 py-2 text-sm disabled:bg-[#FAF6EF] disabled:text-[#8C8474]">
+                        class="w-full rounded-lg border border-[#E0D6C2] px-4 py-2 text-sm">
                     <p class="mt-1 text-xs text-[#8C8474]">
-                        @if ($hasBomMaterials)
-                            Set by the primary material on the BOM below.
-                        @else
-                            Supplier buy price or main material. Total unit cost can include packaging heads below.
-                        @endif
+                        Supplier buy price or main material. Total unit cost can include packaging heads below.
                     </p>
                 </div>
                 <div>

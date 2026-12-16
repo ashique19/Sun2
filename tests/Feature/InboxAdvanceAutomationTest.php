@@ -244,6 +244,31 @@ class InboxAdvanceAutomationTest extends TestCase
         Http::assertNothingSent();
     }
 
+    #[Test]
+    public function price_query_while_waiting_for_location_does_not_trigger_advance_list(): void
+    {
+        Http::fake();
+
+        $conversation = $this->conversation('psid-advance-price-query');
+
+        // Bot previously asked for delivery location
+        ChannelMessage::query()->create([
+            'channel_conversation_id' => $conversation->id,
+            'direction' => ChannelMessage::DIRECTION_OUTBOUND,
+            'body' => InboxAdvanceAutomationService::BODY_ASK_LOCATION,
+            'raw_payload' => [
+                InboxAdvanceAutomationService::RAW_FLAG => true,
+                InboxAdvanceAutomationService::RAW_KIND => InboxAdvanceAutomationService::KIND_ASK,
+            ],
+            'sent_at' => now()->subMinute(),
+        ]);
+
+        $inbound = $this->inbound($conversation, 'প্রডাক্টের দাম কত?');
+
+        $this->assertNull(app(InboxAdvanceAutomationService::class)->reply($conversation, $inbound));
+        Http::assertNothingSent();
+    }
+
     private function conversation(string $psid): ChannelConversation
     {
         return ChannelConversation::query()->create([

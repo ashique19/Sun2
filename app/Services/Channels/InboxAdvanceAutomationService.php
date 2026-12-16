@@ -195,12 +195,18 @@ class InboxAdvanceAutomationService
 
     public function shouldHandle(ChannelConversation $conversation, ChannelMessage $message): bool
     {
-        if ($this->matcher->isAdvanceAsk($message) || $this->matcher->looksLikeCodPush((string) ($message->body ?? ''))) {
+        $text = (string) ($message->body ?? '');
+
+        if ($this->matcher->isAdvanceAsk($message) || $this->matcher->looksLikeCodPush($text)) {
             return true;
         }
 
+        if ($this->matcher->looksLikePriceQuery($text) || str_contains($text, '?') || str_contains($text, '؟')) {
+            return false;
+        }
+
         return $this->isWaitingForLocation($conversation)
-            && $this->extractArea((string) ($message->body ?? ''), true) !== null;
+            && $this->extractArea($text, true) !== null;
     }
 
     /**

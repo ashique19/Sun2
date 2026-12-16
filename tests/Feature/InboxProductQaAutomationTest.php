@@ -171,4 +171,13 @@ class InboxProductQaAutomationTest extends TestCase
         $this->assertNotNull($sent);
         $this->assertSame('জি আপু, এক জোড়া (২ পিস)।', $sent->body);
     }
+
+    public function test_address_message_with_anjoli_name_does_not_trigger_water_care(): void
+    {
+        $text = 'অন্জলী ত্রিপুরা, গ্রাম সোনাইছড়ি ত্রিপুরা পাড়া,উপজেলা আলীকদম, চিনারী বাজার, জেলা,বান্দরবান, যোগাযোগ মোবাইল নাম্বার 0 1 8 3 0 3 0 4 0 7 9।';
+
+        $matched = CategoryKnowledgeQuestions::matchQuestionId($text, ['water_care', 'color_guarantee', 'material', 'size_fit']);
+
+        $this->assertNull($matched);
+    }
 }

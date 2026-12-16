@@ -206,9 +206,20 @@ class CategoryKnowledgeQuestions
 
         $compact = preg_replace('/[\s\p{P}]+/u', '', $normalized) ?? '';
 
+        // Never treat customer address / phone-number order messages as product Q&A questions.
+        $digitsOnly = preg_replace('/\D+/', '', $normalized) ?? '';
+        if (preg_match('/(?:88)?01[3-9]\d{8}/', $digitsOnly) === 1) {
+            return null;
+        }
+        foreach (['গ্রাম', 'উপজেলা', 'জেলা', 'থানা', 'ঠিকানা', 'মোবাইলনাম্বার', 'ফোননাম্বার', 'address'] as $addrCue) {
+            if (str_contains($compact, $addrCue)) {
+                return null;
+            }
+        }
+
         $builtinCues = [
-            'water_care' => ['পানি', 'জল', 'পারফিউম', 'ভিজলে', 'ধোয়া', 'water', 'perfume', 'wash'],
-            'color_guarantee' => ['কালার', 'রং', 'রঙ', 'কালো', 'গ্যারান্টি', 'গারান্টি', 'color', 'colour', 'guarantee', 'fade', 'kalo', 'nosto'],
+            'water_care' => ['পানি', 'জললাগলে', 'জলেভিজ', 'পারফিউম', 'ভিজলে', 'ধোয়া', 'water', 'perfume', 'wash'],
+            'color_guarantee' => ['কালার', 'কালো', 'গ্যারান্টি', 'গারান্টি', 'রংউঠ', 'রঙউঠ', 'রংনষ্ট', 'রঙনষ্ট', 'color', 'colour', 'guarantee', 'fade', 'kalo', 'nosto'],
             'material' => ['ম্যাটেরিয়াল', 'মেটেরিয়াল', 'কিসের', 'কিদিয়ে', 'কিদিয়ে', 'পিতল', 'রুপা', 'রূপা', 'সিলভার', 'অক্সি', 'চাঁদি', 'চাদি', 'material', 'brass', 'silver', 'oxidized', 'metal'],
             'size_fit' => ['সাইজ', 'মাপ', 'লম্বা', 'ইঞ্চি', 'size', 'inch', 'lomba', 'adjustable'],
             'earring_included' => ['কানেরদুল', 'দুলসহ', 'earring', 'earing', 'kanerdul'],

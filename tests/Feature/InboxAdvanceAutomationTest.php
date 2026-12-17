@@ -269,6 +269,21 @@ class InboxAdvanceAutomationTest extends TestCase
         Http::assertNothingSent();
     }
 
+    #[Test]
+    public function parcel_arrival_and_delivery_payment_promise_does_not_trigger_advance_list(): void
+    {
+        Http::fake();
+
+        $conversation = $this->conversation('psid-advance-parcel-promise');
+        $inbound = $this->inbound(
+            $conversation,
+            'ওকে,আমি অনুস্তানে একটু বেজি ছিলাম ভাই।আপনার পাসেল না আসার আগে আমাদের বউ নিয়ে আসছে ভাই তাই।আমি না নিলেও ডেলিভারি টাকা দিয়ে দিবো',
+        );
+
+        $this->assertNull(app(InboxAdvanceAutomationService::class)->reply($conversation, $inbound));
+        Http::assertNothingSent();
+    }
+
     private function conversation(string $psid): ChannelConversation
     {
         return ChannelConversation::query()->create([

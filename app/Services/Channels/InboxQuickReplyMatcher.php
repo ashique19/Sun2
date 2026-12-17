@@ -1447,12 +1447,22 @@ class InboxQuickReplyMatcher
             return true;
         }
 
-        $hasAge = $this->containsAnyCue($compact, ['আগে', 'age']);
+        $withoutTemporalBefore = str_replace(
+            ['আসারআগে', 'পাওয়ারআগে', 'পাওয়ারআগে', 'যাওয়ারআগে', 'যাওয়ারআগে', 'নেওয়ারআগে', 'নেওয়ারআগে'],
+            '',
+            $compact,
+        );
+        $hasAge = $this->containsAnyCue($withoutTemporalBefore, ['আগে', 'age']);
         $hasPay = $this->containsAnyCue($compact, [
             'পাঠাতে', 'দিতে', 'দিব', 'দিবো', 'টাকা', 'পেমেন্ট', 'payment', 'pay',
         ]);
         $hasCharge = $this->containsAnyCue($compact, ['চার্জ', 'charge', 'ডেলিভারি', 'delivery']);
-        if ($hasAge && $hasPay && $hasCharge) {
+        $isPaymentPromiseOnly = $this->containsAnyCue($compact, [
+            'দিয়েদিবো', 'দিয়েদিবো', 'দিয়েদিব', 'দিয়েদিব', 'দিয়েদেব', 'দিয়েদেব', 'diyedibo', 'diedibo',
+        ]) && ! str_contains($text, '?') && ! str_contains($text, '؟')
+            && ! $this->containsAnyCue($compact, ['লাগবে', 'হবে', 'কি', 'নাকি', 'lagbe', 'hobe', 'naki']);
+
+        if ($hasAge && $hasPay && $hasCharge && ! $isPaymentPromiseOnly) {
             return true;
         }
 

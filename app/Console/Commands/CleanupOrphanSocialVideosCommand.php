@@ -89,7 +89,7 @@ class CleanupOrphanSocialVideosCommand extends Command
         // Auto-resolve any previous cleanup failure alert once a run succeeds cleanly.
         AdminAttentionItem::query()
             ->where('issue_type', AdminAttentionItem::ISSUE_TYPE_SYSTEM_ALERT)
-            ->where('is_resolved', false)
+            ->unresolved()
             ->get()
             ->filter(fn (AdminAttentionItem $item): bool => ($item->data['fingerprint'] ?? null) === self::ALERT_FINGERPRINT)
             ->each(fn (AdminAttentionItem $item) => $item->markAsResolved());

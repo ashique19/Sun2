@@ -226,4 +226,12 @@ class InboxProductQaAutomationTest extends TestCase
 
         $this->assertNull($sent);
     }
+
+    public function test_color_availability_query_does_not_trigger_color_guarantee(): void
+    {
+        $this->assertNull(CategoryKnowledgeQuestions::matchQuestionId('Golden colour available?', ['color_guarantee']));
+        $this->assertNull(CategoryKnowledgeQuestions::matchQuestionId('অন্য কালার আছে?', ['color_guarantee']));
+        $this->assertSame('color_guarantee', CategoryKnowledgeQuestions::matchQuestionId('কালার গ্যারান্টি আছে?', ['color_guarantee']));
+        $this->assertSame('color_guarantee', CategoryKnowledgeQuestions::matchQuestionId('কালার নষ্ট হবে কি?', ['color_guarantee']));
+    }
 }

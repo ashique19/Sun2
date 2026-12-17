@@ -219,7 +219,13 @@ class CategoryKnowledgeQuestions
 
         $builtinCues = [
             'water_care' => ['পানি', 'জললাগলে', 'জলেভিজ', 'পারফিউম', 'ভিজলে', 'ধোয়া', 'water', 'perfume', 'wash'],
-            'color_guarantee' => ['কালার', 'কালো', 'গ্যারান্টি', 'গারান্টি', 'রংউঠ', 'রঙউঠ', 'রংনষ্ট', 'রঙনষ্ট', 'color', 'colour', 'guarantee', 'fade', 'kalo', 'nosto'],
+            'color_guarantee' => [
+                'কালারগ্যারান্টি', 'কালারগারান্টি', 'কালারযাবে', 'কালারনষ্ট', 'কালারউঠ', 'কালারথাকবে', 'কালারটিকে', 'কালারকতদিন',
+                'কালো', 'গ্যারান্টি', 'গারান্টি', 'রংউঠ', 'রঙউঠ', 'রংনষ্ট', 'রঙনষ্ট', 'রংযাবে', 'রঙযাবে',
+                'colorguarantee', 'colourguarantee', 'colorfade', 'colourfade', 'colorjabe', 'colourjabe',
+                'colorthakbe', 'colourthakbe', 'colornosto', 'colournosto', 'coloruthe', 'colouruthe',
+                'guarantee', 'fade', 'kalo', 'nosto', 'নষ্ট',
+            ],
             'material' => ['ম্যাটেরিয়াল', 'মেটেরিয়াল', 'কিসের', 'কিদিয়ে', 'কিদিয়ে', 'পিতল', 'রুপা', 'রূপা', 'সিলভার', 'অক্সি', 'চাঁদি', 'চাদি', 'material', 'brass', 'silver', 'oxidized', 'metal'],
             'size_fit' => ['সাইজ', 'মাপ', 'লম্বা', 'ইঞ্চি', 'size', 'inch', 'lomba', 'adjustable'],
             'earring_included' => ['কানেরদুল', 'দুলসহ', 'earring', 'earing', 'kanerdul'],

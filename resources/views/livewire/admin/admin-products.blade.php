@@ -406,12 +406,16 @@
                                     <div x-show="open" x-cloak
                                         class="absolute left-0 top-full z-40 mt-1 max-h-64 w-56 overflow-y-auto rounded-xl border border-[#E7DFCF] bg-white p-2 shadow-lg">
                                         @foreach ($tagGroups as $gKey => $gLabel)
-                                            @php($groupTags = $tagsByGroup->get($gKey, collect()))
+                                            @php
+                                                $groupTags = $tagsByGroup->get($gKey, collect());
+                                            @endphp
                                             @if ($groupTags->isNotEmpty())
                                                 <p class="px-1.5 pt-1 text-[10px] font-semibold uppercase tracking-wide text-[#8C8474]">{{ $gLabel }}</p>
                                                 <div class="mt-0.5 space-y-0.5 pb-1">
                                                     @foreach ($groupTags as $t)
-                                                        @php($hasTag = in_array((int) $t->id, $productTagIds, true))
+                                                        @php
+                                                            $hasTag = in_array((int) $t->id, $productTagIds, true);
+                                                        @endphp
                                                         <button type="button"
                                                             wire:click="toggleProductTag({{ $product->id }}, {{ $t->id }})"
                                                             class="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1 text-left text-xs hover:bg-[#FAF6EF] {{ $hasTag ? 'bg-[#FAF6EF]/80 font-semibold text-[#7A6114]' : 'text-[#1E1E1E]' }}">

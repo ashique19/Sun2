@@ -1136,7 +1136,9 @@
 
             <div class="mt-3 space-y-3">
                 @foreach ($tagGroups as $gKey => $gLabel)
-                    @php($groupTags = $availableTagsByGroup->get($gKey, collect()))
+                    @php
+                        $groupTags = $availableTagsByGroup->get($gKey, collect());
+                    @endphp
                     @if ($groupTags->isNotEmpty())
                         <div>
                             <p class="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#8C8474]">{{ $gLabel }}</p>

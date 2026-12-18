@@ -7,13 +7,17 @@
 @if ($availableTagsByGroup->isNotEmpty())
     <div class="mb-5 space-y-2 rounded-xl border border-[#EFE7D6] bg-white/80 p-3" data-storefront-tag-filters>
         @foreach ($tagGroups as $gKey => $gLabel)
-            @php($groupTags = $availableTagsByGroup->get($gKey, collect()))
+            @php
+                $groupTags = $availableTagsByGroup->get($gKey, collect());
+            @endphp
             @if ($groupTags->isNotEmpty())
                 <div class="flex items-center gap-2 overflow-x-auto pb-0.5">
                     <span class="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-[#8C8474]">{{ $gLabel }}:</span>
                     <div class="flex items-center gap-1.5">
                         @foreach ($groupTags as $tag)
-                            @php($active = in_array($tag->slug, $selectedTags, true))
+                            @php
+                                $active = in_array($tag->slug, $selectedTags, true);
+                            @endphp
                             <button
                                 type="button"
                                 wire:click="toggleTag('{{ $tag->slug }}')"

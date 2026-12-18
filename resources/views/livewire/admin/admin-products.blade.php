@@ -383,6 +383,50 @@
                                     </div>
                                 </div>
                             @endif
+
+                            @if ($tagsByGroup->isNotEmpty())
+                                @php
+                                    $productTagIds = $product->tags->pluck('id')->map(fn ($id) => (int) $id)->all();
+                                    $tagSummary = $product->tags->count() > 0
+                                        ? $product->tags->pluck('name')->take(2)->implode(', ').($product->tags->count() > 2 ? ' +'.($product->tags->count() - 2) : '')
+                                        : 'Tags';
+                                @endphp
+                                <div class="relative inline-block" x-data="{ open: false }" @click.outside="open = false">
+                                    <button type="button"
+                                        @click="open = ! open"
+                                        title="Quick manage tags"
+                                        aria-label="Manage tags"
+                                        class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium transition {{ count($productTagIds) > 0 ? 'border-[#C9A227]/60 bg-[#FFFDF7] text-[#1E1E1E]' : 'border-dashed border-[#D8CDB6] bg-white text-[#8C8474]' }} hover:border-[#C9A227]">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3 w-3 shrink-0 text-[#C9A227]" aria-hidden="true">
+                                            <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
+                                            <line x1="7" y1="7" x2="7.01" y2="7"/>
+                                        </svg>
+                                        <span class="max-w-[8rem] truncate">{{ $tagSummary }}</span>
+                                    </button>
+                                    <div x-show="open" x-cloak
+                                        class="absolute left-0 top-full z-40 mt-1 max-h-64 w-56 overflow-y-auto rounded-xl border border-[#E7DFCF] bg-white p-2 shadow-lg">
+                                        @foreach ($tagGroups as $gKey => $gLabel)
+                                            @php($groupTags = $tagsByGroup->get($gKey, collect()))
+                                            @if ($groupTags->isNotEmpty())
+                                                <p class="px-1.5 pt-1 text-[10px] font-semibold uppercase tracking-wide text-[#8C8474]">{{ $gLabel }}</p>
+                                                <div class="mt-0.5 space-y-0.5 pb-1">
+                                                    @foreach ($groupTags as $t)
+                                                        @php($hasTag = in_array((int) $t->id, $productTagIds, true))
+                                                        <button type="button"
+                                                            wire:click="toggleProductTag({{ $product->id }}, {{ $t->id }})"
+                                                            class="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1 text-left text-xs hover:bg-[#FAF6EF] {{ $hasTag ? 'bg-[#FAF6EF]/80 font-semibold text-[#7A6114]' : 'text-[#1E1E1E]' }}">
+                                                            <span class="truncate">{{ $t->name }}</span>
+                                                            @if ($hasTag)
+                                                                <span class="text-[#C9A227]">&check;</span>
+                                                            @endif
+                                                        </button>
+                                                    @endforeach
+                                                </div>
+                                            @endif
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @endif
                         </div>
                     </div>
                 </div>

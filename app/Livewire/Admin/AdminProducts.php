@@ -6,6 +6,7 @@ use App\Models\AiPromptGroup;
 use App\Models\Category;
 use App\Models\Material;
 use App\Models\Product;
+use App\Models\ProductTag;
 use App\Services\Admin\GeminiClient;
 use App\Services\Admin\ProductAiImageGenerator;
 use App\Services\Admin\ProductImageService;
@@ -14,6 +15,7 @@ use App\Services\Admin\ProductUnitCostService;
 use App\Services\Admin\SharedCartService;
 use App\Support\AdminAccess;
 use App\Support\AdminProductListFilters;
+use App\Support\ProductTagGroups;
 use App\Support\StorefrontAssets;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -36,6 +38,9 @@ class AdminProducts extends Component
 
     #[Url]
     public string $category = '';
+
+    #[Url]
+    public string $tag = '';
 
     #[Url]
     public string $published = '';
@@ -986,6 +991,12 @@ class AdminProducts extends Component
         app(ProductUnitCostService::class)->recalculate($product->fresh());
     }
 
+    public function toggleProductTag(int $productId, int $tagId): void
+    {
+        $product = Product::query()->findOrFail($productId);
+        $product->tags()->toggle([$tagId]);
+    }
+
     public function render()
     {
         $filters = $this->listFilters();
@@ -995,9 +1006,11 @@ class AdminProducts extends Component
             Product::query()->with([
                 'category:id,name',
                 'materials:id,name',
+                'tags:id,group,name',
                 'images' => fn ($q) => $q->where('is_admin_only', false)->orderBy('sort_order')->limit(1),
             ])
         )
+            ->when($this->tag !== '', fn ($q) => $q->whereHas('tags', fn ($t) => $t->where('product_tags.id', (int) $this->tag)))
             ->orderBy('display_order')
             ->orderByDesc('id')
             ->paginate(50);
@@ -1011,10 +1024,19 @@ class AdminProducts extends Component
                 ->get()
             : collect();
 
+        $allTags = ProductTag::query()
+            ->active()
+            ->orderBy('group')
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get(['id', 'group', 'name']);
+
         return view('livewire.admin.admin-products', [
             'products' => $products,
             'categories' => Category::query()->orderBy('name')->get(['id', 'name']),
             'materials' => Material::query()->orderBy('name')->get(['id', 'name']),
+            'tagGroups' => ProductTagGroups::all(),
+            'tagsByGroup' => $allTags->groupBy('group'),
             'aiPromptGroups' => $aiPromptGroups,
             'geminiConfigured' => app(GeminiClient::class)->isConfigured(),
         ]);

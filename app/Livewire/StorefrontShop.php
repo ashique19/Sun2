@@ -3,7 +3,10 @@
 namespace App\Livewire;
 
 use App\Models\Product;
+use App\Models\ProductTag;
+use App\Support\ProductTagGroups;
 use App\Support\Seo;
+use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -23,6 +26,10 @@ class StorefrontShop extends Component
     #[Url(as: 'stock')]
     public bool $inStockOnly = false;
 
+    /** @var list<string> */
+    #[Url(as: 'tags')]
+    public array $selectedTags = [];
+
     public function updatedQ(): void
     {
         $this->resetPage();
@@ -38,10 +45,30 @@ class StorefrontShop extends Component
         $this->resetPage();
     }
 
+    public function toggleTag(string $slug): void
+    {
+        $slug = trim($slug);
+        if ($slug === '') {
+            return;
+        }
+
+        if (in_array($slug, $this->selectedTags, true)) {
+            $this->selectedTags = array_values(array_filter(
+                $this->selectedTags,
+                static fn (string $s): bool => $s !== $slug,
+            ));
+        } else {
+            $this->selectedTags[] = $slug;
+        }
+
+        $this->resetPage();
+    }
+
     public function clearFilters(): void
     {
         $this->q = '';
         $this->inStockOnly = false;
+        $this->selectedTags = [];
         $this->sort = 'featured';
         $this->resetPage();
     }
@@ -57,24 +84,50 @@ class StorefrontShop extends Component
 
     public function render()
     {
-        $products = Product::query()
+        $query = Product::query()
             ->with([
                 'category:id,name,slug',
                 'listingImage',
             ])
             ->published()
             ->when($this->q !== '', fn ($q) => $q->searchTerm($this->q))
-            ->when($this->inStockOnly, fn ($q) => $q->where('stock_quantity', '>', 0))
+            ->when($this->inStockOnly, fn ($q) => $q->where('stock_quantity', '>', 0));
+
+        if ($this->selectedTags !== []) {
+            $selectedByGroup = ProductTag::query()
+                ->active()
+                ->whereIn('slug', $this->selectedTags)
+                ->get(['id', 'group'])
+                ->groupBy('group');
+
+            foreach ($selectedByGroup as $groupTags) {
+                $ids = $groupTags->pluck('id')->all();
+                $query->whereHas('tags', fn (Builder $q) => $q->whereIn('product_tags.id', $ids));
+            }
+        }
+
+        $products = $query
             ->when($this->sort === 'price_asc', fn ($q) => $q->orderBy('price'))
             ->when($this->sort === 'price_desc', fn ($q) => $q->orderByDesc('price'))
             ->when($this->sort === 'newest', fn ($q) => $q->orderByDesc('id'))
             ->when($this->sort === 'featured', fn ($q) => $q->orderBy('display_order')->orderByDesc('id'))
             ->paginate(24);
 
-        $isFaceted = $this->q !== '' || $this->sort !== 'featured' || $this->inStockOnly;
+        $availableTagsByGroup = ProductTag::query()
+            ->active()
+            ->whereHas('products', fn (Builder $q) => $q->published())
+            ->orderBy('group')
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get(['id', 'group', 'name', 'slug'])
+            ->groupBy('group');
+
+        $isFaceted = $this->q !== '' || $this->sort !== 'featured' || $this->inStockOnly || $this->selectedTags !== [];
 
         return view('livewire.storefront-shop', [
             'products' => $products,
+            'tagGroups' => ProductTagGroups::all(),
+            'availableTagsByGroup' => $availableTagsByGroup,
         ])
             ->title($this->title())
             ->layoutData([

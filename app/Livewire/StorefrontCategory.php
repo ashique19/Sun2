@@ -4,6 +4,8 @@ namespace App\Livewire;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\ProductTag;
+use App\Support\ProductTagGroups;
 use App\Support\Seo;
 use App\Support\StorefrontAssets;
 use Illuminate\Database\Eloquent\Builder;
@@ -27,6 +29,10 @@ class StorefrontCategory extends Component
     #[Url(as: 'stock')]
     public bool $inStockOnly = false;
 
+    /** @var list<string> */
+    #[Url(as: 'tags')]
+    public array $selectedTags = [];
+
     public function mount(Category $category): void
     {
         abort_unless($category->is_active, 404);
@@ -39,6 +45,32 @@ class StorefrontCategory extends Component
 
     public function updatedInStockOnly(): void
     {
+        $this->perPage = self::PAGE_SIZE;
+    }
+
+    public function toggleTag(string $slug): void
+    {
+        $slug = trim($slug);
+        if ($slug === '') {
+            return;
+        }
+
+        if (in_array($slug, $this->selectedTags, true)) {
+            $this->selectedTags = array_values(array_filter(
+                $this->selectedTags,
+                static fn (string $s): bool => $s !== $slug,
+            ));
+        } else {
+            $this->selectedTags[] = $slug;
+        }
+
+        $this->perPage = self::PAGE_SIZE;
+    }
+
+    public function clearFilters(): void
+    {
+        $this->inStockOnly = false;
+        $this->selectedTags = [];
         $this->perPage = self::PAGE_SIZE;
     }
 
@@ -60,9 +92,20 @@ class StorefrontCategory extends Component
     {
         [$products, $hasMore] = $this->visibleProducts();
 
+        $availableTagsByGroup = ProductTag::query()
+            ->active()
+            ->whereHas('products', fn (Builder $q) => $q->published()->where('category_id', $this->category->id))
+            ->orderBy('group')
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get(['id', 'group', 'name', 'slug'])
+            ->groupBy('group');
+
         return view('livewire.storefront-category', [
             'products' => $products,
             'hasMore' => $hasMore,
+            'tagGroups' => ProductTagGroups::all(),
+            'availableTagsByGroup' => $availableTagsByGroup,
         ])
             ->title($this->title())
             ->layoutData([
@@ -74,7 +117,7 @@ class StorefrontCategory extends Component
                 'seoImage' => StorefrontAssets::url($this->category->thumb_image),
                 'seoType' => 'website',
                 // Faceted/sort URLs keep a clean canonical; keep them out of the index.
-                'seoRobots' => ($this->sort !== 'featured' || $this->inStockOnly)
+                'seoRobots' => ($this->sort !== 'featured' || $this->inStockOnly || $this->selectedTags !== [])
                     ? 'noindex, follow'
                     : null,
             ]);
@@ -107,14 +150,29 @@ class StorefrontCategory extends Component
      */
     private function categoryProductQuery(): Builder
     {
-        return Product::query()
+        $query = Product::query()
             ->with([
                 'category:id,name,slug',
                 'listingImage',
             ])
             ->published()
             ->where('category_id', $this->category->id)
-            ->when($this->inStockOnly, fn (Builder $q) => $q->where('stock_quantity', '>', 0))
+            ->when($this->inStockOnly, fn (Builder $q) => $q->where('stock_quantity', '>', 0));
+
+        if ($this->selectedTags !== []) {
+            $selectedByGroup = ProductTag::query()
+                ->active()
+                ->whereIn('slug', $this->selectedTags)
+                ->get(['id', 'group'])
+                ->groupBy('group');
+
+            foreach ($selectedByGroup as $groupTags) {
+                $ids = $groupTags->pluck('id')->all();
+                $query->whereHas('tags', fn (Builder $q) => $q->whereIn('product_tags.id', $ids));
+            }
+        }
+
+        return $query
             ->when($this->sort === 'price_asc', fn (Builder $q) => $q->orderBy('price'))
             ->when($this->sort === 'price_desc', fn (Builder $q) => $q->orderByDesc('price'))
             ->when($this->sort === 'newest', fn (Builder $q) => $q->orderByDesc('id'))

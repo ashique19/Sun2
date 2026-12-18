@@ -15,8 +15,8 @@
                         class="size-3.5 rounded border-[#E0D6C2] text-[#7A6114] focus:ring-[#8F7218]">
                     {{ __('storefront.in_stock_only') }}
                 </label>
-                @if (! empty($inStockOnly))
-                    <button type="button" wire:click="$set('inStockOnly', false)"
+                @if (! empty($inStockOnly) || ! empty($selectedTags))
+                    <button type="button" wire:click="clearFilters"
                         class="text-xs text-[#7A6114] hover:underline">
                         {{ __('storefront.clear_filters') }}
                     </button>
@@ -34,16 +34,22 @@
             </div>
         </div>
 
-        <div class="mb-6">
+        <div class="mb-5">
             <h1 class="font-serif text-3xl font-semibold">{{ $category->name }}</h1>
             @if ($category->headline)
                 <p class="mt-2 max-w-2xl text-[#6B6459]">{{ $category->headline }}</p>
             @endif
         </div>
 
+        <x-storefront.tag-filter-bar
+            :tag-groups="$tagGroups"
+            :available-tags-by-group="$availableTagsByGroup"
+            :selected-tags="$selectedTags"
+        />
+
         @if ($products->isEmpty())
             <div class="rounded-xl border border-dashed border-[#D8CDB6] p-10 text-center text-[#6B6459]">
-                @if (! empty($inStockOnly))
+                @if (! empty($inStockOnly) || ! empty($selectedTags))
                     {{ __('storefront.no_products_filtered') }}
                 @else
                     {{ __('storefront.no_products_category') }}

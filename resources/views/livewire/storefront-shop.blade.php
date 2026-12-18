@@ -23,7 +23,7 @@
                         class="rounded border-[#E0D6C2] text-[#7A6114] focus:ring-[#8F7218]">
                     {{ __('storefront.in_stock_only') }}
                 </label>
-                @if (! empty($inStockOnly) || $q !== '' || $sort !== 'featured')
+                @if (! empty($inStockOnly) || ! empty($selectedTags) || $q !== '' || $sort !== 'featured')
                     <button type="button" wire:click="clearFilters"
                         class="text-sm text-[#7A6114] hover:underline">
                         {{ __('storefront.clear_filters') }}
@@ -42,11 +42,17 @@
             </div>
         </div>
 
+        <x-storefront.tag-filter-bar
+            :tag-groups="$tagGroups"
+            :available-tags-by-group="$availableTagsByGroup"
+            :selected-tags="$selectedTags"
+        />
+
         @if ($products->isEmpty())
             <div class="rounded-xl border border-dashed border-[#D8CDB6] p-10 text-center text-[#6B6459]">
                 @if ($q !== '')
                     <p>{{ __('storefront.search_no_match') }}</p>
-                @elseif (! empty($inStockOnly))
+                @elseif (! empty($inStockOnly) || ! empty($selectedTags))
                     {{ __('storefront.no_products_filtered') }}
                 @else
                     {{ __('storefront.no_products_shop') }}

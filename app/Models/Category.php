@@ -26,4 +26,9 @@ class Category extends Model
     {
         return $this->hasMany(Product::class);
     }
+
+    public function tagReplies(): HasMany
+    {
+        return $this->hasMany(CategoryTagReply::class);
+    }
 }

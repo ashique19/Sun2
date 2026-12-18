@@ -56,6 +56,7 @@ use App\Livewire\Admin\AdminProductEdit;
 use App\Livewire\Admin\AdminProductImageHashes;
 use App\Livewire\Admin\AdminProducts;
 use App\Livewire\Admin\AdminProductShow;
+use App\Livewire\Admin\AdminProductTags;
 use App\Livewire\Admin\AdminResellers;
 use App\Livewire\Admin\AdminReviews;
 use App\Livewire\Admin\AdminSalesByMonth;
@@ -301,6 +302,7 @@ Route::middleware(['auth', 'role:admin|dev|moderator'])->prefix('admin')->name('
         Route::get('/categories/create', AdminCategoryEdit::class)->name('categories.create');
         Route::get('/categories/{category}/edit', AdminCategoryEdit::class)->name('categories.edit');
         Route::get('/materials', AdminMaterials::class)->name('materials');
+        Route::get('/tags', AdminProductTags::class)->name('tags');
         Route::get('/materials/create', AdminMaterialEdit::class)->name('materials.create');
         Route::get('/materials/{material}/edit', AdminMaterialEdit::class)->name('materials.edit');
         Route::get('/ai-prompts', AdminAiPromptGroups::class)->name('ai-prompts');

@@ -2,6 +2,7 @@
 
 namespace App\Services\Channels;
 
+use App\Models\CategoryTagReply;
 use App\Models\ChannelConversation;
 use App\Models\ChannelMessage;
 use App\Models\Product;
@@ -109,10 +110,7 @@ class InboxProductQaAutomationService
                     return null;
                 }
 
-                $answers = CategoryKnowledgeQuestions::mergedAnswersMap(
-                    $product->category?->ai_reply_notes,
-                    $product->materials->first()?->ai_reply_notes,
-                );
+                $answers = $this->resolveLayeredAnswers($product);
 
                 if ($answers === []) {
                     return null;
@@ -179,7 +177,61 @@ class InboxProductQaAutomationService
             return null;
         }
 
-        return Product::query()->with(['category', 'materials'])->find($productId);
+        return Product::query()->with(['category', 'materials', 'tags'])->find($productId);
+    }
+
+    /**
+     * Merge Q&A answers from lowest to highest priority:
+     * 1. Category default
+     * 2. Legacy Material default
+     * 3. Product Tag defaults
+     * 4. Category + Tag overrides
+     * 5. Product-specific override
+     *
+     * @return array<string, string>
+     */
+    public function resolveLayeredAnswers(Product $product): array
+    {
+        $answers = CategoryKnowledgeQuestions::mergedAnswersMap(
+            $product->category?->ai_reply_notes,
+            $product->materials->first()?->ai_reply_notes,
+        );
+
+        $tagIds = [];
+        foreach ($product->tags as $tag) {
+            if (! $tag->is_active) {
+                continue;
+            }
+            $tagIds[] = (int) $tag->id;
+            foreach (CategoryKnowledgeQuestions::parseAnswers($tag->ai_reply_notes) as $qid => $ans) {
+                if (trim($ans) !== '') {
+                    $answers[$qid] = trim($ans);
+                }
+            }
+        }
+
+        if ($product->category_id && $tagIds !== []) {
+            $categoryTagReplies = CategoryTagReply::query()
+                ->where('category_id', $product->category_id)
+                ->whereIn('product_tag_id', $tagIds)
+                ->get();
+
+            foreach ($categoryTagReplies as $override) {
+                foreach (CategoryKnowledgeQuestions::parseAnswers($override->ai_reply_notes) as $qid => $ans) {
+                    if (trim($ans) !== '') {
+                        $answers[$qid] = trim($ans);
+                    }
+                }
+            }
+        }
+
+        foreach (CategoryKnowledgeQuestions::parseAnswers($product->ai_reply_notes) as $qid => $ans) {
+            if (trim($ans) !== '') {
+                $answers[$qid] = trim($ans);
+            }
+        }
+
+        return $answers;
     }
 
     private function productIdFromMessage(?ChannelMessage $message): int

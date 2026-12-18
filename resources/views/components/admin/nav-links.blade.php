@@ -139,6 +139,7 @@
             'admin.products' => ['label' => 'Products', 'active' => request()->routeIs('admin.products*')],
             'admin.categories' => ['label' => 'Categories', 'active' => request()->routeIs('admin.categories*')],
             'admin.materials' => ['label' => 'Materials', 'active' => request()->routeIs('admin.materials*')],
+            'admin.tags' => ['label' => 'Tags', 'active' => request()->routeIs('admin.tags*')],
         ];
     @endphp
     @if ($isMobile)

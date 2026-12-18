@@ -104,6 +104,15 @@ class Product extends Model
             ->orderBy('materials.name');
     }
 
+    public function tags(): BelongsToMany
+    {
+        return $this->belongsToMany(ProductTag::class, 'product_product_tag')
+            ->withTimestamps()
+            ->orderBy('product_tags.group')
+            ->orderBy('product_tags.sort_order')
+            ->orderBy('product_tags.name');
+    }
+
     public function costHeads(): HasMany
     {
         return $this->hasMany(ProductCostHead::class)->orderBy('sort_order')->orderBy('id');

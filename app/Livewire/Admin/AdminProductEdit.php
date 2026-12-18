@@ -11,13 +11,16 @@ use App\Models\Category;
 use App\Models\Material;
 use App\Models\Product;
 use App\Models\ProductImage;
+use App\Models\ProductTag;
 use App\Services\Admin\GeminiClient;
 use App\Services\Admin\ProductDescriptionGenerator;
 use App\Services\Admin\ProductImageService;
 use App\Services\Admin\ProductPricedImageService;
 use App\Services\Admin\ProductUnitCostService;
+use App\Support\CategoryKnowledgeQuestions;
 use App\Support\Fileinfo;
 use App\Support\ProductDescriptionHtml;
+use App\Support\ProductTagGroups;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\File;
@@ -141,6 +144,14 @@ class AdminProductEdit extends Component
 
     public int $imagesEpoch = 0;
 
+    /** @var list<int> */
+    public array $selectedTagIds = [];
+
+    /** @var array<string, string> */
+    public array $productQaAnswers = [];
+
+    public string $selectedProductQuestionId = 'color_guarantee';
+
     public function mount(?Product $product = null): void
     {
         $this->hydrateAdminProductListFilters();
@@ -152,8 +163,11 @@ class AdminProductEdit extends Component
         $this->product = $product->load([
             'images' => fn ($q) => $q->orderBy('sort_order'),
             'materials',
+            'tags',
             'costHeads',
         ]);
+        $this->selectedTagIds = $this->product->tags->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+        $this->productQaAnswers = CategoryKnowledgeQuestions::parseAnswers($this->product->ai_reply_notes);
         $this->syncImageAlts();
         $this->category_id = $product->category_id;
         $this->name = $product->name;
@@ -1467,12 +1481,17 @@ class AdminProductEdit extends Component
             ? trim((string) $validated['video_url'])
             : null;
 
+        $validated['ai_reply_notes'] = CategoryKnowledgeQuestions::encodeAnswers($this->productQaAnswers);
+
         if ($this->product) {
             $this->product->update($validated);
         } else {
             $validated['unit_cost'] = $validated['purchase_price'];
             $this->product = Product::query()->create($validated);
         }
+
+        $tagIds = array_values(array_unique(array_filter(array_map('intval', $this->selectedTagIds), fn (int $id) => $id > 0)));
+        $this->product->tags()->sync($tagIds);
 
         $this->product = app(ProductUnitCostService::class)->recalculate($this->product->fresh());
         $this->purchase_price = (string) (int) round((float) $this->product->purchase_price);
@@ -1613,6 +1632,14 @@ class AdminProductEdit extends Component
         return view('livewire.admin.admin-product-edit', [
             'categories' => Category::query()->orderBy('name')->get(['id', 'name', 'slug']),
             'materialsForBom' => Material::query()->orderBy('name')->get(['id', 'name', 'unit', 'unit_cost']),
+            'tagGroups' => ProductTagGroups::all(),
+            'availableTagsByGroup' => ProductTag::query()
+                ->active()
+                ->orderBy('sort_order')
+                ->orderBy('name')
+                ->get(['id', 'group', 'name'])
+                ->groupBy('group'),
+            'knowledgeQuestions' => CategoryKnowledgeQuestions::all(),
             'aiPromptGroups' => $promptGroups,
             'geminiConfigured' => app(GeminiClient::class)->isConfigured(),
             'hasBomMaterials' => (bool) $this->product?->materials?->isNotEmpty(),

@@ -2,8 +2,10 @@
 
 namespace App\Livewire\Admin;
 
+use App\Services\Admin\GeminiClient;
 use App\Services\Channels\InboxAdvanceAutomationService;
 use App\Services\Channels\InboxAutomationSettings;
+use App\Services\Channels\InboxAutoReplyContextGate;
 use App\Services\Channels\InboxColorGuaranteeAutomationService;
 use App\Services\Channels\InboxDeliveryChargeAutomationService;
 use App\Services\Channels\InboxHiReplyAutomationService;
@@ -39,6 +41,8 @@ class AdminInboxAutomations extends Component
     public bool $priceNegotiate = true;
 
     public bool $orderProcess = true;
+
+    public bool $geminiCrosscheck = false;
 
     public ?string $statusMessage = null;
 
@@ -98,9 +102,16 @@ class AdminInboxAutomations extends Component
         $this->persist($settings, InboxAutomationSettings::ORDER_PROCESS, ! $this->orderProcess);
     }
 
+    public function toggleGeminiCrosscheck(InboxAutomationSettings $settings): void
+    {
+        $this->persist($settings, InboxAutomationSettings::GEMINI_CROSSCHECK, ! $this->geminiCrosscheck);
+    }
+
     public function render()
     {
         return view('livewire.admin.admin-inbox-automations', [
+            'geminiConfigured' => app(GeminiClient::class)->isConfigured(),
+            'geminiHoldBody' => InboxAutoReplyContextGate::HOLD_MESSAGE,
             'photoRequestBody' => InboxPriceQueryAutomationService::PHOTO_REQUEST_BODY,
             'lowMatchWaitBody' => InboxPriceQueryAutomationService::LOW_MATCH_WAIT_BODY,
             'hiReplyBody' => InboxHiReplyAutomationService::BODY,
@@ -150,6 +161,7 @@ class AdminInboxAutomations extends Component
             InboxAutomationSettings::ADVANCE => $key === InboxAutomationSettings::ADVANCE ? $value : $this->advance,
             InboxAutomationSettings::PRICE_NEGOTIATE => $key === InboxAutomationSettings::PRICE_NEGOTIATE ? $value : $this->priceNegotiate,
             InboxAutomationSettings::ORDER_PROCESS => $key === InboxAutomationSettings::ORDER_PROCESS ? $value : $this->orderProcess,
+            InboxAutomationSettings::GEMINI_CROSSCHECK => $key === InboxAutomationSettings::GEMINI_CROSSCHECK ? $value : $this->geminiCrosscheck,
         ]);
         $this->photoRequest = $saved[InboxAutomationSettings::PHOTO_REQUEST];
         $this->pricedImage = $saved[InboxAutomationSettings::PRICED_IMAGE];
@@ -161,6 +173,7 @@ class AdminInboxAutomations extends Component
         $this->advance = $saved[InboxAutomationSettings::ADVANCE];
         $this->priceNegotiate = $saved[InboxAutomationSettings::PRICE_NEGOTIATE];
         $this->orderProcess = $saved[InboxAutomationSettings::ORDER_PROCESS];
+        $this->geminiCrosscheck = $saved[InboxAutomationSettings::GEMINI_CROSSCHECK];
         $this->statusMessage = 'Automation saved.';
     }
 
@@ -177,5 +190,6 @@ class AdminInboxAutomations extends Component
         $this->advance = $flags[InboxAutomationSettings::ADVANCE];
         $this->priceNegotiate = $flags[InboxAutomationSettings::PRICE_NEGOTIATE];
         $this->orderProcess = $flags[InboxAutomationSettings::ORDER_PROCESS];
+        $this->geminiCrosscheck = $flags[InboxAutomationSettings::GEMINI_CROSSCHECK];
     }
 }

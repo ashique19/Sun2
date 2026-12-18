@@ -178,6 +178,9 @@ return [
         // Opt-in Gemini intent classifier fallback for suggestion chips when local rules miss.
         'llm_intent_fallback' => filter_var(env('CHANNEL_INBOX_LLM_INTENT_FALLBACK', false), FILTER_VALIDATE_BOOL),
 
+        // Opt-in 3-gate Gemini context cross-check for less-confident auto-replies.
+        'gemini_crosscheck' => filter_var(env('CHANNEL_INBOX_GEMINI_CROSSCHECK', false), FILTER_VALIDATE_BOOL),
+
         // Auto-send a single Messenger follow-up when Steadfast reports a parcel as hold.
         'auto_hold_followup' => filter_var(env('CHANNEL_INBOX_AUTO_HOLD_FOLLOWUP', true), FILTER_VALIDATE_BOOL),
 

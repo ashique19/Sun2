@@ -123,6 +123,10 @@ class InboxProductQaAutomationService
                     return null;
                 }
 
+                if (! app(InboxAutoReplyContextGate::class)->approveOrHold($conversation, $message, $answers[$matchedQuestionId], 'product_qa:'.$matchedQuestionId)) {
+                    return null;
+                }
+
                 $result = $this->replies->sendText(
                     $conversation,
                     $answers[$matchedQuestionId],

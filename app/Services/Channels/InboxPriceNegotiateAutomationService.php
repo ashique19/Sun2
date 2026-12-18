@@ -119,6 +119,10 @@ class InboxPriceNegotiateAutomationService
                 $body = $isFixedPriceAsk
                     ? self::BODY_FIXED_PRICE
                     : $this->bodyForSession($conversation);
+                if (! app(InboxAutoReplyContextGate::class)->approveOrHold($conversation, $message, $body, 'price_negotiate')) {
+                    return null;
+                }
+
                 $result = $this->replies->sendText(
                     $conversation,
                     $body,

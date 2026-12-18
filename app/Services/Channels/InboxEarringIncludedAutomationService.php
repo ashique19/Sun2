@@ -123,6 +123,10 @@ class InboxEarringIncludedAutomationService
                     return null;
                 }
 
+                if (! app(InboxAutoReplyContextGate::class)->approveOrHold($conversation, $message, $body, 'earring_included')) {
+                    return null;
+                }
+
                 $result = $this->replies->sendText(
                     $conversation,
                     $body,

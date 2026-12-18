@@ -233,6 +233,10 @@ class InboxDeliveryChargeAutomationService
                     return null;
                 }
 
+                if (! app(InboxAutoReplyContextGate::class)->approveOrHold($conversation, $message, $plan['body'], 'delivery_charge')) {
+                    return null;
+                }
+
                 $result = $this->replies->sendText(
                     $conversation,
                     $plan['body'],

@@ -30,6 +30,8 @@ class InboxAutomationSettings
 
     public const ORDER_PROCESS = 'order_process';
 
+    public const GEMINI_CROSSCHECK = 'gemini_crosscheck';
+
     /**
      * @var list<string>
      */
@@ -44,6 +46,7 @@ class InboxAutomationSettings
         self::ADVANCE,
         self::PRICE_NEGOTIATE,
         self::ORDER_PROCESS,
+        self::GEMINI_CROSSCHECK,
     ];
 
     /**
@@ -135,6 +138,7 @@ class InboxAutomationSettings
             self::ADVANCE => (bool) config('channels.inbox.auto_advance', true),
             self::PRICE_NEGOTIATE => (bool) config('channels.inbox.auto_price_negotiate', true),
             self::ORDER_PROCESS => (bool) config('channels.inbox.auto_order_process', true),
+            self::GEMINI_CROSSCHECK => (bool) config('channels.inbox.gemini_crosscheck', false),
         ];
     }
 

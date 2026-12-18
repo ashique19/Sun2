@@ -171,6 +171,10 @@ class InboxAdvanceAutomationService
                     return null;
                 }
 
+                if (! app(InboxAutoReplyContextGate::class)->approveOrHold($conversation, $message, $plan['body'], 'advance')) {
+                    return null;
+                }
+
                 $result = $this->replies->sendText(
                     $conversation,
                     $plan['body'],

@@ -20,7 +20,7 @@ class InboxDeliveryChargeAutomationService
 
     public const BODY = self::BODY_DHAKA."\n\n".self::BODY_OUTSIDE;
 
-    public const BODY_KOBE_ASK = 'আপু, আপনার ডেলিভারি এরিয়াটা কোথায়?';
+    public const BODY_KOBE_ASK = 'আপনার ডেলিভারি এরিয়াটা কোথায়?';
 
     public const RAW_FLAG = 'auto_delivery_charge';
 
@@ -215,8 +215,8 @@ class InboxDeliveryChargeAutomationService
             $plan = [
                 'kind' => 'existing_order_tracking',
                 'body' => $orderNumber !== ''
-                    ? "আপু, আপনার অর্ডারটি (#{$orderNumber}) ইতিমধ্যে কনফার্ম/প্রসেস করা হয়েছে। অনুগ্রহ করে একটু সময় দিন, আমরা কুরিয়ার আপডেট চেক করে জানাচ্ছি।"
-                    : 'আপু, আপনার অর্ডারটি ইতিমধ্যে কনফার্ম/প্রসেস করা হয়েছে। অনুগ্রহ করে একটু সময় দিন, আমরা কুরিয়ার আপডেট চেক করে জানাচ্ছি।',
+                    ? "আপনার অর্ডারটি (#{$orderNumber}) ইতিমধ্যে কনফার্ম/প্রসেস করা হয়েছে। অনুগ্রহ করে একটু সময় দিন, আমরা কুরিয়ার আপডেট চেক করে জানাচ্ছি।"
+                    : 'আপনার অর্ডারটি ইতিমধ্যে কনফার্ম/প্রসেস করা হয়েছে। অনুগ্রহ করে একটু সময় দিন, আমরা কুরিয়ার আপডেট চেক করে জানাচ্ছি।',
             ];
         } else {
             $plan = $this->planReply($conversation, $message);

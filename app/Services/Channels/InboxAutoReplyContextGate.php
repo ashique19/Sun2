@@ -12,7 +12,7 @@ use Throwable;
 
 class InboxAutoReplyContextGate
 {
-    public const HOLD_MESSAGE = 'জি আপু, একটু সময় দিবেন প্লিজ, আমরা চেক করে জানাচ্ছি।';
+    public const HOLD_MESSAGE = 'জি, একটু সময় দিবেন প্লিজ, আমরা চেক করে জানাচ্ছি।';
 
     public const HOLD_COOLDOWN_MINUTES = 60;
 

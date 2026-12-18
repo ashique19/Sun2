@@ -12,9 +12,9 @@ class InboxEarringIncludedAutomationService
 {
     public const RAW_FLAG = 'auto_earring_included';
 
-    public const BODY_YES = 'জি আপু, কানের দুল সহ।';
+    public const BODY_YES = 'জি, কানের দুল সহ।';
 
-    public const BODY_NO_PIECE = 'না আপু, কানের দুল ছাড়া শুধু মালা।';
+    public const BODY_NO_PIECE = 'না, কানের দুল ছাড়া শুধু মালা।';
 
     /**
      * Conversation ids already queued this HTTP request.

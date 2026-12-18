@@ -11,7 +11,7 @@ class InboxDeliveryReceiptAutomationService
 {
     public const RAW_FLAG = 'auto_delivery_receipt';
 
-    public const BODY = 'ধন্যবাদ আপু! পার্সেলটি হাতে পাওয়ার জন্য এবং আমাদের জানানোর জন্য অনেক কৃতজ্ঞতা। আশা করি পণ্যটি আপনার ভালো লাগবে, আবারও সুন্দরিতমা-তে স্বাগতম!';
+    public const BODY = 'ধন্যবাদ! পার্সেলটি হাতে পাওয়ার জন্য এবং আমাদের জানানোর জন্য অনেক কৃতজ্ঞতা। আশা করি পণ্যটি আপনার ভালো লাগবে, আবারও সুন্দরিতমা-তে স্বাগতম!';
 
     /**
      * Conversation ids already queued this HTTP request.

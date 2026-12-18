@@ -43,7 +43,7 @@ class CourierHoldFollowUpService
         }
 
         $orderRef = trim((string) ($order->order_number ?: $order->id));
-        $message = "আসসালামু আলাইকুম আপু, আপনার অর্ডার #{$orderRef} পার্সেলটি কুরিয়ারে হোল্ড অবস্থায় আছে। রাইডার কল করলে একটু রিসিভ করবেন অথবা কোনো সমস্যা থাকলে আমাদের জানান, আমরা সাহায্য করছি।";
+        $message = "আসসালামু আলাইকুম, আপনার অর্ডার #{$orderRef} পার্সেলটি কুরিয়ারে হোল্ড অবস্থায় আছে। রাইডার কল করলে একটু রিসিভ করবেন অথবা কোনো সমস্যা থাকলে আমাদের জানান, আমরা সাহায্য করছি।";
 
         try {
             $result = $this->replies->sendText($conversation, $message);

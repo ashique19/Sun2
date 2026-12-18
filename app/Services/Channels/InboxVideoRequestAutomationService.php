@@ -12,7 +12,7 @@ class InboxVideoRequestAutomationService
 {
     public const RAW_FLAG = 'auto_video_request';
 
-    public const BODY_NO_VIDEO = 'দুঃখিত আপু, এই প্রোডাক্টটির ভিডিও এই মুহূর্তে নেই। অনুগ্রহ করে প্রোডাক্টটির ছবিগুলো দেখে নিন—ছবিগুলো সরাসরি তোলা, বাস্তবেও একই রকম দেখতে পাবেন।';
+    public const BODY_NO_VIDEO = 'দুঃখিত, এই প্রোডাক্টটির ভিডিও এই মুহূর্তে নেই। অনুগ্রহ করে প্রোডাক্টটির ছবিগুলো দেখে নিন—ছবিগুলো সরাসরি তোলা, বাস্তবেও একই রকম দেখতে পাবেন।';
 
     /**
      * Conversation ids already queued this HTTP request.
@@ -107,7 +107,7 @@ class InboxVideoRequestAutomationService
 
                 $videoUrl = $this->resolveProductVideoUrl($conversation, $message);
                 $body = $videoUrl !== null
-                    ? "জি আপু, এই প্রোডাক্টটির ভিডিও এখানে দেখতে পারবেন:\n{$videoUrl}"
+                    ? "জি, এই প্রোডাক্টটির ভিডিও এখানে দেখতে পারবেন:\n{$videoUrl}"
                     : self::BODY_NO_VIDEO;
 
                 $result = $this->replies->sendText(

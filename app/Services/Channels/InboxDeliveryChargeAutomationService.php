@@ -6,6 +6,7 @@ use App\Models\Area;
 use App\Models\ChannelConversation;
 use App\Models\ChannelMessage;
 use App\Models\City;
+use App\Models\Order;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -208,15 +209,25 @@ class InboxDeliveryChargeAutomationService
             return null;
         }
 
-        $activeOrder = app(ChannelOrderDraftCatcher::class)->blockedSummary($conversation);
+        $activeOrderModel = $this->activeLinkedOrder($conversation);
         $text = (string) ($message->body ?? '');
-        if ($activeOrder !== null && ($this->matcher->looksLikeKobePabo($text) || $this->isWaitingForKobeArea($conversation))) {
-            $orderNumber = (string) ($activeOrder['order_number'] ?? '');
+        if ($activeOrderModel !== null && ($this->matcher->looksLikeKobePabo($text) || $this->isWaitingForKobeArea($conversation) || $this->looksLikeOrderTrackingAsk($text))) {
+            $orderNumber = (string) ($activeOrderModel->order_number ?? '');
+            $trackingUrl = $activeOrderModel->customerCourierTrackingUrl();
+
+            if ($activeOrderModel->status === 'dispatched' && is_string($trackingUrl) && $trackingUrl !== '') {
+                $body = $orderNumber !== ''
+                    ? "আপনার অর্ডার (#{$orderNumber}) ডিসপ্যাচ হয়ে গেছে। কুরিয়ার আপডেট দেখতে নিচের লিংকে ক্লিক করুন:\n{$trackingUrl}"
+                    : "আপনার অর্ডারটি ডিসপ্যাচ হয়ে গেছে। কুরিয়ার আপডেট দেখতে নিচের লিংকে ক্লিক করুন:\n{$trackingUrl}";
+            } else {
+                $body = $orderNumber !== ''
+                    ? "আপনার অর্ডারটি (#{$orderNumber}) ইতিমধ্যে কনফার্ম/প্রসেস করা হয়েছে। অনুগ্রহ করে একটু সময় দিন, আমরা কুরিয়ার আপডেট চেক করে জানাচ্ছি।"
+                    : 'আপনার অর্ডারটি ইতিমধ্যে কনফার্ম/প্রসেস করা হয়েছে। অনুগ্রহ করে একটু সময় দিন, আমরা কুরিয়ার আপডেট চেক করে জানাচ্ছি।';
+            }
+
             $plan = [
                 'kind' => 'existing_order_tracking',
-                'body' => $orderNumber !== ''
-                    ? "আপনার অর্ডারটি (#{$orderNumber}) ইতিমধ্যে কনফার্ম/প্রসেস করা হয়েছে। অনুগ্রহ করে একটু সময় দিন, আমরা কুরিয়ার আপডেট চেক করে জানাচ্ছি।"
-                    : 'আপনার অর্ডারটি ইতিমধ্যে কনফার্ম/প্রসেস করা হয়েছে। অনুগ্রহ করে একটু সময় দিন, আমরা কুরিয়ার আপডেট চেক করে জানাচ্ছি।',
+                'body' => $body,
             ];
         } else {
             $plan = $this->planReply($conversation, $message);
@@ -259,6 +270,43 @@ class InboxDeliveryChargeAutomationService
         );
     }
 
+    private function activeLinkedOrder(ChannelConversation $conversation): ?Order
+    {
+        $blocked = app(ChannelOrderDraftCatcher::class)->blockedSummary($conversation);
+        if (is_array($blocked) && ! empty($blocked['order_id'])) {
+            $found = Order::query()->with('courier')->find((int) $blocked['order_id']);
+            if ($found) {
+                return $found;
+            }
+        }
+
+        return Order::query()
+            ->with('courier')
+            ->where('channel_conversation_id', $conversation->id)
+            ->whereIn('status', ChannelOrderDraftCatcher::BLOCKING_STATUSES)
+            ->latest('id')
+            ->first();
+    }
+
+    public function looksLikeOrderTrackingAsk(string $text): bool
+    {
+        $compact = preg_replace('/[\s\p{P}]+/u', '', mb_strtolower(trim($text), 'UTF-8')) ?? '';
+        if ($compact === '') {
+            return false;
+        }
+
+        foreach ([
+            'ট্র্যাকিং', 'ট্রেকিং', 'tracking', 'পার্সেলকই', 'পার্সেলকোথায়', 'পার্সেলকোথায়',
+            'parcelkoi', 'orderupdate', 'অর্ডারআপডেট', 'অর্ডারকই', 'কুরিয়ারলিংক', 'কুরিয়ারলিংক',
+        ] as $cue) {
+            if (str_contains($compact, $cue)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function shouldHandle(ChannelConversation $conversation, ChannelMessage $message): bool
     {
         if ($message->direction !== ChannelMessage::DIRECTION_INBOUND) {
@@ -267,6 +315,10 @@ class InboxDeliveryChargeAutomationService
 
         $text = (string) ($message->body ?? '');
         if ($this->matcher->looksLikeKobePabo($text) || $this->matcher->isDeliveryChargeAsk($message)) {
+            return true;
+        }
+
+        if ($this->looksLikeOrderTrackingAsk($text) && $this->activeLinkedOrder($conversation) !== null) {
             return true;
         }
 

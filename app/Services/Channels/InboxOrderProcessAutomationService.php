@@ -123,6 +123,10 @@ class InboxOrderProcessAutomationService
             return null;
         }
 
+        if (app(InboxStockAvailabilityAutomationService::class)->isMatchedProductOutOfStock($conversation, $message)) {
+            return null;
+        }
+
         $body = $this->replyBody();
         if ($body === null || $body === '') {
             return null;

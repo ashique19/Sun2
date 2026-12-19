@@ -108,6 +108,7 @@ class ChannelConversationService
                     InboxPriceQueryAutomationService::scheduleAfterInbound($conversation, $message);
                     InboxHiReplyAutomationService::scheduleAfterInbound($conversation, $message);
                     InboxProductQaAutomationService::scheduleAfterInbound($conversation, $message);
+                    InboxStockAvailabilityAutomationService::scheduleAfterInbound($conversation, $message);
                     InboxColorGuaranteeAutomationService::scheduleAfterInbound($conversation, $message);
                     InboxDeliveryChargeAutomationService::scheduleAfterInbound($conversation, $message);
                     InboxDeliveryReceiptAutomationService::scheduleAfterInbound($conversation, $message);

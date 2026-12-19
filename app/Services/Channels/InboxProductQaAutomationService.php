@@ -110,24 +110,32 @@ class InboxProductQaAutomationService
                     return null;
                 }
 
-                $answers = $this->resolveLayeredAnswers($product);
+                $colorReply = $this->colorAvailabilityReply($product, $text);
+                if ($colorReply !== null) {
+                    $matchedQuestionId = 'color_availability';
+                    $replyText = $colorReply;
+                } else {
+                    $answers = $this->resolveLayeredAnswers($product);
 
-                if ($answers === []) {
-                    return null;
+                    if ($answers === []) {
+                        return null;
+                    }
+
+                    $matchedQuestionId = CategoryKnowledgeQuestions::matchQuestionId($text, array_keys($answers));
+                    if ($matchedQuestionId === null || ! isset($answers[$matchedQuestionId])) {
+                        return null;
+                    }
+
+                    $replyText = $answers[$matchedQuestionId];
                 }
 
-                $matchedQuestionId = CategoryKnowledgeQuestions::matchQuestionId($text, array_keys($answers));
-                if ($matchedQuestionId === null || ! isset($answers[$matchedQuestionId])) {
-                    return null;
-                }
-
-                if (! app(InboxAutoReplyContextGate::class)->approveOrHold($conversation, $message, $answers[$matchedQuestionId], 'product_qa:'.$matchedQuestionId)) {
+                if (! app(InboxAutoReplyContextGate::class)->approveOrHold($conversation, $message, $replyText, 'product_qa:'.$matchedQuestionId)) {
                     return null;
                 }
 
                 $result = $this->replies->sendText(
                     $conversation,
-                    $answers[$matchedQuestionId],
+                    $replyText,
                     false,
                     $message,
                 );
@@ -231,7 +239,67 @@ class InboxProductQaAutomationService
             }
         }
 
+        if (! isset($answers['size_fit'])) {
+            $sizeNames = $product->tags
+                ->filter(fn ($tag) => $tag->is_active && $tag->group === 'size')
+                ->pluck('name')
+                ->filter()
+                ->values()
+                ->all();
+
+            if ($sizeNames !== []) {
+                $answers['size_fit'] = 'এই প্রোডাক্টটির সাইজ: '.implode(', ', $sizeNames).'।';
+            }
+        }
+
         return $answers;
+    }
+
+    private function colorAvailabilityReply(Product $product, string $text): ?string
+    {
+        $compact = preg_replace('/[\s\p{P}]+/u', '', mb_strtolower(trim($text), 'UTF-8')) ?? '';
+        if ($compact === '') {
+            return null;
+        }
+
+        $hasColorWord = str_contains($compact, 'কালার')
+            || str_contains($compact, 'color')
+            || str_contains($compact, 'colour');
+        if (! $hasColorWord) {
+            return null;
+        }
+
+        // Ignore color guarantee / fading questions.
+        foreach (['গ্যারান্টি', 'গারান্টি', 'নষ্ট', 'যাবে', 'উঠ', 'কালো', 'guarantee', 'fade', 'nosto', 'kalo'] as $durabilityCue) {
+            if (str_contains($compact, $durabilityCue)) {
+                return null;
+            }
+        }
+
+        $asksAvailability = false;
+        foreach (['আছে', 'হবে', 'পাওয়াযাবে', 'পাওয়াযাবে', 'অন্য', 'কিকি', 'available', 'ache', 'hobe', 'other'] as $cue) {
+            if (str_contains($compact, $cue)) {
+                $asksAvailability = true;
+                break;
+            }
+        }
+
+        if (! $asksAvailability) {
+            return null;
+        }
+
+        $colorNames = $product->tags
+            ->filter(fn ($tag) => $tag->is_active && $tag->group === 'color')
+            ->pluck('name')
+            ->filter()
+            ->values()
+            ->all();
+
+        if ($colorNames === []) {
+            return null;
+        }
+
+        return 'এই প্রোডাক্টটি '.implode(', ', $colorNames).' কালারে পাওয়া যাচ্ছে।';
     }
 
     private function productIdFromMessage(?ChannelMessage $message): int

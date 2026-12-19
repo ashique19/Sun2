@@ -108,6 +108,32 @@ class ChannelOrderDraftCatcher
 
         $meta = is_array($order->ai_parse_meta) ? $order->ai_parse_meta : [];
         $meta['caught_via'] = 'intent_gate';
+
+        if (
+            empty($meta['draft_received_ack_sent'])
+            && trim((string) ($order->phone ?? '')) !== ''
+            && $conversation->isWithinMessagingWindow()
+        ) {
+            try {
+                $result = app(ChannelReplyService::class)->sendText(
+                    $conversation,
+                    'ধন্যবাদ! আপনার তথ্য পেয়েছি, শীঘ্রই অর্ডার কনফার্ম করে জানাচ্ছি।',
+                );
+                if (($result['ok'] ?? false) && ($stored = $result['message'] ?? null) instanceof ChannelMessage) {
+                    $payload = is_array($stored->raw_payload) ? $stored->raw_payload : [];
+                    $payload['auto_draft_received'] = true;
+                    $stored->forceFill(['raw_payload' => $payload])->save();
+                    $meta['draft_received_ack_sent'] = true;
+                }
+            } catch (Throwable $e) {
+                Log::warning('Inbox draft received acknowledgement failed.', [
+                    'conversation_id' => $conversation->id,
+                    'order_id' => $order->id,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
         $order->forceFill(['ai_parse_meta' => $meta])->save();
 
         return $order->fresh(['items']);

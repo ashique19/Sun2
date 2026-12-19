@@ -150,6 +150,10 @@ class Product extends Model
 
         return $images
             ->filter(function (ProductImage $image) use ($priced): bool {
+                if ((bool) $image->is_admin_only) {
+                    return false;
+                }
+
                 $path = is_string($image->path) ? trim($image->path) : '';
                 if ($path === '') {
                     return false;

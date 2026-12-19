@@ -30,7 +30,7 @@ class InboxAutoReplyContextGate
     ) {}
 
     /**
-     * @return array{last_run_at: ?string, approved: int, rejected: int, held: int, errors: int}
+     * @return array{last_run_at: ?string, approved: int, rejected: int, held: int, errors: int, recent: list<array{at: string, verdict: string, automation: string, conversation_id: int, customer: string, message: string, proposed: string}>}
      */
     public static function stats(): array
     {
@@ -40,6 +40,7 @@ class InboxAutoReplyContextGate
             'rejected' => 0,
             'held' => 0,
             'errors' => 0,
+            'recent' => [],
         ];
 
         $raw = Setting::getValue(self::STATS_SETTING_KEY);
@@ -58,6 +59,7 @@ class InboxAutoReplyContextGate
             'rejected' => (int) ($decoded['rejected'] ?? 0),
             'held' => (int) ($decoded['held'] ?? 0),
             'errors' => (int) ($decoded['errors'] ?? 0),
+            'recent' => is_array($decoded['recent'] ?? null) ? array_values($decoded['recent']) : [],
         ];
     }
 
@@ -95,21 +97,28 @@ class InboxAutoReplyContextGate
 
         $verdict = $this->askGemini($conversation, $inbound, $proposedReply, $automationName);
         if ($verdict['appropriate'] === true) {
-            $this->recordStat('approved');
+            $this->recordStat('approved', $this->buildAuditEntry('approved', $conversation, $body, $proposedReply, $automationName));
 
             return true;
         }
 
-        if (! ($verdict['errored'] ?? false)) {
-            $this->recordStat('rejected');
+        if ($verdict['errored'] ?? false) {
+            $this->recordStat('errors', $this->buildAuditEntry('error', $conversation, $body, $proposedReply, $automationName));
+
+            return false;
         }
 
         // Gate 3: Manual check needed — send polite wait message once per cooldown window.
+        $held = false;
         if ($verdict['needs_manual_check'] === true) {
-            if ($this->maybeSendHoldMessage($conversation, $inbound, $body)) {
-                $this->recordStat('held');
-            }
+            $held = $this->maybeSendHoldMessage($conversation, $inbound, $body);
         }
+
+        $this->recordStat(
+            'rejected',
+            $this->buildAuditEntry($held ? 'held' : 'rejected', $conversation, $body, $proposedReply, $automationName),
+            incrementHeld: $held,
+        );
 
         return false;
     }
@@ -202,8 +211,6 @@ PROMPT;
                 'error' => $e->getMessage(),
             ]);
 
-            $this->recordStat('errors');
-
             return [
                 'appropriate' => false,
                 'needs_manual_check' => false,
@@ -248,13 +255,44 @@ PROMPT;
         return true;
     }
 
-    private function recordStat(string $field): void
+    /**
+     * @return array{at: string, verdict: string, automation: string, conversation_id: int, customer: string, message: string, proposed: string}
+     */
+    private function buildAuditEntry(
+        string $verdict,
+        ChannelConversation $conversation,
+        string $message,
+        string $proposedReply,
+        string $automationName,
+    ): array {
+        return [
+            'at' => now()->toIso8601String(),
+            'verdict' => $verdict,
+            'automation' => $automationName,
+            'conversation_id' => (int) $conversation->id,
+            'customer' => trim((string) ($conversation->customer_name ?? 'Customer')),
+            'message' => mb_strimwidth(preg_replace('/\s+/u', ' ', $message) ?? $message, 0, 120, '…', 'UTF-8'),
+            'proposed' => mb_strimwidth(preg_replace('/\s+/u', ' ', $proposedReply) ?? $proposedReply, 0, 120, '…', 'UTF-8'),
+        ];
+    }
+
+    /**
+     * @param  array{at: string, verdict: string, automation: string, conversation_id: int, customer: string, message: string, proposed: string}|null  $entry
+     */
+    private function recordStat(string $field, ?array $entry = null, bool $incrementHeld = false): void
     {
         try {
             $stats = self::stats();
             $stats['last_run_at'] = now()->toIso8601String();
             if (array_key_exists($field, $stats) && is_int($stats[$field])) {
                 $stats[$field]++;
+            }
+            if ($incrementHeld) {
+                $stats['held']++;
+            }
+            if ($entry !== null) {
+                array_unshift($stats['recent'], $entry);
+                $stats['recent'] = array_slice($stats['recent'], 0, 30);
             }
 
             Setting::putValue(

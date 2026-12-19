@@ -43,6 +43,44 @@
                         <span>Errors: <strong class="text-rose-600">{{ $geminiStats['errors'] }}</strong></span>
                     @endif
                 </div>
+                @if (! empty($geminiStats['recent']))
+                    <details class="mt-3 rounded-xl border border-[#EFE7D6] bg-white">
+                        <summary class="cursor-pointer select-none px-3 py-2 text-xs font-semibold text-[#6B6459] hover:text-[#1E1E1E]">
+                            Recent checks ({{ count($geminiStats['recent']) }})
+                        </summary>
+                        <div class="max-h-80 divide-y divide-[#F4EFE6] overflow-y-auto border-t border-[#EFE7D6] px-3">
+                            @foreach ($geminiStats['recent'] as $entry)
+                                @php
+                                    $v = (string) ($entry['verdict'] ?? 'rejected');
+                                    $badgeClass = match ($v) {
+                                        'approved' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                                        'held' => 'bg-sky-50 text-sky-700 border-sky-200',
+                                        'error' => 'bg-rose-50 text-rose-700 border-rose-200',
+                                        default => 'bg-amber-50 text-amber-700 border-amber-200',
+                                    };
+                                @endphp
+                                <div class="space-y-1 py-2.5 text-xs">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <div class="flex flex-wrap items-center gap-1.5">
+                                            <span class="rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase {{ $badgeClass }}">{{ $v }}</span>
+                                            <span class="font-medium text-[#1E1E1E]">{{ $entry['automation'] ?? '' }}</span>
+                                            @if (! empty($entry['at']))
+                                                <span class="text-[11px] text-[#8C8474]">{{ \Illuminate\Support\Carbon::parse($entry['at'])->timezone('Asia/Dhaka')->format('d M, h:i A') }}</span>
+                                            @endif
+                                        </div>
+                                        @if (! empty($entry['conversation_id']))
+                                            <a href="{{ route('admin.inbox', ['conversation' => $entry['conversation_id']]) }}" wire:navigate class="font-semibold text-[#C9A227] hover:underline">
+                                                {{ $entry['customer'] ?: ('#'.$entry['conversation_id']) }} →
+                                            </a>
+                                        @endif
+                                    </div>
+                                    <p class="text-[#1E1E1E]"><span class="text-[#8C8474]">Msg:</span> {{ $entry['message'] ?? '' }}</p>
+                                    <p class="text-[#6B6459]"><span class="text-[#8C8474]">Proposed:</span> {{ $entry['proposed'] ?? '' }}</p>
+                                </div>
+                            @endforeach
+                        </div>
+                    </details>
+                @endif
             </div>
             <x-admin.switch :on="$geminiCrosscheck" wire:click="toggleGeminiCrosscheck" aria-label="Gemini Context Cross-Check" />
         </div>

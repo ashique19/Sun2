@@ -135,6 +135,10 @@ class InboxOrderProcessAutomationService
                     return null;
                 }
 
+                if (! app(InboxAutoReplyContextGate::class)->approveOrHold($conversation, $message, $body, 'order_process')) {
+                    return null;
+                }
+
                 $result = $this->replies->sendText(
                     $conversation,
                     $body,

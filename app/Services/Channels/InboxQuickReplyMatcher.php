@@ -839,6 +839,14 @@ class InboxQuickReplyMatcher
             return false;
         }
 
+        if ($this->containsAnyCue($compact, [
+            'return', 'রিটার্ন', 'ফেরত', 'cancel', 'ক্যান্সেল',
+            'chachilona', 'chachina', 'chaina', 'চাইনা', 'চাচ্ছিনা',
+            'pochondohoinai', 'পছন্দহয়নি', 'পছন্দহয়নি', 'মিলপাচ্ছিনা', 'milpachina',
+        ])) {
+            return false;
+        }
+
         foreach (self::CUES[self::INTENT_ORDER] as $cue) {
             $needle = $this->compact($cue);
             if ($needle === '' || mb_strlen($needle) < 2) {

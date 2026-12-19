@@ -755,7 +755,7 @@ class ProductPricedImageService
      */
     private function ensureCustomUnitSuffixPng(string $unit): string
     {
-        $hash = hash('sha256', $unit);
+        $hash = hash('sha256', 'v2:'.$unit);
         $cached = storage_path('app/priced-unit-suffixes/'.$hash.'.png');
 
         if (is_file($cached)) {
@@ -872,8 +872,12 @@ class ProductPricedImageService
             throw new RuntimeException('Could not measure custom price unit for stamp.');
         }
 
-        $textWidth = (int) abs($box[2] - $box[0]);
-        $textHeight = (int) abs($box[7] - $box[1]);
+        $minX = min($box[0], $box[6]);
+        $maxX = max($box[2], $box[4]);
+        $minY = min($box[5], $box[7]);
+        $maxY = max($box[1], $box[3]);
+        $textWidth = (int) ($maxX - $minX);
+        $textHeight = (int) ($maxY - $minY);
         $pad = 8;
         $img = imagecreatetruecolor($textWidth + ($pad * 2), $textHeight + ($pad * 2));
         imagefill($img, 0, 0, imagecolorallocate($img, 255, 255, 255));
@@ -881,8 +885,8 @@ class ProductPricedImageService
             $img,
             $fontSize,
             0,
-            $pad,
-            $pad + $textHeight,
+            $pad - $minX,
+            $pad - $minY,
             imagecolorallocate($img, 0, 0, 0),
             $fontFile,
             $text,

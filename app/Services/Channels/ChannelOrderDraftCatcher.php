@@ -101,6 +101,7 @@ class ChannelOrderDraftCatcher
 
         $this->clearBlock($conversation);
 
+        $wasNewDraft = $conversation->draftOrder === null;
         $order = $this->drafts->syncDraftFromConversation($conversation);
         if (! $order || ! $order->isAiDraft()) {
             return $order;
@@ -109,15 +110,24 @@ class ChannelOrderDraftCatcher
         $meta = is_array($order->ai_parse_meta) ? $order->ai_parse_meta : [];
         $meta['caught_via'] = 'intent_gate';
 
+        $ackBody = 'ধন্যবাদ! আপনার তথ্য পেয়েছি, শীঘ্রই অর্ডার কনফার্ম করে জানাচ্ছি।';
+        $alreadySentAck = ChannelMessage::query()
+            ->where('channel_conversation_id', $conversation->id)
+            ->where('direction', ChannelMessage::DIRECTION_OUTBOUND)
+            ->where('sent_at', '>=', now()->subHours(24))
+            ->where('body', $ackBody)
+            ->exists();
+
         if (
-            empty($meta['draft_received_ack_sent'])
+            $wasNewDraft
+            && ! $alreadySentAck
             && trim((string) ($order->phone ?? '')) !== ''
             && $conversation->isWithinMessagingWindow()
         ) {
             try {
                 $result = app(ChannelReplyService::class)->sendText(
                     $conversation,
-                    'ধন্যবাদ! আপনার তথ্য পেয়েছি, শীঘ্রই অর্ডার কনফার্ম করে জানাচ্ছি।',
+                    $ackBody,
                 );
                 if (($result['ok'] ?? false) && ($stored = $result['message'] ?? null) instanceof ChannelMessage) {
                     $payload = is_array($stored->raw_payload) ? $stored->raw_payload : [];

@@ -54,7 +54,7 @@
 
             if (window.location.hash !== this.modalHash) {
                 window.history.pushState(
-                    Object.assign({}, window.history.state || {}, { productImageModal: true }),
+                    window.history.state,
                     '',
                     window.location.pathname + window.location.search + this.modalHash,
                 );
@@ -65,7 +65,7 @@
             if (! this.open) {
                 return;
             }
-            const shouldPop = ! fromHistory && this.pushedHistory && window.location.hash === this.modalHash;
+            const hadHash = window.location.hash === this.modalHash;
             this.pushedHistory = false;
             this.open = false;
             this.fetching = false;
@@ -79,8 +79,12 @@
             this.linkTarget = this.defaultLinkTarget;
             document.body.classList.remove('overflow-hidden');
 
-            if (shouldPop) {
-                window.history.back();
+            if (! fromHistory && hadHash) {
+                window.history.replaceState(
+                    window.history.state,
+                    '',
+                    window.location.pathname + window.location.search,
+                );
             }
         },
         currentUrl() {

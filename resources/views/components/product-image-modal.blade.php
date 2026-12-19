@@ -24,6 +24,77 @@
         modalHash: '#image-preview',
         fetching: false,
         imageLoading: false,
+        progress: 0,
+        activeXhr: null,
+        blobUrl: null,
+        displayUrl: '',
+        abortXhr() {
+            if (this.activeXhr) {
+                try { this.activeXhr.abort(); } catch (e) {}
+                this.activeXhr = null;
+            }
+        },
+        revokeBlob() {
+            if (this.blobUrl) {
+                try { URL.revokeObjectURL(this.blobUrl); } catch (e) {}
+                this.blobUrl = null;
+            }
+        },
+        loadSlideImage(url, basePercent = 0) {
+            this.abortXhr();
+            if (! url) {
+                this.imageLoading = false;
+                this.progress = 100;
+                return;
+            }
+            this.imageLoading = true;
+            this.progress = basePercent;
+            const xhr = new XMLHttpRequest();
+            this.activeXhr = xhr;
+            xhr.open('GET', url, true);
+            xhr.responseType = 'blob';
+            xhr.onprogress = (e) => {
+                if (this.activeXhr !== xhr) return;
+                if (e.lengthComputable && e.total > 0) {
+                    const pct = Math.round(basePercent + (e.loaded / e.total) * (100 - basePercent));
+                    this.progress = Math.min(99, Math.max(this.progress, pct));
+                }
+            };
+            xhr.onload = () => {
+                if (this.activeXhr !== xhr) return;
+                this.activeXhr = null;
+                if (xhr.status >= 200 && xhr.status < 300 && xhr.response) {
+                    this.revokeBlob();
+                    this.blobUrl = URL.createObjectURL(xhr.response);
+                    this.displayUrl = this.blobUrl;
+                    this.progress = 100;
+                    setTimeout(() => {
+                        if (! this.fetching && ! this.activeXhr) {
+                            this.imageLoading = false;
+                        }
+                    }, 120);
+                } else {
+                    this.displayUrl = url;
+                    this.imageLoading = false;
+                    this.progress = 100;
+                }
+            };
+            xhr.onerror = () => {
+                if (this.activeXhr !== xhr) return;
+                this.activeXhr = null;
+                this.displayUrl = url;
+                this.imageLoading = false;
+                this.progress = 100;
+            };
+            try {
+                xhr.send();
+            } catch (e) {
+                this.activeXhr = null;
+                this.displayUrl = url;
+                this.imageLoading = false;
+                this.progress = 100;
+            }
+        },
         show(detail) {
             const data = Array.isArray(detail) ? (detail[0] || {}) : (detail || {});
             const isLoading = Boolean(data.loading);
@@ -35,6 +106,7 @@
                 : (data.imageUrl ? [data.imageUrl] : []);
             if (! isLoading && urls.length === 0) {
                 this.fetching = false;
+                this.imageLoading = false;
                 return;
             }
             const prevUrl = this.imageUrl;
@@ -42,7 +114,6 @@
             this.imageIndex = 0;
             this.imageUrl = urls[0] || '';
             this.fetching = isLoading;
-            this.imageLoading = ! isLoading && this.imageUrl !== '' && this.imageUrl !== prevUrl;
             this.productUrl = data.productUrl || this.productUrl || '';
             this.productName = data.productName || this.productName || '';
             this.linkLabel = data.linkLabel || this.defaultLinkLabel;
@@ -51,6 +122,20 @@
                 : this.defaultLinkTarget;
             this.open = true;
             document.body.classList.add('overflow-hidden');
+
+            if (isLoading) {
+                this.abortXhr();
+                this.revokeBlob();
+                this.displayUrl = this.imageUrl;
+                this.imageLoading = false;
+                this.progress = 15;
+            } else if (this.imageUrl && this.imageUrl !== prevUrl) {
+                this.loadSlideImage(this.imageUrl, 25);
+            } else {
+                this.displayUrl = this.imageUrl;
+                this.imageLoading = false;
+                this.progress = 100;
+            }
 
             if (window.location.hash !== this.modalHash) {
                 window.history.pushState(
@@ -66,11 +151,15 @@
                 return;
             }
             const hadHash = window.location.hash === this.modalHash;
+            this.abortXhr();
+            this.revokeBlob();
             this.pushedHistory = false;
             this.open = false;
             this.fetching = false;
             this.imageLoading = false;
+            this.progress = 0;
             this.imageUrl = '';
+            this.displayUrl = '';
             this.imageUrls = [];
             this.imageIndex = 0;
             this.productUrl = '';
@@ -88,7 +177,7 @@
             }
         },
         currentUrl() {
-            return this.imageUrls[this.imageIndex] || this.imageUrl;
+            return this.displayUrl || this.imageUrls[this.imageIndex] || this.imageUrl;
         },
         hasMany() {
             return this.imageUrls.length > 1;
@@ -99,11 +188,9 @@
             }
             const total = this.imageUrls.length;
             const nextIndex = ((index % total) + total) % total;
-            if (nextIndex !== this.imageIndex) {
-                this.imageLoading = true;
-            }
             this.imageIndex = nextIndex;
             this.imageUrl = this.imageUrls[this.imageIndex];
+            this.loadSlideImage(this.imageUrl, 0);
         },
         next() {
             this.goTo(this.imageIndex + 1);
@@ -148,15 +235,15 @@
                     </button>
                 </div>
 
-                <div class="h-1 w-full shrink-0 overflow-hidden bg-white/10" x-show="fetching || imageLoading" x-cloak aria-label="Loading image">
-                    <div class="h-full w-1/2 animate-pulse rounded-full bg-[#C9A227]" style="animation: product-modal-progress 1.1s ease-in-out infinite;"></div>
+                <div class="flex shrink-0 items-center gap-2 px-4 py-1 sm:px-6" x-show="fetching || imageLoading" x-cloak aria-label="Loading progress">
+                    <div class="h-1 flex-1 overflow-hidden rounded-full bg-white/15">
+                        <div class="h-full rounded-full bg-[#C9A227] transition-all duration-150" :style="'width: ' + progress + '%'"></div>
+                    </div>
+                    <span class="w-9 shrink-0 text-center text-[11px] font-semibold tabular-nums text-[#C9A227]" x-text="progress + '%'"></span>
+                    <div class="h-1 flex-1 overflow-hidden rounded-full bg-white/15">
+                        <div class="ml-auto h-full rounded-full bg-[#C9A227] transition-all duration-150" :style="'width: ' + progress + '%'"></div>
+                    </div>
                 </div>
-                <style>
-                    @keyframes product-modal-progress {
-                        0% { transform: translateX(-100%); }
-                        100% { transform: translateX(220%); }
-                    }
-                </style>
 
                 <div
                     class="relative flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden px-3 py-2 sm:px-8"
@@ -168,8 +255,6 @@
                         x-show="currentUrl()"
                         :src="currentUrl()"
                         :alt="productName"
-                        x-on:load="imageLoading = false"
-                        x-on:error="imageLoading = false"
                         class="block max-h-full max-w-full select-none object-contain transition-opacity duration-150"
                         :class="(fetching || imageLoading) ? 'opacity-70' : 'opacity-100'"
                         draggable="false"

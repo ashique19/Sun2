@@ -242,22 +242,22 @@
                     </button>
                 </div>
 
-                <div class="flex shrink-0 items-center gap-2 px-4 py-1 sm:px-6" x-show="fetching || imageLoading" x-cloak aria-label="Loading progress">
-                    <div class="h-1 flex-1 overflow-hidden rounded-full bg-white/15">
-                        <div class="h-full rounded-full bg-[#C9A227] transition-all duration-150" :style="'width: ' + progress + '%'"></div>
-                    </div>
-                    <span class="w-9 shrink-0 text-center text-[11px] font-semibold tabular-nums text-[#C9A227]" x-text="progress + '%'"></span>
-                    <div class="h-1 flex-1 overflow-hidden rounded-full bg-white/15">
-                        <div class="ml-auto h-full rounded-full bg-[#C9A227] transition-all duration-150" :style="'width: ' + progress + '%'"></div>
-                    </div>
-                </div>
-
                 <div
                     class="relative flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden px-3 py-2 sm:px-8"
                     data-product-image-slider
                     x-on:touchstart="touchStartX = $event.changedTouches[0].screenX"
                     x-on:touchend="onSwipeEnd($event)"
                 >
+                    <div class="pointer-events-none absolute inset-x-0 top-1 z-10 flex items-center gap-2 px-4 sm:px-6" x-show="fetching || imageLoading" x-cloak aria-label="Loading progress">
+                        <div class="h-1 flex-1 overflow-hidden rounded-full bg-white/15">
+                            <div class="h-full rounded-full bg-[#C9A227] transition-all duration-150" :style="'width: ' + progress + '%'"></div>
+                        </div>
+                        <span class="w-9 shrink-0 text-center text-[11px] font-semibold tabular-nums text-[#C9A227]" x-text="progress + '%'"></span>
+                        <div class="h-1 flex-1 overflow-hidden rounded-full bg-white/15">
+                            <div class="ml-auto h-full rounded-full bg-[#C9A227] transition-all duration-150" :style="'width: ' + progress + '%'"></div>
+                        </div>
+                    </div>
+
                     <img
                         x-show="currentUrl()"
                         :src="currentUrl()"

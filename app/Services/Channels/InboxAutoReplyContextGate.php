@@ -153,7 +153,7 @@ class InboxAutoReplyContextGate
         $recent = ChannelMessage::query()
             ->where('channel_conversation_id', $conversation->id)
             ->orderByDesc('id')
-            ->limit(6)
+            ->limit(12)
             ->get(['direction', 'body', 'sent_at'])
             ->reverse()
             ->values();

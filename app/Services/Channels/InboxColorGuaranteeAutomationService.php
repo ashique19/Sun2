@@ -177,6 +177,10 @@ class InboxColorGuaranteeAutomationService
                     return null;
                 }
 
+                if (! app(InboxAutoReplyContextGate::class)->approveOrHold($conversation, $message, $body, 'color_guarantee')) {
+                    return null;
+                }
+
                 $result = $this->replies->sendText(
                     $conversation,
                     $body,

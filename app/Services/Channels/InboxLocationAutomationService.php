@@ -109,6 +109,10 @@ class InboxLocationAutomationService
                     return null;
                 }
 
+                if (! app(InboxAutoReplyContextGate::class)->approveOrHold($conversation, $message, self::BODY, 'location')) {
+                    return null;
+                }
+
                 $result = $this->replies->sendText(
                     $conversation,
                     self::BODY,

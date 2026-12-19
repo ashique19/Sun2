@@ -104,6 +104,10 @@ class InboxDeliveryReceiptAutomationService
                     return null;
                 }
 
+                if (! app(InboxAutoReplyContextGate::class)->approveOrHold($conversation, $message, self::BODY, 'delivery_receipt')) {
+                    return null;
+                }
+
                 $result = $this->replies->sendText(
                     $conversation,
                     self::BODY,

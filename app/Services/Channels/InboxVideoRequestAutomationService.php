@@ -110,6 +110,10 @@ class InboxVideoRequestAutomationService
                     ? "জি, এই প্রোডাক্টটির ভিডিও এখানে দেখতে পারবেন:\n{$videoUrl}"
                     : self::BODY_NO_VIDEO;
 
+                if (! app(InboxAutoReplyContextGate::class)->approveOrHold($conversation, $message, $body, 'video_request')) {
+                    return null;
+                }
+
                 $result = $this->replies->sendText(
                     $conversation,
                     $body,

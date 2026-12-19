@@ -28,6 +28,10 @@ class InboxPriceQueryAutomationService
 
     public const RAW_PRICED_PRODUCT_ID = 'auto_priced_product_id';
 
+    public const RAW_PRICED_REMINDER = 'auto_priced_reminder';
+
+    public const PRICED_REMINDER_BODY = 'উপরে ছবিতে দাম লিখে দিয়েছি, চেক করবেন প্লিজ।';
+
     public const RAW_LOW_MATCH_WAIT = 'auto_low_match_wait';
 
     /**
@@ -197,8 +201,15 @@ class InboxPriceQueryAutomationService
             return $this->matches->topMatchPercent($b) <=> $this->matches->topMatchPercent($a);
         });
 
+        $sentAny = false;
         foreach ($photos as $photo) {
-            $this->handleMatchedPhoto($conversation, $photo);
+            if ($this->handleMatchedPhoto($conversation, $photo) !== null) {
+                $sentAny = true;
+            }
+        }
+
+        if (! $sentAny && $this->hasAnyPricedImageInSession($conversation) && ! $this->alreadySentPricedReminder($conversation)) {
+            $this->sendPricedReminder($conversation, $message);
         }
     }
 
@@ -502,6 +513,53 @@ class InboxPriceQueryAutomationService
         }
 
         return false;
+    }
+
+    private function hasAnyPricedImageInSession(ChannelConversation $conversation): bool
+    {
+        foreach ($this->sessionOutbounds($conversation) as $row) {
+            $payload = is_array($row->raw_payload) ? $row->raw_payload : [];
+            if (($payload[self::RAW_PRICED_IMAGE] ?? false) === true || ! empty($payload['priced_image_product_id'])) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function alreadySentPricedReminder(ChannelConversation $conversation): bool
+    {
+        foreach ($this->sessionOutbounds($conversation) as $row) {
+            $payload = is_array($row->raw_payload) ? $row->raw_payload : [];
+            if (($payload[self::RAW_PRICED_REMINDER] ?? false) === true) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function sendPricedReminder(ChannelConversation $conversation, ChannelMessage $inbound): ?ChannelMessage
+    {
+        return self::withConversationLock((int) $conversation->id, function () use ($conversation, $inbound): ?ChannelMessage {
+            if ($this->alreadySentPricedReminder($conversation) || $this->alreadyAutoRepliedTo($conversation, $inbound)) {
+                return null;
+            }
+
+            $result = $this->replies->sendText(
+                $conversation,
+                self::PRICED_REMINDER_BODY,
+                false,
+                $inbound,
+            );
+
+            $stored = $result['message'] ?? null;
+            if (! ($result['ok'] ?? false) || ! $stored instanceof ChannelMessage) {
+                return null;
+            }
+
+            return $this->flagOutbound($stored, self::RAW_PRICED_REMINDER);
+        });
     }
 
     private function alreadySentWaitText(ChannelConversation $conversation): bool

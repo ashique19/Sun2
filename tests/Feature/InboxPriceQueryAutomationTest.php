@@ -417,13 +417,24 @@ class InboxPriceQueryAutomationTest extends TestCase
         $askAgain = $this->inbound($conversation, 'দাম কত');
         $service->handlePriceAsk($conversation->fresh('messages'), $askAgain);
 
-        $this->assertSame(1, $this->outboundCount($conversation));
+        $this->assertSame(2, $this->outboundCount($conversation));
+        $reminder = ChannelMessage::query()
+            ->where('channel_conversation_id', $conversation->id)
+            ->where('direction', ChannelMessage::DIRECTION_OUTBOUND)
+            ->latest('id')
+            ->first();
+        $this->assertSame(InboxPriceQueryAutomationService::PRICED_REMINDER_BODY, $reminder?->body);
+
+        // Asking a 3rd time (even with same photo) is ignored — no second reminder or priced image.
+        $askThird = $this->inbound($conversation, 'দাম কত?');
+        $service->handlePriceAsk($conversation->fresh('messages'), $askThird);
+
+        $this->assertSame(2, $this->outboundCount($conversation));
         $this->assertTrue($first->fresh()->raw_payload[InboxPriceQueryAutomationService::RAW_PRICED_IMAGE] ?? false);
         $this->assertSame(
             $product->id,
             $first->fresh()->raw_payload[InboxPriceQueryAutomationService::RAW_PRICED_PRODUCT_ID] ?? null,
         );
-        $this->assertSame(1, Http::recorded()->count());
     }
 
     #[Test]

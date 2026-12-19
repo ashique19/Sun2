@@ -333,8 +333,10 @@ class InboxDeliveryChargeAutomationService
         $text = (string) ($message->body ?? '');
         $isKobe = $this->matcher->looksLikeKobePabo($text);
         $location = $this->locationFor($conversation, $message);
-        $hasPlace = $location['zone'] !== null || (is_string($location['area']) && $location['area'] !== '');
-        $isCharge = $this->matcher->looksLikeDeliveryCharge($text) || $hasPlace;
+        $currentLocation = $this->locationFromText($text);
+        $hasPlaceInMessage = $currentLocation['zone'] !== null
+            || (is_string($currentLocation['area']) && $currentLocation['area'] !== '');
+        $isCharge = $this->matcher->looksLikeDeliveryCharge($text) || $hasPlaceInMessage;
 
         if ($isKobe || $this->isWaitingForKobeArea($conversation)) {
             $kobeLocation = $isKobe ? $location : $this->locationFromText($text, true);

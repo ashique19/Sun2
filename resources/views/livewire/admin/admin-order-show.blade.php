@@ -45,6 +45,17 @@
                             <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
                         </svg>
                     </a>
+                    @if ($order->channelConversation)
+                        <a href="{{ route('admin.inbox', ['conversation' => $order->channelConversation->id]) }}"
+                            wire:navigate
+                            aria-label="Open conversation in Inbox"
+                            title="Open conversation in Inbox"
+                            class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E0D6C2] bg-white text-[#6B6459] hover:border-[#C9A227] hover:text-[#C9A227]">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true">
+                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                            </svg>
+                        </a>
+                    @endif
                 @endunless
             </div>
         </div>
@@ -93,15 +104,6 @@
                         class="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-lg bg-emerald-600 px-2.5 text-[11px] font-semibold text-white hover:bg-emerald-700 sm:px-3 sm:text-xs">
                         Confirm → New
                     </button>
-                @endif
-                @if ($order->channelConversation)
-                    <a href="{{ route('admin.inbox', ['conversation' => $order->channelConversation->id]) }}"
-                        wire:navigate
-                        aria-label="Open conversation in Inbox"
-                        title="Open conversation in Inbox"
-                        class="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-lg border border-[#E0D6C2] bg-white px-2 text-[11px] text-[#6B6459] hover:bg-[#FAF6EF] sm:px-2.5 sm:text-xs">
-                        Inbox
-                    </a>
                 @endif
                 @if ($order->status === 'dispatched')
                     <button type="button"

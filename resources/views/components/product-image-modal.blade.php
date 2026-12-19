@@ -28,6 +28,14 @@
         activeXhr: null,
         blobUrl: null,
         displayUrl: '',
+        init() {
+            window.addEventListener('popstate', (event) => {
+                if (this.open && window.location.hash !== this.modalHash) {
+                    event.stopImmediatePropagation();
+                    this.hide(true);
+                }
+            }, true);
+        },
         abortXhr() {
             if (this.activeXhr) {
                 try { this.activeXhr.abort(); } catch (e) {}
@@ -211,7 +219,6 @@
     }"
     x-on:{{ $openEvent }}.window="show($event.detail)"
     x-on:{{ $closeEvent }}.window="hide()"
-    x-on:popstate.window="if (open && window.location.hash !== modalHash) hide(true)"
     x-on:hashchange.window="if (open && window.location.hash !== modalHash) hide(true)"
     x-on:keydown.escape.window="if (open) hide()"
     x-on:keydown.arrow-left.window="if (open) prev()"

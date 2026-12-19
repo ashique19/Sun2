@@ -440,6 +440,8 @@ class AdminProducts extends Component
 
     public function openProductGallery(int $productId): void
     {
+        $this->skipRender();
+
         $product = Product::query()
             ->with(['images' => fn ($q) => $q
                 ->where('is_admin_only', false)

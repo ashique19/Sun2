@@ -457,9 +457,26 @@ class InboxPriceQueryAutomationService
             return false;
         }
 
-        foreach ($this->sessionOutbounds($conversation) as $row) {
+        $cutoff = now()->subHours(24);
+        $recentOutbounds = ChannelMessage::query()
+            ->where('channel_conversation_id', $conversation->id)
+            ->where('direction', ChannelMessage::DIRECTION_OUTBOUND)
+            ->where('sent_at', '>=', $cutoff)
+            ->orderByDesc('id')
+            ->limit(40)
+            ->get();
+
+        foreach ($recentOutbounds as $row) {
             $payload = is_array($row->raw_payload) ? $row->raw_payload : [];
-            if (($payload[self::RAW_PRICED_IMAGE] ?? false) !== true) {
+            $isAutoPriced = ($payload[self::RAW_PRICED_IMAGE] ?? false) === true;
+            $isStaffPriced = (int) ($payload['priced_image_product_id'] ?? 0) === $productId
+                || ((int) ($row->matched_product_id ?? 0) === $productId && $row->isImageAttachment());
+
+            if ($isStaffPriced) {
+                return true;
+            }
+
+            if (! $isAutoPriced) {
                 continue;
             }
 

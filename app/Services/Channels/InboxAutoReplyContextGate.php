@@ -5,6 +5,7 @@ namespace App\Services\Channels;
 use App\Models\ChannelConversation;
 use App\Models\ChannelMessage;
 use App\Models\Order;
+use App\Models\Setting;
 use App\Services\Admin\GeminiClient;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -20,11 +21,45 @@ class InboxAutoReplyContextGate
 
     public const HIGH_CONFIDENCE_MAX_CHARS = 45;
 
+    public const STATS_SETTING_KEY = 'channels.inbox.gemini_crosscheck_stats';
+
     public function __construct(
         private InboxAutomationSettings $settings,
         private GeminiClient $gemini,
         private ChannelReplyService $replies,
     ) {}
+
+    /**
+     * @return array{last_run_at: ?string, approved: int, rejected: int, held: int, errors: int}
+     */
+    public static function stats(): array
+    {
+        $defaults = [
+            'last_run_at' => null,
+            'approved' => 0,
+            'rejected' => 0,
+            'held' => 0,
+            'errors' => 0,
+        ];
+
+        $raw = Setting::getValue(self::STATS_SETTING_KEY);
+        if (! is_string($raw) || trim($raw) === '') {
+            return $defaults;
+        }
+
+        $decoded = json_decode($raw, true);
+        if (! is_array($decoded)) {
+            return $defaults;
+        }
+
+        return [
+            'last_run_at' => is_string($decoded['last_run_at'] ?? null) ? $decoded['last_run_at'] : null,
+            'approved' => (int) ($decoded['approved'] ?? 0),
+            'rejected' => (int) ($decoded['rejected'] ?? 0),
+            'held' => (int) ($decoded['held'] ?? 0),
+            'errors' => (int) ($decoded['errors'] ?? 0),
+        ];
+    }
 
     /**
      * 3-Gate auto-reply context check:
@@ -60,12 +95,20 @@ class InboxAutoReplyContextGate
 
         $verdict = $this->askGemini($conversation, $inbound, $proposedReply, $automationName);
         if ($verdict['appropriate'] === true) {
+            $this->recordStat('approved');
+
             return true;
+        }
+
+        if (! ($verdict['errored'] ?? false)) {
+            $this->recordStat('rejected');
         }
 
         // Gate 3: Manual check needed — send polite wait message once per cooldown window.
         if ($verdict['needs_manual_check'] === true) {
-            $this->maybeSendHoldMessage($conversation, $inbound, $body);
+            if ($this->maybeSendHoldMessage($conversation, $inbound, $body)) {
+                $this->recordStat('held');
+            }
         }
 
         return false;
@@ -159,26 +202,29 @@ PROMPT;
                 'error' => $e->getMessage(),
             ]);
 
+            $this->recordStat('errors');
+
             return [
                 'appropriate' => false,
                 'needs_manual_check' => false,
+                'errored' => true,
             ];
         }
     }
 
-    private function maybeSendHoldMessage(ChannelConversation $conversation, ChannelMessage $inbound, string $body): void
+    private function maybeSendHoldMessage(ChannelConversation $conversation, ChannelMessage $inbound, string $body): bool
     {
         if ($this->isCasualAcknowledgement($body)) {
-            return;
+            return false;
         }
 
         if (! $conversation->isWithinMessagingWindow()) {
-            return;
+            return false;
         }
 
         $cooldownKey = $this->holdCooldownKey((int) $conversation->id);
         if (Cache::has($cooldownKey)) {
-            return;
+            return false;
         }
 
         $result = $this->replies->sendText(
@@ -190,7 +236,7 @@ PROMPT;
 
         $stored = $result['message'] ?? null;
         if (! ($result['ok'] ?? false) || ! $stored instanceof ChannelMessage) {
-            return;
+            return false;
         }
 
         $payload = is_array($stored->raw_payload) ? $stored->raw_payload : [];
@@ -198,6 +244,27 @@ PROMPT;
         $stored->forceFill(['raw_payload' => $payload])->save();
 
         Cache::put($cooldownKey, now()->toIso8601String(), now()->addMinutes(self::HOLD_COOLDOWN_MINUTES));
+
+        return true;
+    }
+
+    private function recordStat(string $field): void
+    {
+        try {
+            $stats = self::stats();
+            $stats['last_run_at'] = now()->toIso8601String();
+            if (array_key_exists($field, $stats) && is_int($stats[$field])) {
+                $stats[$field]++;
+            }
+
+            Setting::putValue(
+                self::STATS_SETTING_KEY,
+                json_encode($stats, JSON_UNESCAPED_UNICODE),
+                'channels',
+            );
+        } catch (Throwable) {
+            // Never let stats persistence break inbox reply flow.
+        }
     }
 
     private function hasActiveDispatchedOrder(ChannelConversation $conversation): bool

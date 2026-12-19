@@ -29,6 +29,20 @@
                     Gate 1: short, clear queries auto-reply instantly. Gate 2: longer, multi-sentence, or active-order messages are cross-checked by Gemini in context. Gate 3: if manual check is needed, sends a polite wait message (max once/hour):
                 </p>
                 <p class="mt-2 rounded-lg bg-white px-3 py-2 text-sm text-[#1E1E1E]">{{ $geminiHoldBody }}</p>
+                <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#8C8474]">
+                    <span>
+                        Last check:
+                        <strong class="text-[#1E1E1E]">
+                            {{ ! empty($geminiStats['last_run_at']) ? \Illuminate\Support\Carbon::parse($geminiStats['last_run_at'])->diffForHumans() : 'Not triggered yet' }}
+                        </strong>
+                    </span>
+                    <span>Approved: <strong class="text-emerald-700">{{ $geminiStats['approved'] ?? 0 }}</strong></span>
+                    <span>Rejected: <strong class="text-amber-700">{{ $geminiStats['rejected'] ?? 0 }}</strong></span>
+                    <span>Held: <strong class="text-[#1E1E1E]">{{ $geminiStats['held'] ?? 0 }}</strong></span>
+                    @if (($geminiStats['errors'] ?? 0) > 0)
+                        <span>Errors: <strong class="text-rose-600">{{ $geminiStats['errors'] }}</strong></span>
+                    @endif
+                </div>
             </div>
             <x-admin.switch :on="$geminiCrosscheck" wire:click="toggleGeminiCrosscheck" aria-label="Gemini Context Cross-Check" />
         </div>

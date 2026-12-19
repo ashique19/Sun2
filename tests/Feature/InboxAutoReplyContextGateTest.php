@@ -103,6 +103,11 @@ class InboxAutoReplyContextGateTest extends TestCase
         $this->assertFalse($gate->approveOrHold($conversation, $inbound, 'ডেলিভারি চার্জ ১২০ টাকা।', 'advance'));
         // Second rejection within 60 minutes skips hold message (cooldown)
         $this->assertFalse($gate->approveOrHold($conversation, $inbound, 'ডেলিভারি চার্জ ১২০ টাকা।', 'delivery_charge'));
+
+        $stats = InboxAutoReplyContextGate::stats();
+        $this->assertNotNull($stats['last_run_at']);
+        $this->assertSame(2, $stats['rejected']);
+        $this->assertSame(1, $stats['held']);
     }
 
     public function test_admin_can_toggle_gemini_crosscheck_in_inbox_automations(): void

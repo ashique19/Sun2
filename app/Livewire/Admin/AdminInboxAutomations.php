@@ -112,6 +112,7 @@ class AdminInboxAutomations extends Component
         return view('livewire.admin.admin-inbox-automations', [
             'geminiConfigured' => app(GeminiClient::class)->isConfigured(),
             'geminiHoldBody' => InboxAutoReplyContextGate::HOLD_MESSAGE,
+            'geminiStats' => InboxAutoReplyContextGate::stats(),
             'photoRequestBody' => InboxPriceQueryAutomationService::PHOTO_REQUEST_BODY,
             'lowMatchWaitBody' => InboxPriceQueryAutomationService::LOW_MATCH_WAIT_BODY,
             'hiReplyBody' => InboxHiReplyAutomationService::BODY,

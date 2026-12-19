@@ -11,7 +11,9 @@ use App\Models\Product;
 use App\Models\ProductTag;
 use App\Services\Channels\ChannelReplyService;
 use App\Services\Channels\InboxDeliveryChargeAutomationService;
+use App\Services\Channels\InboxMultiProductTotalAutomationService;
 use App\Services\Channels\InboxOrderProcessAutomationService;
+use App\Services\Channels\InboxPaymentNumberAutomationService;
 use App\Services\Channels\InboxProductQaAutomationService;
 use App\Services\Channels\InboxStockAvailabilityAutomationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -190,5 +192,125 @@ class InboxSmartAutomationsTest extends TestCase
         $this->assertSame('এই প্রোডাক্টটি Silver কালারে পাওয়া যাচ্ছে।', $colorReply->body);
         $this->assertNotNull($sizeReply);
         $this->assertSame('এই প্রোডাক্টটির সাইজ: 2.6।', $sizeReply->body);
+    }
+
+    public function test_payment_number_auto_reply_sends_configured_number_and_ignores_customer_phone(): void
+    {
+        $sent = [];
+        $this->mockReplyCapture($sent);
+
+        InboxPaymentNumberAutomationService::saveReplyBody('বিকাশ পার্সোনাল: 01700000000');
+
+        $conversation = $this->createConversation();
+        $ask = ChannelMessage::query()->create([
+            'channel_conversation_id' => $conversation->id,
+            'direction' => ChannelMessage::DIRECTION_INBOUND,
+            'body' => 'বিকাশ নাম্বার দিন',
+            'sent_at' => now(),
+        ]);
+
+        $reply = app(InboxPaymentNumberAutomationService::class)->reply($conversation, $ask);
+        $this->assertNotNull($reply);
+        $this->assertSame('বিকাশ পার্সোনাল: 01700000000', $reply->body);
+
+        // Customer sending their own phone number must NOT trigger payment number reply
+        $ownPhone = ChannelMessage::query()->create([
+            'channel_conversation_id' => $conversation->id,
+            'direction' => ChannelMessage::DIRECTION_INBOUND,
+            'body' => 'আমার বিকাশ নাম্বার 01711223344',
+            'sent_at' => now(),
+        ]);
+        $this->assertNull(app(InboxPaymentNumberAutomationService::class)->reply($conversation, $ownPhone));
+    }
+
+    public function test_multi_product_total_estimator_calculates_or_hands_off_when_photo_unmatched(): void
+    {
+        $sent = [];
+        $this->mockReplyCapture($sent);
+
+        $category = Category::query()->create([
+            'name' => 'Sets',
+            'slug' => 'sets-total',
+            'is_active' => true,
+            'is_homepage' => true,
+        ]);
+
+        $p1 = Product::query()->create([
+            'category_id' => $category->id,
+            'name' => 'Silver Nupur',
+            'slug' => 'silver-nupur-total',
+            'price' => 500,
+            'purchase_price' => 200,
+            'stock_quantity' => 5,
+            'is_published' => true,
+        ]);
+        $p2 = Product::query()->create([
+            'category_id' => $category->id,
+            'name' => 'Brass Ring',
+            'slug' => 'brass-ring-total',
+            'price' => 300,
+            'purchase_price' => 100,
+            'stock_quantity' => 5,
+            'is_published' => true,
+        ]);
+
+        $conv1 = $this->createConversation();
+        ChannelMessage::query()->create([
+            'channel_conversation_id' => $conv1->id,
+            'direction' => ChannelMessage::DIRECTION_INBOUND,
+            'media_url' => 'https://example.com/a.jpg',
+            'media_mime' => 'image/jpeg',
+            'matched_product_id' => $p1->id,
+            'sent_at' => now()->subMinutes(2),
+        ]);
+        ChannelMessage::query()->create([
+            'channel_conversation_id' => $conv1->id,
+            'direction' => ChannelMessage::DIRECTION_INBOUND,
+            'media_url' => 'https://example.com/b.jpg',
+            'media_mime' => 'image/jpeg',
+            'matched_product_id' => $p2->id,
+            'sent_at' => now()->subMinute(),
+        ]);
+        $ask1 = ChannelMessage::query()->create([
+            'channel_conversation_id' => $conv1->id,
+            'direction' => ChannelMessage::DIRECTION_INBOUND,
+            'body' => 'সবগুলো মিলে মোট কত?',
+            'sent_at' => now(),
+        ]);
+
+        $reply1 = app(InboxMultiProductTotalAutomationService::class)->reply($conv1, $ask1);
+        $this->assertNotNull($reply1);
+        $this->assertStringContainsString('Silver Nupur (1টি) — ৳500', $reply1->body);
+        $this->assertStringContainsString('Brass Ring (1টি) — ৳300', $reply1->body);
+        $this->assertStringContainsString('৳800', $reply1->body);
+
+        // If any photo is unmatched, politely defer to manual review
+        $conv2 = $this->createConversation();
+        ChannelMessage::query()->create([
+            'channel_conversation_id' => $conv2->id,
+            'direction' => ChannelMessage::DIRECTION_INBOUND,
+            'media_url' => 'https://example.com/a.jpg',
+            'media_mime' => 'image/jpeg',
+            'matched_product_id' => $p1->id,
+            'sent_at' => now()->subMinutes(2),
+        ]);
+        ChannelMessage::query()->create([
+            'channel_conversation_id' => $conv2->id,
+            'direction' => ChannelMessage::DIRECTION_INBOUND,
+            'media_url' => 'https://example.com/unmatched.jpg',
+            'media_mime' => 'image/jpeg',
+            'matched_product_id' => null,
+            'sent_at' => now()->subMinute(),
+        ]);
+        $ask2 = ChannelMessage::query()->create([
+            'channel_conversation_id' => $conv2->id,
+            'direction' => ChannelMessage::DIRECTION_INBOUND,
+            'body' => 'মোট কত?',
+            'sent_at' => now(),
+        ]);
+
+        $reply2 = app(InboxMultiProductTotalAutomationService::class)->reply($conv2, $ask2);
+        $this->assertNotNull($reply2);
+        $this->assertSame(InboxMultiProductTotalAutomationService::BODY_MANUAL_CHECK, $reply2->body);
     }
 }

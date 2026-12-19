@@ -85,6 +85,24 @@
             <x-admin.switch :on="$geminiCrosscheck" wire:click="toggleGeminiCrosscheck" aria-label="Gemini Context Cross-Check" />
         </div>
 
+        <div class="rounded-xl border border-[#E7DFCF] bg-[#FAF6EF]/60 p-4" data-inbox-automation="payment_number">
+            <p class="text-sm font-semibold text-[#1E1E1E]">Advance Payment Number (bKash / Nagad)</p>
+            <p class="mt-1 text-xs text-[#6B6459]">Auto-sent when a customer asks for your bKash/Nagad number. Leave blank to disable.</p>
+            <form wire:submit="savePaymentNumberBody" class="mt-2 space-y-2">
+                <textarea
+                    wire:model="paymentNumberBody"
+                    rows="2"
+                    placeholder="e.g. বিকাশ/নগদ পার্সোনাল: 01XXXXXXXXX (সেন্ড মানি করে লাস্ট ৪ ডিজিট জানাবেন প্লিজ)।"
+                    class="w-full rounded-lg border border-[#E0D6C2] bg-white px-3 py-2 text-sm text-[#1E1E1E] focus:border-[#C9A227] focus:outline-none"
+                ></textarea>
+                <div class="flex justify-end">
+                    <button type="submit" class="rounded-full bg-[#1E1E1E] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#333]">
+                        Save Payment Reply
+                    </button>
+                </div>
+            </form>
+        </div>
+
         <div class="flex items-start justify-between gap-3 rounded-xl border border-[#E7DFCF] bg-[#FAF6EF]/60 p-4" data-inbox-automation="photo_request">
             <div class="min-w-0">
                 <p class="text-sm font-semibold text-[#1E1E1E]">Ask for a product photo</p>

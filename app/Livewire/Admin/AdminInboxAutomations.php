@@ -11,6 +11,7 @@ use App\Services\Channels\InboxDeliveryChargeAutomationService;
 use App\Services\Channels\InboxHiReplyAutomationService;
 use App\Services\Channels\InboxLocationAutomationService;
 use App\Services\Channels\InboxOrderProcessAutomationService;
+use App\Services\Channels\InboxPaymentNumberAutomationService;
 use App\Services\Channels\InboxPriceNegotiateAutomationService;
 use App\Services\Channels\InboxPriceQueryAutomationService;
 use App\Support\AdminAccess;
@@ -44,12 +45,23 @@ class AdminInboxAutomations extends Component
 
     public bool $geminiCrosscheck = false;
 
+    public string $paymentNumberBody = '';
+
     public ?string $statusMessage = null;
 
     public function mount(InboxAutomationSettings $settings): void
     {
         AdminAccess::ensureStaffAdmin();
         $this->hydrateFrom($settings);
+        $this->paymentNumberBody = InboxPaymentNumberAutomationService::replyBody();
+    }
+
+    public function savePaymentNumberBody(): void
+    {
+        AdminAccess::ensureStaffAdmin();
+        InboxPaymentNumberAutomationService::saveReplyBody($this->paymentNumberBody);
+        $this->paymentNumberBody = InboxPaymentNumberAutomationService::replyBody();
+        $this->statusMessage = 'Payment number reply saved.';
     }
 
     public function togglePhotoRequest(InboxAutomationSettings $settings): void

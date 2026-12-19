@@ -224,6 +224,7 @@
                             class="h-4 w-4 rounded border-[#E0D6C2] text-[#C9A227] focus:ring-[#C9A227]/40">
                         @if ($thumb)
                             <button type="button"
+                                x-on:click="$dispatch('open-product-image', { loading: true, imageUrl: {{ \Illuminate\Support\Js::from(\App\Support\StorefrontAssets::url($thumb)) }}, productName: {{ \Illuminate\Support\Js::from($product->name) }}, productUrl: {{ \Illuminate\Support\Js::from(route('admin.products.show', $product)) }}, linkLabel: 'View product details', linkTarget: '' })"
                                 wire:click="openProductGallery({{ $product->id }})"
                                 title="{{ $product->name }} — click to view images"
                                 class="h-20 w-20 overflow-hidden rounded-lg border border-[#E7DFCF] bg-[#FAF6EF] p-0">
@@ -501,6 +502,7 @@
                                     @php $thumb = $product->images->first()?->path @endphp
                                     @if ($thumb)
                                         <button type="button"
+                                            x-on:click="$dispatch('open-product-image', { loading: true, imageUrl: {{ \Illuminate\Support\Js::from(\App\Support\StorefrontAssets::url($thumb)) }}, productName: {{ \Illuminate\Support\Js::from($product->name) }}, productUrl: {{ \Illuminate\Support\Js::from(route('admin.products.show', $product)) }}, linkLabel: 'View product details', linkTarget: '' })"
                                             wire:click="openProductGallery({{ $product->id }})"
                                             data-product-gallery-thumb
                                             title="{{ $product->name }} — click to view images"

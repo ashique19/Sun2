@@ -22,22 +22,29 @@
         touchStartX: 0,
         pushedHistory: false,
         modalHash: '#image-preview',
+        fetching: false,
+        imageLoading: false,
         show(detail) {
             const data = Array.isArray(detail) ? (detail[0] || {}) : (detail || {});
+            const isLoading = Boolean(data.loading);
             const fromList = Array.isArray(data.imageUrls)
                 ? data.imageUrls.filter((url) => !! url)
                 : [];
             const urls = fromList.length > 0
                 ? fromList
                 : (data.imageUrl ? [data.imageUrl] : []);
-            if (urls.length === 0) {
+            if (! isLoading && urls.length === 0) {
+                this.fetching = false;
                 return;
             }
+            const prevUrl = this.imageUrl;
             this.imageUrls = urls;
             this.imageIndex = 0;
-            this.imageUrl = urls[0];
-            this.productUrl = data.productUrl || '';
-            this.productName = data.productName || '';
+            this.imageUrl = urls[0] || '';
+            this.fetching = isLoading;
+            this.imageLoading = ! isLoading && this.imageUrl !== '' && this.imageUrl !== prevUrl;
+            this.productUrl = data.productUrl || this.productUrl || '';
+            this.productName = data.productName || this.productName || '';
             this.linkLabel = data.linkLabel || this.defaultLinkLabel;
             this.linkTarget = (data.linkTarget !== undefined && data.linkTarget !== null)
                 ? data.linkTarget
@@ -61,6 +68,8 @@
             const shouldPop = ! fromHistory && this.pushedHistory && window.location.hash === this.modalHash;
             this.pushedHistory = false;
             this.open = false;
+            this.fetching = false;
+            this.imageLoading = false;
             this.imageUrl = '';
             this.imageUrls = [];
             this.imageIndex = 0;
@@ -85,7 +94,11 @@
                 return;
             }
             const total = this.imageUrls.length;
-            this.imageIndex = ((index % total) + total) % total;
+            const nextIndex = ((index % total) + total) % total;
+            if (nextIndex !== this.imageIndex) {
+                this.imageLoading = true;
+            }
+            this.imageIndex = nextIndex;
             this.imageUrl = this.imageUrls[this.imageIndex];
         },
         next() {
@@ -131,6 +144,16 @@
                     </button>
                 </div>
 
+                <div class="h-1 w-full shrink-0 overflow-hidden bg-white/10" x-show="fetching || imageLoading" x-cloak aria-label="Loading image">
+                    <div class="h-full w-1/2 animate-pulse rounded-full bg-[#C9A227]" style="animation: product-modal-progress 1.1s ease-in-out infinite;"></div>
+                </div>
+                <style>
+                    @keyframes product-modal-progress {
+                        0% { transform: translateX(-100%); }
+                        100% { transform: translateX(220%); }
+                    }
+                </style>
+
                 <div
                     class="relative flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden px-3 py-2 sm:px-8"
                     data-product-image-slider
@@ -138,9 +161,13 @@
                     x-on:touchend="onSwipeEnd($event)"
                 >
                     <img
+                        x-show="currentUrl()"
                         :src="currentUrl()"
                         :alt="productName"
-                        class="block max-h-full max-w-full select-none object-contain"
+                        x-on:load="imageLoading = false"
+                        x-on:error="imageLoading = false"
+                        class="block max-h-full max-w-full select-none object-contain transition-opacity duration-150"
+                        :class="(fetching || imageLoading) ? 'opacity-70' : 'opacity-100'"
                         draggable="false"
                     >
 

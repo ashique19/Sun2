@@ -63,7 +63,7 @@
     "src": "_instrument-sans-600-normal-DMks36a2.woff"
   },
   "resources/css/app.css": {
-    "file": "assets/app-Cunl5mlA.css",
+    "file": "assets/app-BD9bHIbA.css",
     "name": "app",
     "names": [
       "app.css"
@@ -87,12 +87,12 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-B2EveIXG.js",
+    "file": "assets/app-0HmLT6oP.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
     "css": [
-      "assets/app-Cunl5mlA.css"
+      "assets/app-BD9bHIbA.css"
     ]
   },
   "resources/js/inbox-image-edit.js": {

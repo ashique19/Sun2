@@ -961,6 +961,37 @@ class AdminInbox extends Component
         $this->statusMessage = 'Customer invoice sent.';
     }
 
+    public function declineConversationDraft(ChannelReplyService $replies): void
+    {
+        AdminAccess::ensureStaffAdmin();
+
+        $conversation = $this->selectedConversationId
+            ? ChannelConversation::query()->with('draftOrder')->find($this->selectedConversationId)
+            : null;
+        $draft = $conversation?->draftOrder;
+
+        if (! $conversation || ! $draft || ! $draft->isAiDraft()) {
+            $this->error = 'No AI draft order found to decline.';
+
+            return;
+        }
+
+        $result = $replies->sendText(
+            $conversation,
+            'দুঃখিত, উচ্চ রিটার্ন রেটের কারণে আপনার অর্ডার নিতে পারছি না। অনুগ্রহ করে অন্য কোথাও খুঁজে দেখুন।',
+        );
+
+        if (! ($result['ok'] ?? false)) {
+            $this->error = (string) ($result['error'] ?? 'Failed to send decline message.');
+
+            return;
+        }
+
+        $draft->update(['status' => 'cancelled']);
+        $conversation->update(['draft_order_id' => null]);
+        $this->statusMessage = 'Decline message sent and draft cancelled.';
+    }
+
     public function confirmConversationDraft(ChannelOrderDraftService $drafts): void
     {
         AdminAccess::ensureStaffAdmin();

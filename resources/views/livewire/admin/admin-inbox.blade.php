@@ -785,6 +785,18 @@
                             @if ($inboxDraftReady['area'] !== '')
                                 <span class="text-[#6B6459]">{{ $inboxDraftReady['area'] }}</span>
                             @endif
+                            @if (! empty($inboxDraftReady['steadfast_fraud']['is_bad']))
+                                <span class="inline-flex h-6 items-center rounded-full border border-rose-200 bg-rose-50 px-2 font-semibold text-rose-700"
+                                    title="Minimum required: {{ $inboxDraftReady['steadfast_fraud']['min_required_ratio'] ?? '' }}%">
+                                    SF {{ $inboxDraftReady['steadfast_fraud']['delivered'] ?? 0 }}/{{ $inboxDraftReady['steadfast_fraud']['total'] ?? 0 }} ({{ $inboxDraftReady['steadfast_fraud']['delivery_ratio'] ?? 0 }}%)
+                                </span>
+                                <button type="button"
+                                    wire:click="declineConversationDraft"
+                                    wire:confirm="Send high-return decline message and cancel this draft order?"
+                                    class="inline-flex h-6 items-center rounded-full border border-rose-600 bg-rose-600 px-2 font-semibold text-white hover:bg-rose-700">
+                                    Decline
+                                </button>
+                            @endif
                             <a href="{{ $inboxDraftReady['edit_url'] }}"
                                 target="_blank"
                                 rel="noopener"

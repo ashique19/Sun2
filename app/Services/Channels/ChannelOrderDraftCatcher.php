@@ -6,7 +6,9 @@ use App\Models\ChannelConversation;
 use App\Models\ChannelMessage;
 use App\Models\Order;
 use App\Services\Admin\InboxRecentOrders;
+use App\Services\Couriers\SteadfastApiClient;
 use App\Support\PhoneNumber;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -110,6 +112,13 @@ class ChannelOrderDraftCatcher
         $meta = is_array($order->ai_parse_meta) ? $order->ai_parse_meta : [];
         $meta['caught_via'] = 'intent_gate';
 
+        $phone = trim((string) ($order->phone ?? ''));
+        $fraud = $phone !== '' ? $this->checkSteadfastFraud($phone) : null;
+        if ($fraud !== null) {
+            $meta['steadfast_fraud'] = $fraud;
+        }
+        $isBadRecord = (bool) ($fraud['is_bad'] ?? false);
+
         $ackBody = 'ধন্যবাদ! আপনার তথ্য পেয়েছি, শীঘ্রই অর্ডার কনফার্ম করে জানাচ্ছি।';
         $alreadySentAck = ChannelMessage::query()
             ->where('channel_conversation_id', $conversation->id)
@@ -120,8 +129,9 @@ class ChannelOrderDraftCatcher
 
         if (
             $wasNewDraft
+            && ! $isBadRecord
             && ! $alreadySentAck
-            && trim((string) ($order->phone ?? '')) !== ''
+            && $phone !== ''
             && $conversation->isWithinMessagingWindow()
         ) {
             try {
@@ -147,6 +157,77 @@ class ChannelOrderDraftCatcher
         $order->forceFill(['ai_parse_meta' => $meta])->save();
 
         return $order->fresh(['items']);
+    }
+
+    /**
+     * Tiered minimum success-rate rule:
+     * - 1–3 orders: 66%
+     * - 4–6 orders: 75%
+     * - 7–10 orders: 80%
+     * - 11+ orders: 90%
+     *
+     * @param  array<string, mixed>  $stats
+     * @return array{total: int, delivered: int, cancelled: int, delivery_ratio: int, cancellation_ratio: int, min_required_ratio: int, is_bad: bool}
+     */
+    public static function evaluateSteadfastRecord(array $stats): array
+    {
+        $delivered = (int) ($stats['total_delivered'] ?? $stats['delivered_count'] ?? 0);
+        $cancelled = (int) ($stats['total_cancelled'] ?? $stats['cancelled_count'] ?? 0);
+        $total = $delivered + $cancelled;
+
+        $deliveryRatio = isset($stats['delivery_ratio']) && is_numeric($stats['delivery_ratio'])
+            ? (int) $stats['delivery_ratio']
+            : ($total > 0 ? (int) floor(($delivered / $total) * 100) : 100);
+
+        $cancellationRatio = isset($stats['cancellation_ratio']) && is_numeric($stats['cancellation_ratio'])
+            ? (int) $stats['cancellation_ratio']
+            : ($total > 0 ? max(0, 100 - $deliveryRatio) : 0);
+
+        $minRequired = match (true) {
+            $total <= 0 => 0,
+            $total <= 3 => 66,
+            $total <= 6 => 75,
+            $total <= 10 => 80,
+            default => 90,
+        };
+
+        return [
+            'total' => $total,
+            'delivered' => $delivered,
+            'cancelled' => $cancelled,
+            'delivery_ratio' => $deliveryRatio,
+            'cancellation_ratio' => $cancellationRatio,
+            'min_required_ratio' => $minRequired,
+            'is_bad' => $total > 0 && $deliveryRatio < $minRequired,
+        ];
+    }
+
+    /**
+     * @return array{total: int, delivered: int, cancelled: int, delivery_ratio: int, cancellation_ratio: int, min_required_ratio: int, is_bad: bool}|null
+     */
+    private function checkSteadfastFraud(string $phone): ?array
+    {
+        $digits = preg_replace('/\D+/', '', $phone) ?? '';
+        if ($digits === '') {
+            return null;
+        }
+
+        $cacheKey = 'steadfast-fraud-check:'.$digits;
+        if (Cache::has($cacheKey)) {
+            $cached = Cache::get($cacheKey);
+
+            return is_array($cached) ? $cached : null;
+        }
+
+        try {
+            $stats = app(SteadfastApiClient::class)->fraudCheck($phone);
+            $evaluated = self::evaluateSteadfastRecord($stats);
+            Cache::put($cacheKey, $evaluated, now()->addHours(6));
+
+            return $evaluated;
+        } catch (Throwable) {
+            return null;
+        }
     }
 
     /**
@@ -208,6 +289,7 @@ class ChannelOrderDraftCatcher
             'can_confirm' => filled($draft->city) && filled($draft->area),
             'edit_url' => route('admin.orders.edit', $draft),
             'show_url' => route('admin.orders.show', $draft),
+            'steadfast_fraud' => is_array($meta['steadfast_fraud'] ?? null) ? $meta['steadfast_fraud'] : null,
         ];
     }
 

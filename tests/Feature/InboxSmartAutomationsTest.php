@@ -9,6 +9,7 @@ use App\Models\Courier;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductTag;
+use App\Services\Channels\ChannelOrderDraftCatcher;
 use App\Services\Channels\ChannelReplyService;
 use App\Services\Channels\InboxDeliveryChargeAutomationService;
 use App\Services\Channels\InboxMultiProductTotalAutomationService;
@@ -312,5 +313,27 @@ class InboxSmartAutomationsTest extends TestCase
         $reply2 = app(InboxMultiProductTotalAutomationService::class)->reply($conv2, $ask2);
         $this->assertNotNull($reply2);
         $this->assertSame(InboxMultiProductTotalAutomationService::BODY_MANUAL_CHECK, $reply2->body);
+    }
+
+    public function test_tiered_steadfast_record_thresholds(): void
+    {
+        // 0 orders -> not bad
+        $this->assertFalse(ChannelOrderDraftCatcher::evaluateSteadfastRecord(['total_delivered' => 0, 'total_cancelled' => 0])['is_bad']);
+
+        // 1-3 orders: 66% minimum (2/3 = 66% ok, 1/3 = 33% bad)
+        $this->assertFalse(ChannelOrderDraftCatcher::evaluateSteadfastRecord(['total_delivered' => 2, 'total_cancelled' => 1])['is_bad']);
+        $this->assertTrue(ChannelOrderDraftCatcher::evaluateSteadfastRecord(['total_delivered' => 1, 'total_cancelled' => 2])['is_bad']);
+
+        // 4-6 orders: 75% minimum (3/4 = 75% ok, 3/5 = 60% bad)
+        $this->assertFalse(ChannelOrderDraftCatcher::evaluateSteadfastRecord(['total_delivered' => 3, 'total_cancelled' => 1])['is_bad']);
+        $this->assertTrue(ChannelOrderDraftCatcher::evaluateSteadfastRecord(['total_delivered' => 3, 'total_cancelled' => 2])['is_bad']);
+
+        // 7-10 orders: 80% minimum (8/10 = 80% ok, 7/10 = 70% bad)
+        $this->assertFalse(ChannelOrderDraftCatcher::evaluateSteadfastRecord(['total_delivered' => 8, 'total_cancelled' => 2])['is_bad']);
+        $this->assertTrue(ChannelOrderDraftCatcher::evaluateSteadfastRecord(['total_delivered' => 7, 'total_cancelled' => 3])['is_bad']);
+
+        // 11+ orders: 90% minimum (10/11 = 90% ok, 9/11 = 81% bad)
+        $this->assertFalse(ChannelOrderDraftCatcher::evaluateSteadfastRecord(['total_delivered' => 10, 'total_cancelled' => 1])['is_bad']);
+        $this->assertTrue(ChannelOrderDraftCatcher::evaluateSteadfastRecord(['total_delivered' => 9, 'total_cancelled' => 2])['is_bad']);
     }
 }

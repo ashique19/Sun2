@@ -1,46 +1,46 @@
 <div>
     <div class="mb-4 space-y-2">
         {{-- Top row: Back icon + #OrderID + Status + Action icon buttons --}}
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-nowrap items-center gap-1.5 sm:gap-2">
             <a href="{{ route('admin.orders.new') }}"
                 wire:navigate
                 aria-label="Back to orders"
                 title="Back to orders"
-                class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#E0D6C2] bg-white text-[#6B6459] hover:border-[#C9A227] hover:text-[#C9A227]">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true">
+                class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#E0D6C2] bg-white text-[#6B6459] hover:border-[#C9A227] hover:text-[#C9A227] sm:h-8 sm:w-8">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true">
                     <path d="M19 12H5" />
                     <path d="m12 19-7-7 7-7" />
                 </svg>
             </a>
-            <h1 class="font-serif text-xl font-semibold text-[#1E1E1E] sm:text-2xl">#{{ $order->order_number }}</h1>
+            <h1 class="shrink-0 font-serif text-base font-semibold text-[#1E1E1E] sm:text-2xl">#{{ $order->order_number }}</h1>
             <span @class([
-                'inline-flex h-7 items-center rounded-full border px-2.5 text-xs font-medium capitalize',
+                'inline-flex h-6 shrink-0 items-center rounded-full border px-2 text-[11px] font-medium capitalize sm:h-7 sm:px-2.5 sm:text-xs',
                 'border-amber-200 bg-amber-50 text-amber-800' => $order->status === 'draft',
                 'border-[#E7DFCF] bg-[#FAF6EF] text-[#1E1E1E]' => $order->status !== 'draft',
             ])>{{ $order->status === 'draft' ? 'Draft by AI' : $order->status }}</span>
             @if ($order->is_replacement)
                 <span title="Exchange order"
-                    class="inline-flex items-center rounded border border-sky-200 bg-sky-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-sky-700">
+                    class="inline-flex shrink-0 items-center rounded border border-sky-200 bg-sky-50 px-1 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-sky-700 sm:px-1.5">
                     Exc
                 </span>
             @endif
 
-            <div class="ml-auto flex items-center gap-1.5">
+            <div class="ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
                 <x-admin.order-print-menu :order="$order" />
                 @unless ($readOnly)
                     <a href="{{ route('admin.orders.create', ['repeat' => $order->id]) }}"
                         title="Repeat order"
                         aria-label="Repeat order"
-                        class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E0D6C2] bg-white opacity-80 hover:bg-[#FAF6EF] hover:opacity-100">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                        class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E0D6C2] bg-white opacity-80 hover:bg-[#FAF6EF] hover:opacity-100 sm:h-9 sm:w-9">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
                             <path fill="#6B6459" d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/>
                         </svg>
                     </a>
                     <a href="{{ route('admin.orders.edit', $order) }}"
                         title="Edit order"
                         aria-label="Edit order"
-                        class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E0D6C2] bg-white text-[#6B6459] hover:border-[#C9A227] hover:text-[#C9A227]">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true">
+                        class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E0D6C2] bg-white text-[#6B6459] hover:border-[#C9A227] hover:text-[#C9A227] sm:h-9 sm:w-9">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true">
                             <path d="M12 20h9" />
                             <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
                         </svg>
@@ -50,8 +50,8 @@
                             wire:navigate
                             aria-label="Open conversation in Inbox"
                             title="Open conversation in Inbox"
-                            class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E0D6C2] bg-white text-[#6B6459] hover:border-[#C9A227] hover:text-[#C9A227]">
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true">
+                            class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E0D6C2] bg-white text-[#6B6459] hover:border-[#C9A227] hover:text-[#C9A227] sm:h-9 sm:w-9">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true">
                                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
                             </svg>
                         </a>

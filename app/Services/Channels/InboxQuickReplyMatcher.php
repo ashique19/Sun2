@@ -83,6 +83,7 @@ class InboxQuickReplyMatcher
         'negotiate', 'nego', 'bargain', 'bargen',
         'cheaper', 'reduceprice', 'lessprice',
         'komu', 'koman', 'komaben', 'komabe', 'komao',
+        'komnao', 'komnen', 'komrakhen', 'komrakho', 'komdao', 'komkoro', 'komkoren', 'damtakom',
         'ektukom', 'ettukom', 'kichukom', 'kicukom',
         'damkom', 'damkomu', 'damkoman',
         'offerdan', 'offerden', 'offerdib', 'giveoffer',
@@ -94,6 +95,7 @@ class InboxQuickReplyMatcher
         'ছাড়দেন', 'ছাড়দেন', 'ছাড়দিবেন', 'ছাড়দিবেন',
         'কমাবেন', 'কমাবে', 'কমান', 'কমাও', 'কমায়', 'কমায়', 'কমাই',
         'কমদাম', 'কমদিবেন', 'কমদিবে', 'কমদেন', 'কমদিয়ে', 'কমদিয়ে',
+        'কমনাও', 'কমনেন', 'কমরাখেন', 'কমরাখো', 'কমদাও', 'কমকরো', 'কমকরেন', 'দামটাকম',
         'কিছুকম', 'একটুকম',
         'ফিক্সড', 'দামফিক্স', 'দামfix', 'দামfixed',
     ];

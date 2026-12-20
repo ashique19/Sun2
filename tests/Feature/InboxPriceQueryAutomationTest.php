@@ -13,6 +13,7 @@ use App\Services\Channels\ChannelMessageImageMatchService;
 use App\Services\Channels\InboxAutomationSettings;
 use App\Services\Channels\InboxPricePhotoRequestService;
 use App\Services\Channels\InboxPriceQueryAutomationService;
+use App\Services\Channels\InboxQuickReplyMatcher;
 use App\Services\Channels\InboxQuickReplyService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -588,6 +589,39 @@ class InboxPriceQueryAutomationTest extends TestCase
         $this->assertCount(1, $outbound);
         $this->assertTrue($outbound->first()->raw_payload[InboxPriceQueryAutomationService::RAW_PRICED_IMAGE] ?? false);
         $this->assertNotNull($outbound->first()->media_url);
+    }
+
+    public function test_discount_request_with_kom_nao_is_not_treated_as_price_ask(): void
+    {
+        $matcher = app(InboxQuickReplyMatcher::class);
+
+        $this->assertTrue($matcher->looksLikePriceNegotiate('দুইটা নেব দামটা কম নাও'));
+        $this->assertTrue($matcher->looksLikePriceNegotiate('আপনারা বলছেন ১২০০টাকা ওখানে বলা আছে ১২০টাকা আপু দুইটা নেব কম নাও'));
+        $this->assertFalse($matcher->looksLikePriceQuery('দুইটা নেব দামটা কম নাও'));
+
+        $product = $this->productWithPricedImage();
+        $conversation = $this->conversation('psid-kom-nao');
+
+        $this->inboundPhoto($conversation, $product, percent: 94.0, attached: true, sentAt: now()->subMinutes(20));
+
+        ChannelMessage::query()->create([
+            'channel_conversation_id' => $conversation->id,
+            'direction' => ChannelMessage::DIRECTION_OUTBOUND,
+            'media_url' => 'https://example.test/priced.jpg',
+            'media_mime' => 'image/jpeg',
+            'raw_payload' => [
+                InboxPriceQueryAutomationService::RAW_PRICED_IMAGE => true,
+                InboxPriceQueryAutomationService::RAW_PRICED_PRODUCT_ID => $product->id,
+            ],
+            'sent_at' => now()->subMinutes(19),
+        ]);
+
+        $negotiate = $this->inbound($conversation, 'দুইটা নেব দামটা কম নাও', now());
+
+        app(InboxPriceQueryAutomationService::class)
+            ->handlePriceAsk($conversation->fresh('messages'), $negotiate);
+
+        $this->assertSame(1, $this->outboundCount($conversation));
     }
 
     private function conversation(string $psid): ChannelConversation

@@ -266,6 +266,15 @@ class InboxPriceQueryAutomationService
 
     public function isPriceAsk(ChannelMessage $message): bool
     {
+        $text = (string) ($message->body ?? '');
+        if (
+            $this->matcher->isPriceNegotiateAsk($message)
+            || $this->matcher->looksLikePriceNegotiate($text)
+            || $this->matcher->looksLikeFixedPriceAsk($text)
+        ) {
+            return false;
+        }
+
         return $this->matcher->isWhichProductPriceAsk($message);
     }
 

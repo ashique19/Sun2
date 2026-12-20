@@ -413,7 +413,7 @@ class InboxPriceQueryAutomationTest extends TestCase
         $service = app(InboxPriceQueryAutomationService::class);
         $first = $service->handleMatchedPhoto($conversation->fresh('messages'), $photo);
         $this->assertNotNull($first);
-        $first->forceFill(['sent_at' => now()->subMinute()])->save();
+        $first->forceFill(['sent_at' => now()->subMinutes(3)])->save();
 
         $askAgain = $this->inbound($conversation, 'দাম কত');
         $service->handlePriceAsk($conversation->fresh('messages'), $askAgain);

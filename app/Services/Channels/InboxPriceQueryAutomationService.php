@@ -517,7 +517,7 @@ class InboxPriceQueryAutomationService
 
     private function hasEarlierPricedImageInSession(ChannelConversation $conversation, ChannelMessage $inbound): bool
     {
-        $threshold = ($inbound->sent_at ?? now())->copy()->subSeconds(30);
+        $threshold = ($inbound->sent_at ?? now())->copy()->subMinutes(2);
 
         foreach ($this->sessionOutbounds($conversation) as $row) {
             $payload = is_array($row->raw_payload) ? $row->raw_payload : [];

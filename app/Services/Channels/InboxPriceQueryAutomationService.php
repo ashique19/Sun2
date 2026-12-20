@@ -208,7 +208,7 @@ class InboxPriceQueryAutomationService
             }
         }
 
-        if (! $sentAny && $this->hasAnyPricedImageInSession($conversation) && ! $this->alreadySentPricedReminder($conversation)) {
+        if (! $sentAny && $this->hasEarlierPricedImageInSession($conversation, $message) && ! $this->alreadySentPricedReminder($conversation)) {
             $this->sendPricedReminder($conversation, $message);
         }
     }
@@ -515,11 +515,20 @@ class InboxPriceQueryAutomationService
         return false;
     }
 
-    private function hasAnyPricedImageInSession(ChannelConversation $conversation): bool
+    private function hasEarlierPricedImageInSession(ChannelConversation $conversation, ChannelMessage $inbound): bool
     {
+        $threshold = ($inbound->sent_at ?? now())->copy()->subSeconds(30);
+
         foreach ($this->sessionOutbounds($conversation) as $row) {
             $payload = is_array($row->raw_payload) ? $row->raw_payload : [];
-            if (($payload[self::RAW_PRICED_IMAGE] ?? false) === true || ! empty($payload['priced_image_product_id'])) {
+            $isPriced = ($payload[self::RAW_PRICED_IMAGE] ?? false) === true
+                || ! empty($payload['priced_image_product_id']);
+
+            if (! $isPriced) {
+                continue;
+            }
+
+            if ($row->sent_at !== null && $row->sent_at->lte($threshold)) {
                 return true;
             }
         }

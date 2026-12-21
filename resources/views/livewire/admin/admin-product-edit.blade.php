@@ -1250,25 +1250,28 @@
         x-effect="if (! $wire.showAiGenerateModal) { clearRawImage(); clearGenerateState(); }"
         @ai-prompt-steps-set.window="setAiSteps(($event.detail && $event.detail.steps) || ($event.detail && $event.detail[0] && $event.detail[0].steps) || $event.detail || [])">
         @if ($showAiGenerateModal)
-            <div class="fixed inset-0 z-[60] flex items-end justify-center bg-black/50 p-4 sm:items-center"
+            <div class="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-0 sm:p-4"
                 wire:click.self="closeAiGenerateModal"
                 wire:key="ai-generate-modal"
                 role="dialog"
                 aria-modal="true"
                 aria-label="Generate product images with AI">
-                <div class="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-[#EFE7D6] bg-white shadow-xl"
+                <div class="flex h-[100dvh] w-full max-w-4xl flex-col overflow-hidden bg-white shadow-xl sm:h-auto sm:max-h-[90dvh] sm:rounded-xl sm:border sm:border-[#EFE7D6]"
                     wire:click.stop>
-                    <div class="flex items-start justify-between gap-3 border-b border-[#EFE7D6] px-4 py-3">
-                        <div>
-                            <h2 class="font-semibold text-lg">Generate with AI</h2>
-                            <p class="mt-1 text-xs text-[#8C8474]">
+                    <div class="flex shrink-0 items-start justify-between gap-3 border-b border-[#EFE7D6] px-4 py-3">
+                        <div class="min-w-0">
+                            <h2 class="font-semibold text-base sm:text-lg">Generate with AI</h2>
+                            <p class="mt-0.5 text-xs text-[#8C8474] line-clamp-2 sm:line-clamp-none">
                                 Pick a source image, then run one or more instruction steps in order. Each step edits the previous result so the same product is refined — not reinvented. Results save as admin-only until you make them public.
                             </p>
                         </div>
-                        <button type="button" wire:click="closeAiGenerateModal" class="text-sm text-[#8C8474] hover:text-[#1E1E1E]">Close</button>
+                        <button type="button" wire:click="closeAiGenerateModal"
+                            class="shrink-0 rounded-full border border-[#E0D6C2] px-3 py-1 text-xs font-medium text-[#6B6459] hover:bg-[#FAF6EF]">
+                            Close
+                        </button>
                     </div>
 
-                    <div class="flex-1 space-y-5 overflow-y-auto px-4 py-4">
+                    <div class="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-4">
                         @unless ($geminiConfigured)
                             <div class="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800">
                                 Gemini is not configured. Set <code class="font-mono text-xs">GEMINI_API_KEY</code>
@@ -1451,12 +1454,51 @@
                         </div>
 
                             @if (count($aiCandidates) > 0)
-                                <div>
+                                @php
+                                    $aiPreviewItems = array_values(array_map(
+                                        static fn (array $c): array => [
+                                            'url' => route('admin.products.ai-candidate', $c['id']).'?v='.($c['version'] ?? 1),
+                                            'name' => (string) ($c['name'] ?? 'Generated image'),
+                                            'prompt' => (string) ($c['step_prompt'] ?? ''),
+                                        ],
+                                        $aiCandidates
+                                    ));
+                                @endphp
+                                <div x-data="{
+                                    previewOpen: false,
+                                    previewIndex: 0,
+                                    touchStartX: 0,
+                                    items: @js($aiPreviewItems),
+                                    openPreview(idx) {
+                                        this.previewIndex = idx;
+                                        this.previewOpen = true;
+                                    },
+                                    prevPreview() {
+                                        if (!this.items.length) return;
+                                        this.previewIndex = (this.previewIndex - 1 + this.items.length) % this.items.length;
+                                    },
+                                    nextPreview() {
+                                        if (!this.items.length) return;
+                                        this.previewIndex = (this.previewIndex + 1) % this.items.length;
+                                    },
+                                    onTouchEnd(e) {
+                                        const dx = (e.changedTouches[0]?.clientX ?? 0) - this.touchStartX;
+                                        if (Math.abs(dx) > 40) {
+                                            dx < 0 ? this.nextPreview() : this.prevPreview();
+                                        }
+                                    }
+                                }"
+                                @keydown.escape.window="previewOpen = false"
+                                @keydown.arrow-left.window="if (previewOpen) prevPreview()"
+                                @keydown.arrow-right.window="if (previewOpen) nextPreview()">
                                     <h3 class="text-sm font-medium mb-3">Generated this session ({{ count($aiCandidates) }})</h3>
                                     <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                                        @foreach ($aiCandidates as $candidate)
+                                        @foreach ($aiCandidates as $candidateIndex => $candidate)
                                             <li wire:key="ai-candidate-{{ $candidate['id'] }}-{{ $candidate['version'] ?? 1 }}" class="rounded-xl border border-[#EFE7D6] p-3 space-y-3">
-                                                <div class="relative aspect-square overflow-hidden rounded-lg bg-[#FAF6EF]">
+                                                <button type="button"
+                                                    @click="openPreview({{ $candidateIndex }})"
+                                                    class="relative block aspect-square w-full overflow-hidden rounded-lg bg-[#FAF6EF] cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-[#C9A227]"
+                                                    aria-label="View generated image fullscreen">
                                                     <img src="{{ route('admin.products.ai-candidate', $candidate['id']) }}?v={{ $candidate['version'] ?? 1 }}"
                                                         alt="{{ $candidate['name'] }}"
                                                         class="h-full w-full object-cover">
@@ -1466,7 +1508,7 @@
                                                             Step {{ ((int) ($candidate['step_index'] ?? 0)) + 1 }}/{{ $candidate['step_total'] }}
                                                         </span>
                                                     @endif
-                                                </div>
+                                                </button>
                                                 @if (! empty($candidate['step_prompt']))
                                                     <p class="line-clamp-2 text-[11px] text-[#8C8474]" title="{{ $candidate['step_prompt'] }}">{{ $candidate['step_prompt'] }}</p>
                                                 @endif
@@ -1503,6 +1545,49 @@
                                             </li>
                                         @endforeach
                                     </ul>
+
+                                    <template x-teleport="body">
+                                        <div x-show="previewOpen" x-cloak
+                                            class="fixed inset-0 z-[95] flex flex-col bg-black/95 text-white"
+                                            @touchstart.passive="touchStartX = $event.touches[0]?.clientX ?? 0"
+                                            @touchend="onTouchEnd($event)"
+                                            role="dialog"
+                                            aria-modal="true"
+                                            aria-label="Fullscreen generated image preview">
+                                            <div class="flex shrink-0 items-center justify-between gap-3 px-4 py-3">
+                                                <span class="text-xs font-medium text-white/80 tabular-nums"
+                                                    x-text="(previewIndex + 1) + ' / ' + items.length"></span>
+                                                <button type="button"
+                                                    @click="previewOpen = false"
+                                                    class="rounded-full bg-white/15 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-white/25">
+                                                    Close
+                                                </button>
+                                            </div>
+                                            <div class="relative flex min-h-0 flex-1 items-center justify-center px-2 sm:px-12">
+                                                <button type="button"
+                                                    x-show="items.length > 1"
+                                                    @click="prevPreview()"
+                                                    class="absolute left-2 sm:left-4 z-10 rounded-full bg-white/15 p-2.5 text-white hover:bg-white/25"
+                                                    aria-label="Previous image">
+                                                    &#8592;
+                                                </button>
+                                                <img
+                                                    :src="items[previewIndex]?.url"
+                                                    :alt="items[previewIndex]?.name"
+                                                    class="max-h-full max-w-full rounded-lg object-contain select-none">
+                                                <button type="button"
+                                                    x-show="items.length > 1"
+                                                    @click="nextPreview()"
+                                                    class="absolute right-2 sm:right-4 z-10 rounded-full bg-white/15 p-2.5 text-white hover:bg-white/25"
+                                                    aria-label="Next image">
+                                                    &#8594;
+                                                </button>
+                                            </div>
+                                            <div x-show="items[previewIndex]?.prompt" class="shrink-0 px-4 py-3 text-center">
+                                                <p class="mx-auto max-w-2xl text-xs text-white/80 line-clamp-2" x-text="items[previewIndex]?.prompt"></p>
+                                            </div>
+                                        </div>
+                                    </template>
                                 </div>
                             @endif
 

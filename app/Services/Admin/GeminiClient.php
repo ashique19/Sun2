@@ -527,40 +527,125 @@ class GeminiClient
             ],
         ];
 
+        $triedModels = [];
+
         foreach ($models as $model) {
-            foreach ($keys as $keyIndex => $apiKey) {
-                $endpoint = "{$baseUrl}/models/{$model}:predictLongRunning";
+            $triedModels[$model] = true;
+            $result = $this->tryStartVideoModel($baseUrl, $model, $keys, $payload, $timeout, $lastError);
+            if ($result !== null) {
+                return $result;
+            }
+        }
 
-                $response = Http::timeout($timeout)
-                    ->acceptJson()
-                    ->withHeaders(['x-goog-api-key' => $apiKey])
-                    ->post($endpoint, $payload);
+        // If configured model IDs returned 404/unavailable, auto-discover live predictLongRunning video models.
+        foreach ($this->discoverVideoModels($baseUrl, $keys[0], $timeout) as $discovered) {
+            if (isset($triedModels[$discovered])) {
+                continue;
+            }
 
-                if ($response->successful()) {
-                    $operation = (string) ($response->json('name') ?? '');
-                    if ($operation === '') {
-                        throw new RuntimeException("Gemini video ({$model}) returned no operation name.");
-                    }
-
-                    return [
-                        'operation' => $operation,
-                        'model' => $model,
-                        'api_key_index' => $keyIndex,
-                    ];
-                }
-
-                $status = $response->status();
-                $lastError = $this->formatHttpError("Gemini video ({$model})", $status, $response->body());
-
-                if (in_array($status, [404, 429, 500, 503], true)) {
-                    continue;
-                }
-
-                throw new RuntimeException($lastError);
+            $triedModels[$discovered] = true;
+            $result = $this->tryStartVideoModel($baseUrl, $discovered, $keys, $payload, $timeout, $lastError);
+            if ($result !== null) {
+                return $result;
             }
         }
 
         throw new RuntimeException($lastError);
+    }
+
+    /**
+     * @param  list<string>  $keys
+     * @param  array<string, mixed>  $payload
+     * @return array{operation: string, model: string, api_key_index: int}|null
+     */
+    private function tryStartVideoModel(
+        string $baseUrl,
+        string $model,
+        array $keys,
+        array $payload,
+        int $timeout,
+        string &$lastError,
+    ): ?array {
+        foreach ($keys as $keyIndex => $apiKey) {
+            $endpoint = "{$baseUrl}/models/{$model}:predictLongRunning";
+
+            $response = Http::timeout($timeout)
+                ->acceptJson()
+                ->withHeaders(['x-goog-api-key' => $apiKey])
+                ->post($endpoint, $payload);
+
+            if ($response->successful()) {
+                $operation = (string) ($response->json('name') ?? '');
+                if ($operation === '') {
+                    throw new RuntimeException("Gemini video ({$model}) returned no operation name.");
+                }
+
+                return [
+                    'operation' => $operation,
+                    'model' => $model,
+                    'api_key_index' => $keyIndex,
+                ];
+            }
+
+            $status = $response->status();
+            $lastError = $this->formatHttpError("Gemini video ({$model})", $status, $response->body());
+
+            if (in_array($status, [404, 429, 500, 503], true)) {
+                continue;
+            }
+
+            throw new RuntimeException($lastError);
+        }
+
+        return null;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function discoverVideoModels(string $baseUrl, string $apiKey, int $timeout): array
+    {
+        $response = Http::timeout(min($timeout, 15))
+            ->acceptJson()
+            ->withHeaders(['x-goog-api-key' => $apiKey])
+            ->get("{$baseUrl}/models", ['pageSize' => 100]);
+
+        if (! $response->successful()) {
+            return [];
+        }
+
+        $items = $response->json('models');
+        if (! is_array($items)) {
+            return [];
+        }
+
+        $fast = [];
+        $other = [];
+
+        foreach ($items as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+
+            $methods = $item['supportedGenerationMethods'] ?? [];
+            if (! is_array($methods) || ! in_array('predictLongRunning', $methods, true)) {
+                continue;
+            }
+
+            $name = preg_replace('/^models\//', '', (string) ($item['name'] ?? '')) ?? '';
+            $name = trim($name);
+            if ($name === '' || ! str_contains(strtolower($name), 'veo')) {
+                continue;
+            }
+
+            if (str_contains(strtolower($name), 'fast')) {
+                $fast[] = $name;
+            } else {
+                $other[] = $name;
+            }
+        }
+
+        return array_values(array_unique([...$fast, ...$other]));
     }
 
     /**

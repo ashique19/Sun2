@@ -205,11 +205,7 @@ class AdminProductEdit extends Component
 
     public function updatedName(string $value): void
     {
-        if ($this->product) {
-            return;
-        }
-
-        $this->slug = Product::uniqueSlug(Str::slug($value) ?: 'product');
+        $this->slug = Product::uniqueSlug(Str::slug($value) ?: 'product', $this->product?->id);
     }
 
     public function openAiGenerateModal(): void

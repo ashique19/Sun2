@@ -114,4 +114,15 @@ class AdminProductDuplicateTest extends TestCase
 
         $component->assertRedirect(route('admin.products.edit', $copy));
     }
+
+    #[Test]
+    public function changing_name_auto_updates_slug_on_edit(): void
+    {
+        $product = $this->makeRichProduct();
+
+        Livewire::actingAs($this->adminUser())
+            ->test(AdminProductEdit::class, ['product' => $product])
+            ->set('name', 'Silver Oxidized Jhumka')
+            ->assertSet('slug', 'silver-oxidized-jhumka');
+    }
 }

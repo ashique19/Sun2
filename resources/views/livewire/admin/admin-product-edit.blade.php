@@ -159,38 +159,7 @@
                     <input type="text" wire:model.live="name" class="w-full rounded-lg border border-[#E0D6C2] px-4 py-2 text-sm">
                     @error('name') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
                 </div>
-                <div>
-                    <label class="block text-sm font-medium mb-1">Slug</label>
-                    <input type="text" wire:model.live="slug" class="w-full rounded-lg border border-[#E0D6C2] px-4 py-2 text-sm">
-                    @error('slug') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
-                </div>
-                <div>
-                    <label class="block text-sm font-medium mb-1">SKU</label>
-                    <input type="text" wire:model.live="sku" class="w-full rounded-lg border border-[#E0D6C2] px-4 py-2 text-sm">
-                </div>
                 <div class="sm:col-span-2">
-                    <label class="block text-sm font-medium mb-1">SEO title</label>
-                    <input type="text" wire:model="meta_title" maxlength="255"
-                        placeholder="Optional — defaults to product name"
-                        class="w-full rounded-lg border border-[#E0D6C2] px-4 py-2 text-sm">
-                    @error('meta_title') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
-                </div>
-                <div class="sm:col-span-2">
-                    <label class="block text-sm font-medium mb-1">SEO description</label>
-                    <textarea wire:model="meta_description" rows="3" maxlength="500"
-                        placeholder="Optional — used for search snippets and social previews"
-                        class="w-full rounded-lg border border-[#E0D6C2] px-4 py-2 text-sm"></textarea>
-                    @error('meta_description') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
-                </div>
-                <div>
-                    <label class="block text-sm font-medium mb-1">Video URL (Facebook Reel / Instagram Reel / YouTube Shorts)</label>
-                    <input type="url" wire:model="video_url" maxlength="500"
-                        placeholder="https://www.facebook.com/reel/... or https://youtube.com/shorts/..."
-                        class="w-full rounded-lg border border-[#E0D6C2] px-4 py-2 text-sm">
-                    <p class="mt-1 text-xs text-[#8C8474]">Auto-filled when you publish a video post for this product, or paste a social Reel/Shorts link manually.</p>
-                    @error('video_url') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
-                </div>
-                <div>
                     <label class="block text-sm font-medium mb-1">Category</label>
                     <div class="flex flex-wrap items-center gap-2">
                         <select wire:model.live="category_id" class="min-w-0 flex-1 rounded-lg border border-[#E0D6C2] px-4 py-2 text-sm">
@@ -220,20 +189,21 @@
                     @error('newCategoryName') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
                 </div>
                 <div>
-                    <label class="block text-sm font-medium mb-1">Display order</label>
-                    <input type="number" wire:model.live="display_order" class="w-full rounded-lg border border-[#E0D6C2] px-4 py-2 text-sm">
-                </div>
-                <div>
                     <label class="block text-sm font-medium mb-1">Price (&#2547;)</label>
                     <input type="number" min="0" step="1" wire:model.live="price" class="w-full rounded-lg border border-[#E0D6C2] px-4 py-2 text-sm">
                     @error('price') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
                 </div>
                 <div>
-                    <label class="block text-sm font-medium mb-1">Regular price (&#2547;)</label>
-                    <input type="number" min="0" step="1" wire:model.live="compare_at_price" placeholder="Optional 'was' price"
+                    <label class="block text-sm font-medium mb-1">Stock quantity</label>
+                    <input type="number" wire:model.live="stock_quantity" class="w-full rounded-lg border border-[#E0D6C2] px-4 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Main cost / purchase price (&#2547;)</label>
+                    <input type="number" min="0" step="1" wire:model.live="purchase_price"
                         class="w-full rounded-lg border border-[#E0D6C2] px-4 py-2 text-sm">
-                    <p class="mt-1 text-xs text-[#8C8474]">Optional "was" price shown with strikethrough. Must be greater than selling price.</p>
-                    @error('compare_at_price') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
+                    <p class="mt-1 text-xs text-[#8C8474]">
+                        Supplier buy price or main material. Total unit cost can include packaging heads in Costs.
+                    </p>
                 </div>
                 <div>
                     <label class="block text-sm font-medium mb-1">Price unit</label>
@@ -255,36 +225,79 @@
                     <p class="mt-1 text-xs text-[#8C8474]">Shown on priced images as ৳price/unit (e.g. পিস, জোড়া, সেট, মালা+দুল).</p>
                     @error('price_unit') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
                 </div>
-                <div>
-                    <label class="block text-sm font-medium mb-1">Main cost / purchase price (&#2547;)</label>
-                    <input type="number" min="0" step="1" wire:model.live="purchase_price"
-                        class="w-full rounded-lg border border-[#E0D6C2] px-4 py-2 text-sm">
-                    <p class="mt-1 text-xs text-[#8C8474]">
-                        Supplier buy price or main material. Total unit cost can include packaging heads below.
-                    </p>
-                </div>
-                <div>
-                    <label class="block text-sm font-medium mb-1">Total unit cost (&#2547;)</label>
-                    <input type="text" value="{{ $unit_cost_display }}" readonly
-                        class="w-full rounded-lg border border-[#E0D6C2] bg-[#FAF6EF] px-4 py-2 text-sm text-[#6B6459]">
-                    <p class="mt-1 text-xs text-[#8C8474]">Used for COGS on orders. Main + other materials + cost heads.</p>
-                </div>
-                <div>
-                    <label class="block text-sm font-medium mb-1">Reseller commission (&#2547; / unit)</label>
-                    <input type="number" min="0" step="1" wire:model.live="commission" class="w-full rounded-lg border border-[#E0D6C2] px-4 py-2 text-sm">
-                    <p class="mt-1 text-xs text-[#8C8474]">Base commission at catalog price. Reseller markup above price is added on top.</p>
-                    @error('commission') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
-                </div>
-                <div>
-                    <label class="block text-sm font-medium mb-1">Max coupon discount (&#2547; / unit)</label>
-                    <input type="number" min="0" step="1" wire:model.live="max_discount" placeholder="Uncapped"
-                        class="w-full rounded-lg border border-[#E0D6C2] px-4 py-2 text-sm">
-                    <p class="mt-1 text-xs text-[#8C8474]">Caps stacked coupon discounts per unit. Leave blank for no cap.</p>
-                    @error('max_discount') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
-                </div>
-                <div>
-                    <label class="block text-sm font-medium mb-1">Stock quantity</label>
-                    <input type="number" wire:model.live="stock_quantity" class="w-full rounded-lg border border-[#E0D6C2] px-4 py-2 text-sm">
+
+                {{-- Collapsed Advanced & SEO Accordion --}}
+                <div class="sm:col-span-2 rounded-xl border border-[#EFE7D6] bg-[#FAF6EF]/40" x-data="{ advancedOpen: false }">
+                    <button type="button"
+                        @click="advancedOpen = ! advancedOpen"
+                        :aria-expanded="advancedOpen.toString()"
+                        class="flex w-full items-center justify-between gap-2 px-4 py-2.5 text-left text-xs font-semibold text-[#6B6459] hover:text-[#1E1E1E]">
+                        <span>Advanced &amp; SEO (Slug, SKU, SEO, Video URL, Discounts)</span>
+                        <span x-text="advancedOpen ? '▲' : '▼'" class="text-[10px]">▼</span>
+                    </button>
+                    <div x-show="advancedOpen" x-cloak class="grid sm:grid-cols-2 gap-4 border-t border-[#EFE7D6] p-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Slug</label>
+                            <input type="text" wire:model.live="slug" class="w-full rounded-lg border border-[#E0D6C2] bg-white px-4 py-2 text-sm">
+                            @error('slug') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">SKU</label>
+                            <input type="text" wire:model.live="sku" class="w-full rounded-lg border border-[#E0D6C2] bg-white px-4 py-2 text-sm">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-sm font-medium mb-1">SEO title</label>
+                            <input type="text" wire:model="meta_title" maxlength="255"
+                                placeholder="Optional — defaults to product name"
+                                class="w-full rounded-lg border border-[#E0D6C2] bg-white px-4 py-2 text-sm">
+                            @error('meta_title') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-sm font-medium mb-1">SEO description</label>
+                            <textarea wire:model="meta_description" rows="3" maxlength="500"
+                                placeholder="Optional — used for search snippets and social previews"
+                                class="w-full rounded-lg border border-[#E0D6C2] bg-white px-4 py-2 text-sm"></textarea>
+                            @error('meta_description') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-sm font-medium mb-1">Video URL (Facebook Reel / Instagram Reel / YouTube Shorts)</label>
+                            <input type="url" wire:model="video_url" maxlength="500"
+                                placeholder="https://www.facebook.com/reel/... or https://youtube.com/shorts/..."
+                                class="w-full rounded-lg border border-[#E0D6C2] bg-white px-4 py-2 text-sm">
+                            <p class="mt-1 text-xs text-[#8C8474]">Auto-filled when you publish a video post for this product, or paste a social Reel/Shorts link manually.</p>
+                            @error('video_url') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Display order</label>
+                            <input type="number" wire:model.live="display_order" class="w-full rounded-lg border border-[#E0D6C2] bg-white px-4 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Regular price (&#2547;)</label>
+                            <input type="number" min="0" step="1" wire:model.live="compare_at_price" placeholder="Optional 'was' price"
+                                class="w-full rounded-lg border border-[#E0D6C2] bg-white px-4 py-2 text-sm">
+                            <p class="mt-1 text-xs text-[#8C8474]">Optional "was" price shown with strikethrough. Must be greater than selling price.</p>
+                            @error('compare_at_price') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Total unit cost (&#2547;)</label>
+                            <input type="text" value="{{ $unit_cost_display }}" readonly
+                                class="w-full rounded-lg border border-[#E0D6C2] bg-[#FAF6EF] px-4 py-2 text-sm text-[#6B6459]">
+                            <p class="mt-1 text-xs text-[#8C8474]">Used for COGS on orders. Main + other materials + cost heads.</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Reseller commission (&#2547; / unit)</label>
+                            <input type="number" min="0" step="1" wire:model.live="commission" class="w-full rounded-lg border border-[#E0D6C2] bg-white px-4 py-2 text-sm">
+                            <p class="mt-1 text-xs text-[#8C8474]">Base commission at catalog price. Reseller markup above price is added on top.</p>
+                            @error('commission') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Max coupon discount (&#2547; / unit)</label>
+                            <input type="number" min="0" step="1" wire:model.live="max_discount" placeholder="Uncapped"
+                                class="w-full rounded-lg border border-[#E0D6C2] bg-white px-4 py-2 text-sm">
+                            <p class="mt-1 text-xs text-[#8C8474]">Caps stacked coupon discounts per unit. Leave blank for no cap.</p>
+                            @error('max_discount') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
+                        </div>
+                    </div>
                 </div>
                 <div class="sm:col-span-2 space-y-3">
                     <div class="flex flex-wrap items-end justify-between gap-3">

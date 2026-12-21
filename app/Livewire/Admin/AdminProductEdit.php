@@ -985,6 +985,15 @@ class AdminProductEdit extends Component
         $this->message = 'AI image added to product gallery.';
     }
 
+    public function makeImagePublic(int $imageId): void
+    {
+        $image = $this->findOwnedImage($imageId);
+        $image->update(['is_admin_only' => false]);
+        $this->refreshImages();
+        $this->syncImageAlts();
+        $this->message = 'Image is now public on the storefront gallery.';
+    }
+
     private function storeCandidateAsProductImage(string $id, bool $adminOnly, ?string $altSuffix = null): ?ProductImage
     {
         $candidate = collect($this->aiCandidates)->firstWhere('id', $id);

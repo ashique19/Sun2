@@ -423,125 +423,259 @@
 
             @if ($product?->images->isNotEmpty())
                 @php
-                    $adminOnlyImageCount = $product->images->where('is_admin_only', true)->count();
+                    $publicImages = $product->images->where('is_admin_only', false)->values();
+                    $adminOnlyImages = $product->images->where('is_admin_only', true)->values();
+                    $publicLightboxItems = $publicImages->map(fn ($img): array => [
+                        'url' => route('admin.products.images.raw', [$product, $img]).'?v='.rawurlencode(md5((string) $img->path).'-'.$imagesEpoch),
+                        'alt' => (string) ($img->alt ?: $product->name),
+                    ])->values()->all();
+                    $adminLightboxItems = $adminOnlyImages->map(fn ($img): array => [
+                        'url' => route('admin.products.images.raw', [$product, $img]).'?v='.rawurlencode(md5((string) $img->path).'-'.$imagesEpoch),
+                        'alt' => (string) ($img->alt ?: $product->name),
+                    ])->values()->all();
                 @endphp
-                <div x-data="{ showAdminOnlyImages: false }">
-                    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <h3 class="text-sm font-medium">Saved images</h3>
-                            @if ($adminOnlyImageCount > 0)
-                                <button type="button"
-                                    @click="showAdminOnlyImages = !showAdminOnlyImages"
-                                    class="rounded-full border border-[#E0D6C2] bg-[#FAF6EF] px-2.5 py-0.5 text-[11px] font-medium text-[#6B6459] hover:border-[#C9A227] hover:text-[#1E1E1E]">
-                                    <span x-text="showAdminOnlyImages ? 'Hide' : 'Show'">Show</span>
-                                    admin-only / inbox tags ({{ $adminOnlyImageCount }})
-                                </button>
+                <div class="space-y-6"
+                    x-data="{
+                        lbOpen: false,
+                        lbItems: [],
+                        lbIndex: 0,
+                        lbTouchX: 0,
+                        openLb(items, idx) {
+                            this.lbItems = items || [];
+                            this.lbIndex = idx;
+                            this.lbOpen = true;
+                        },
+                        prevLb() {
+                            if (!this.lbItems.length) return;
+                            this.lbIndex = (this.lbIndex - 1 + this.lbItems.length) % this.lbItems.length;
+                        },
+                        nextLb() {
+                            if (!this.lbItems.length) return;
+                            this.lbIndex = (this.lbIndex + 1) % this.lbItems.length;
+                        },
+                        onLbTouchEnd(e) {
+                            const dx = (e.changedTouches[0]?.clientX ?? 0) - this.lbTouchX;
+                            if (Math.abs(dx) > 40) {
+                                dx < 0 ? this.nextLb() : this.prevLb();
+                            }
+                        }
+                    }"
+                    @keydown.escape.window="lbOpen = false"
+                    @keydown.arrow-left.window="if (lbOpen) prevLb()"
+                    @keydown.arrow-right.window="if (lbOpen) nextLb()">
+
+                    {{-- Storefront Gallery (public images) --}}
+                    <div>
+                        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                            <h3 class="text-sm font-medium">Saved images ({{ $publicImages->count() }})</h3>
+                            @if ($product->images->count() >= 2)
+                                <p class="text-xs text-[#8C8474]">Tap image for fullscreen · Select 2+ for Collage.</p>
                             @endif
                         </div>
-                        @if ($product->images->count() >= 2)
-                            <p class="text-xs text-[#8C8474]">Select 2 or more, then Make collage.</p>
+                        @if ($publicImages->isEmpty())
+                            <p class="text-xs text-[#8C8474]">No public storefront images yet.</p>
+                        @else
+                            <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                                @foreach ($publicImages as $pubIdx => $image)
+                                    @php
+                                        $galleryPreviewUrl = route('admin.products.images.raw', [$product, $image])
+                                            .'?v='.rawurlencode(md5((string) $image->path).'-'.$imagesEpoch);
+                                    @endphp
+                                    <li wire:key="product-image-{{ $image->id }}-{{ md5((string) $image->path) }}-{{ $imagesEpoch }}"
+                                        class="rounded-xl border border-[#EFE7D6] p-3 space-y-3">
+                                        <div class="relative aspect-square rounded-lg overflow-hidden bg-[#FAF6EF]">
+                                            <img src="{{ $galleryPreviewUrl }}" alt="{{ $image->alt }}"
+                                                @click="openLb(@js($publicLightboxItems), {{ $pubIdx }})"
+                                                class="w-full h-full object-cover cursor-zoom-in" loading="eager">
+                                            @if ($image->is_primary)
+                                                <span class="pointer-events-none absolute top-2 left-2 rounded bg-[#C9A227] px-2 py-0.5 text-[10px] font-semibold text-white">Primary</span>
+                                            @endif
+                                            <label @click.stop class="absolute bottom-2 left-2 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2 py-1 text-[11px] font-medium text-[#1E1E1E] shadow-sm ring-1 ring-[#E0D6C2]"
+                                                data-collage-select>
+                                                <input type="checkbox"
+                                                    class="rounded border-[#E0D6C2] text-[#C9A227] focus:ring-[#C9A227]/40"
+                                                    :checked="isCollageSelected({{ $image->id }})"
+                                                    @change="toggleCollageImage({{ $image->id }}, @js($galleryPreviewUrl), @js($image->alt ?: $product->name))"
+                                                    aria-label="Select {{ $image->alt ?: $product->name }} for collage">
+                                                Collage
+                                            </label>
+                                            <button type="button"
+                                                @click.stop="openSavedEditor({{ $image->id }}, @js($galleryPreviewUrl))"
+                                                class="absolute top-2 right-2 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-[#1E1E1E] shadow-sm ring-1 ring-[#E0D6C2] hover:bg-[#FAF6EF]"
+                                                title="Edit image"
+                                                aria-label="Edit image">
+                                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4" aria-hidden="true">
+                                                    <path d="M2.695 14.763l-1.262 3.154a.5.5 0 00.65.65l3.155-1.262a4 4 0 001.343-.885L17.5 5.5a2.121 2.121 0 00-3-3L3.58 13.42a4 4 0 00-.885 1.343z" />
+                                                </svg>
+                                            </button>
+                                        </div>
+                                        @php
+                                            $imageMeta = $image->fileMeta();
+                                        @endphp
+                                        @if ($imageMeta && $imageMeta['label'] !== '')
+                                            <p class="text-[11px] tabular-nums text-[#8C8474]" title="Image dimensions and file size">{{ $imageMeta['label'] }}</p>
+                                        @endif
+                                        <div>
+                                            <label class="block text-xs font-medium text-[#6B6459] mb-1">Alt text</label>
+                                            <input type="text"
+                                                wire:model.blur="imageAlts.{{ $image->id }}"
+                                                wire:change="persistImageAlt({{ $image->id }})"
+                                                class="w-full rounded-lg border border-[#E0D6C2] px-3 py-1.5 text-xs">
+                                        </div>
+                                        <div class="flex flex-wrap gap-1">
+                                            @if (! $image->is_primary)
+                                                <button type="button" wire:click="setPrimaryImage({{ $image->id }})"
+                                                    class="rounded border border-[#E0D6C2] px-2 py-1 text-xs hover:bg-[#FAF6EF]">
+                                                    Set primary
+                                                </button>
+                                            @endif
+                                            <button type="button" wire:click="moveImageEarlier({{ $image->id }})"
+                                                class="rounded border border-[#E0D6C2] px-2 py-1 text-xs hover:bg-[#FAF6EF]">↑</button>
+                                            <button type="button" wire:click="moveImageLater({{ $image->id }})"
+                                                class="rounded border border-[#E0D6C2] px-2 py-1 text-xs hover:bg-[#FAF6EF]">↓</button>
+                                            <button type="button" wire:click="deleteImage({{ $image->id }})"
+                                                wire:confirm="Remove this image?"
+                                                class="rounded border border-rose-200 px-2 py-1 text-xs text-rose-700 hover:bg-rose-50">
+                                                Delete
+                                            </button>
+                                        </div>
+                                        <div class="border-t border-[#EFE7D6] pt-3 space-y-2">
+                                            <p class="text-[11px] font-medium text-[#6B6459]">Resize (max size, keeps aspect)</p>
+                                            <div class="grid grid-cols-2 gap-2">
+                                                <div>
+                                                    <label class="block text-[10px] text-[#8C8474] mb-0.5">Max width</label>
+                                                    <input type="number" min="1" max="4000"
+                                                        wire:model="resizeMaxWidths.{{ $image->id }}"
+                                                        class="w-full rounded-lg border border-[#E0D6C2] px-2 py-1.5 text-xs tabular-nums">
+                                                </div>
+                                                <div>
+                                                    <label class="block text-[10px] text-[#8C8474] mb-0.5">Max height</label>
+                                                    <input type="number" min="1" max="4000"
+                                                        wire:model="resizeMaxHeights.{{ $image->id }}"
+                                                        class="w-full rounded-lg border border-[#E0D6C2] px-2 py-1.5 text-xs tabular-nums">
+                                                </div>
+                                            </div>
+                                            @error('resizeMaxWidths.'.$image->id)
+                                                <p class="text-[11px] text-rose-600">{{ $message }}</p>
+                                            @enderror
+                                            @error('resizeMaxHeights.'.$image->id)
+                                                <p class="text-[11px] text-rose-600">{{ $message }}</p>
+                                            @enderror
+                                            <button type="button"
+                                                wire:click="resizeImage({{ $image->id }})"
+                                                wire:loading.attr="disabled"
+                                                wire:target="resizeImage({{ $image->id }})"
+                                                class="rounded border border-[#1E1E1E] px-2 py-1 text-xs font-medium text-[#1E1E1E] hover:bg-[#FAF6EF] disabled:opacity-60">
+                                                <span wire:loading.remove wire:target="resizeImage({{ $image->id }})">Resize</span>
+                                                <span wire:loading wire:target="resizeImage({{ $image->id }})">Resizing…</span>
+                                            </button>
+                                        </div>
+                                    </li>
+                                @endforeach
+                            </ul>
                         @endif
                     </div>
-                    <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                        @foreach ($product->images as $image)
-                            @php
-                                $galleryPreviewUrl = route('admin.products.images.raw', [$product, $image])
-                                    .'?v='.rawurlencode(md5((string) $image->path).'-'.$imagesEpoch);
-                            @endphp
-                            <li wire:key="product-image-{{ $image->id }}-{{ md5((string) $image->path) }}-{{ $imagesEpoch }}"
-                                @if ($image->is_admin_only) x-show="showAdminOnlyImages" x-cloak @endif
-                                class="rounded-xl border border-[#EFE7D6] p-3 space-y-3">
-                                <div class="relative aspect-square rounded-lg overflow-hidden bg-[#FAF6EF]">
-                                    <img src="{{ $galleryPreviewUrl }}" alt="{{ $image->alt }}" class="w-full h-full object-cover" loading="eager">
-                                    @if ($image->is_primary)
-                                        <span class="absolute top-2 left-2 rounded bg-[#C9A227] px-2 py-0.5 text-[10px] font-semibold text-white">Primary</span>
-                                    @endif
-                                    @if (! $image->is_primary && $image->is_admin_only)
-                                        <span class="absolute top-2 left-2 rounded bg-[#1E1E1E] px-2 py-0.5 text-[10px] font-semibold text-white">Admin only</span>
-                                    @endif
-                                    <label class="absolute bottom-2 left-2 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2 py-1 text-[11px] font-medium text-[#1E1E1E] shadow-sm ring-1 ring-[#E0D6C2]"
-                                        data-collage-select>
-                                        <input type="checkbox"
-                                            class="rounded border-[#E0D6C2] text-[#C9A227] focus:ring-[#C9A227]/40"
-                                            :checked="isCollageSelected({{ $image->id }})"
-                                            @change="toggleCollageImage({{ $image->id }}, @js($galleryPreviewUrl), @js($image->alt ?: $product->name))"
-                                            aria-label="Select {{ $image->alt ?: $product->name }} for collage">
-                                        Collage
-                                    </label>
-                                    <button type="button"
-                                        @click.stop="openSavedEditor({{ $image->id }}, @js($galleryPreviewUrl))"
-                                        class="absolute top-2 right-2 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-[#1E1E1E] shadow-sm ring-1 ring-[#E0D6C2] hover:bg-[#FAF6EF]"
-                                        title="Edit image"
-                                        aria-label="Edit image">
-                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4" aria-hidden="true">
-                                            <path d="M2.695 14.763l-1.262 3.154a.5.5 0 00.65.65l3.155-1.262a4 4 0 001.343-.885L17.5 5.5a2.121 2.121 0 00-3-3L3.58 13.42a4 4 0 00-.885 1.343z" />
-                                        </svg>
-                                    </button>
-                                </div>
-                                @php
-                                    $imageMeta = $image->fileMeta();
-                                @endphp
-                                @if ($imageMeta && $imageMeta['label'] !== '')
-                                    <p class="text-[11px] tabular-nums text-[#8C8474]" title="Image dimensions and file size">{{ $imageMeta['label'] }}</p>
-                                @endif
+
+                    {{-- Dedicated AI / Admin-only images section --}}
+                    @if ($adminOnlyImages->isNotEmpty())
+                        <div class="border-t border-[#EFE7D6] pt-5">
+                            <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
                                 <div>
-                                    <label class="block text-xs font-medium text-[#6B6459] mb-1">Alt text</label>
-                                    <input type="text"
-                                        wire:model.blur="imageAlts.{{ $image->id }}"
-                                        wire:change="persistImageAlt({{ $image->id }})"
-                                        class="w-full rounded-lg border border-[#E0D6C2] px-3 py-1.5 text-xs">
+                                    <h3 class="text-sm font-medium text-[#1E1E1E]">AI &amp; Admin-only images ({{ $adminOnlyImages->count() }})</h3>
+                                    <p class="text-xs text-[#8C8474]">Hidden from storefront &amp; inbox send-all. Tap any image to view fullscreen.</p>
                                 </div>
-                                <div class="flex flex-wrap gap-1">
-                                    @if (! $image->is_primary && ! $image->is_admin_only)
-                                        <button type="button" wire:click="setPrimaryImage({{ $image->id }})"
-                                            class="rounded border border-[#E0D6C2] px-2 py-1 text-xs hover:bg-[#FAF6EF]">
-                                            Set primary
-                                        </button>
-                                    @endif
-                                    <button type="button" wire:click="moveImageEarlier({{ $image->id }})"
-                                        class="rounded border border-[#E0D6C2] px-2 py-1 text-xs hover:bg-[#FAF6EF]">↑</button>
-                                    <button type="button" wire:click="moveImageLater({{ $image->id }})"
-                                        class="rounded border border-[#E0D6C2] px-2 py-1 text-xs hover:bg-[#FAF6EF]">↓</button>
-                                    <button type="button" wire:click="deleteImage({{ $image->id }})"
-                                        wire:confirm="Remove this image?"
-                                        class="rounded border border-rose-200 px-2 py-1 text-xs text-rose-700 hover:bg-rose-50">
-                                        Delete
-                                    </button>
-                                </div>
-                                <div class="border-t border-[#EFE7D6] pt-3 space-y-2">
-                                    <p class="text-[11px] font-medium text-[#6B6459]">Resize (max size, keeps aspect)</p>
-                                    <div class="grid grid-cols-2 gap-2">
-                                        <div>
-                                            <label class="block text-[10px] text-[#8C8474] mb-0.5">Max width</label>
-                                            <input type="number" min="1" max="4000"
-                                                wire:model="resizeMaxWidths.{{ $image->id }}"
-                                                class="w-full rounded-lg border border-[#E0D6C2] px-2 py-1.5 text-xs tabular-nums">
+                            </div>
+                            <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                                @foreach ($adminOnlyImages as $adminIdx => $image)
+                                    @php
+                                        $adminPreviewUrl = route('admin.products.images.raw', [$product, $image])
+                                            .'?v='.rawurlencode(md5((string) $image->path).'-'.$imagesEpoch);
+                                    @endphp
+                                    <li wire:key="admin-image-{{ $image->id }}-{{ md5((string) $image->path) }}-{{ $imagesEpoch }}"
+                                        class="rounded-xl border border-[#EFE7D6] bg-[#FAF6EF]/40 p-2.5 space-y-2.5">
+                                        <div class="relative aspect-square rounded-lg overflow-hidden bg-[#FAF6EF]">
+                                            <img src="{{ $adminPreviewUrl }}" alt="{{ $image->alt }}"
+                                                @click="openLb(@js($adminLightboxItems), {{ $adminIdx }})"
+                                                class="w-full h-full object-cover cursor-zoom-in" loading="lazy">
+                                            <span class="pointer-events-none absolute top-2 left-2 rounded bg-[#1E1E1E]/90 px-1.5 py-0.5 text-[10px] font-semibold text-white">Admin only</span>
+                                            <label @click.stop class="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-medium text-[#1E1E1E] shadow-sm ring-1 ring-[#E0D6C2]"
+                                                data-collage-select>
+                                                <input type="checkbox"
+                                                    class="rounded border-[#E0D6C2] text-[#C9A227] focus:ring-[#C9A227]/40"
+                                                    :checked="isCollageSelected({{ $image->id }})"
+                                                    @change="toggleCollageImage({{ $image->id }}, @js($adminPreviewUrl), @js($image->alt ?: $product->name))"
+                                                    aria-label="Select {{ $image->alt ?: $product->name }} for collage">
+                                                Collage
+                                            </label>
+                                            <button type="button"
+                                                @click.stop="openSavedEditor({{ $image->id }}, @js($adminPreviewUrl))"
+                                                class="absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/95 text-[#1E1E1E] shadow-sm ring-1 ring-[#E0D6C2] hover:bg-[#FAF6EF]"
+                                                title="Edit image"
+                                                aria-label="Edit image">
+                                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-3.5 w-3.5" aria-hidden="true">
+                                                    <path d="M2.695 14.763l-1.262 3.154a.5.5 0 00.65.65l3.155-1.262a4 4 0 001.343-.885L17.5 5.5a2.121 2.121 0 00-3-3L3.58 13.42a4 4 0 00-.885 1.343z" />
+                                                </svg>
+                                            </button>
                                         </div>
-                                        <div>
-                                            <label class="block text-[10px] text-[#8C8474] mb-0.5">Max height</label>
-                                            <input type="number" min="1" max="4000"
-                                                wire:model="resizeMaxHeights.{{ $image->id }}"
-                                                class="w-full rounded-lg border border-[#E0D6C2] px-2 py-1.5 text-xs tabular-nums">
+                                        <div class="flex flex-wrap gap-1">
+                                            <button type="button"
+                                                wire:click="makeImagePublic({{ $image->id }})"
+                                                class="rounded border border-emerald-300 bg-white px-2 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-50">
+                                                Make public
+                                            </button>
+                                            <button type="button"
+                                                wire:click="deleteImage({{ $image->id }})"
+                                                wire:confirm="Remove this image?"
+                                                class="rounded border border-rose-200 bg-white px-2 py-1 text-[11px] text-rose-700 hover:bg-rose-50">
+                                                Delete
+                                            </button>
                                         </div>
-                                    </div>
-                                    @error('resizeMaxWidths.'.$image->id)
-                                        <p class="text-[11px] text-rose-600">{{ $message }}</p>
-                                    @enderror
-                                    @error('resizeMaxHeights.'.$image->id)
-                                        <p class="text-[11px] text-rose-600">{{ $message }}</p>
-                                    @enderror
-                                    <button type="button"
-                                        wire:click="resizeImage({{ $image->id }})"
-                                        wire:loading.attr="disabled"
-                                        wire:target="resizeImage({{ $image->id }})"
-                                        class="rounded border border-[#1E1E1E] px-2 py-1 text-xs font-medium text-[#1E1E1E] hover:bg-[#FAF6EF] disabled:opacity-60">
-                                        <span wire:loading.remove wire:target="resizeImage({{ $image->id }})">Resize</span>
-                                        <span wire:loading wire:target="resizeImage({{ $image->id }})">Resizing…</span>
-                                    </button>
-                                </div>
-                            </li>
-                        @endforeach
-                    </ul>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
+
+                    {{-- Fullscreen swipeable lightbox --}}
+                    <template x-teleport="body">
+                        <div x-show="lbOpen" x-cloak
+                            class="fixed inset-0 z-[95] flex flex-col bg-black/95 text-white"
+                            @touchstart.passive="lbTouchX = $event.touches[0]?.clientX ?? 0"
+                            @touchend="onLbTouchEnd($event)"
+                            role="dialog"
+                            aria-modal="true"
+                            aria-label="Fullscreen product image viewer">
+                            <div class="flex shrink-0 items-center justify-between gap-3 px-4 py-3">
+                                <span class="text-xs font-medium text-white/80 tabular-nums"
+                                    x-text="(lbIndex + 1) + ' / ' + lbItems.length"></span>
+                                <button type="button"
+                                    @click="lbOpen = false"
+                                    class="rounded-full bg-white/15 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-white/25">
+                                    Close
+                                </button>
+                            </div>
+                            <div class="relative flex min-h-0 flex-1 items-center justify-center px-2 sm:px-12">
+                                <button type="button"
+                                    x-show="lbItems.length > 1"
+                                    @click="prevLb()"
+                                    class="absolute left-2 sm:left-4 z-10 rounded-full bg-white/15 p-2.5 text-white hover:bg-white/25"
+                                    aria-label="Previous image">
+                                    &#8592;
+                                </button>
+                                <img
+                                    :src="lbItems[lbIndex]?.url"
+                                    :alt="lbItems[lbIndex]?.alt"
+                                    class="max-h-full max-w-full rounded-lg object-contain select-none">
+                                <button type="button"
+                                    x-show="lbItems.length > 1"
+                                    @click="nextLb()"
+                                    class="absolute right-2 sm:right-4 z-10 rounded-full bg-white/15 p-2.5 text-white hover:bg-white/25"
+                                    aria-label="Next image">
+                                    &#8594;
+                                </button>
+                            </div>
+                        </div>
+                    </template>
                 </div>
             @endif
 

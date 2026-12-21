@@ -305,7 +305,7 @@ class ProductAiImageGenerator
             return $this->images->store(
                 $product,
                 $upload,
-                $product->name.' ('.$altSuffix.')',
+                $product->name,
                 true,
             );
         } finally {

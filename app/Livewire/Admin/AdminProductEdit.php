@@ -554,7 +554,7 @@ class AdminProductEdit extends Component
                 $candidateId = (string) Str::uuid();
                 $this->persistAiCandidateBinary($candidateId, $binary, (string) ($result['mime'] ?? 'image/jpeg'));
 
-                $productImage = $this->storeCandidateAsProductImage($candidateId, adminOnly: true, altSuffix: "AI step {$stepNumber}");
+                $productImage = $this->storeCandidateAsProductImage($candidateId, adminOnly: true);
 
                 $this->aiCandidates[] = [
                     'id' => $candidateId,
@@ -689,7 +689,6 @@ class AdminProductEdit extends Component
                 $productImage = $this->storeCandidateAsProductImage(
                     $candidateId,
                     adminOnly: true,
-                    altSuffix: 'AI step '.($stepIndex + 1),
                 );
                 $updated['product_image_id'] = $productImage?->id;
             }

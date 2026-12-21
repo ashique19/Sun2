@@ -70,32 +70,32 @@
         class="flex flex-col gap-4 pb-24 md:pb-6"
         data-product-edit-form>
 
-        {{-- Sticky 4-Tab Bar --}}
-        <div class="sticky top-0 z-30 -mx-1 rounded-xl border border-[#EFE7D6] bg-white/95 p-1.5 shadow-xs backdrop-blur">
-            <div class="flex items-center gap-1 overflow-x-auto text-xs sm:text-sm font-medium">
+        {{-- Sticky 4-Tab Bar (4-col grid so it never scrolls horizontally or triggers swipe nav) --}}
+        <div class="sticky top-0 z-30 -mx-1 rounded-xl border border-[#EFE7D6] bg-white/95 p-1 shadow-xs backdrop-blur">
+            <div class="grid grid-cols-4 gap-1 text-[11px] sm:text-sm font-medium">
                 <button type="button"
                     @click="activeTab = 'basics'"
                     :class="activeTab === 'basics' ? 'bg-[#C9A227] text-white shadow-xs' : 'text-[#6B6459] hover:bg-[#FAF6EF] hover:text-[#1E1E1E]'"
-                    class="shrink-0 rounded-lg px-3 py-1.5 transition">
+                    class="truncate rounded-lg px-1.5 py-1.5 text-center transition">
                     Basics
                 </button>
                 <button type="button"
                     @click="activeTab = 'media'"
                     :class="activeTab === 'media' ? 'bg-[#C9A227] text-white shadow-xs' : 'text-[#6B6459] hover:bg-[#FAF6EF] hover:text-[#1E1E1E]'"
-                    class="shrink-0 rounded-lg px-3 py-1.5 transition">
+                    class="truncate rounded-lg px-1.5 py-1.5 text-center transition">
                     Media ({{ $product?->images?->count() ?? 0 }})
                 </button>
                 <button type="button"
                     @click="activeTab = 'tags'"
                     :class="activeTab === 'tags' ? 'bg-[#C9A227] text-white shadow-xs' : 'text-[#6B6459] hover:bg-[#FAF6EF] hover:text-[#1E1E1E]'"
-                    class="shrink-0 rounded-lg px-3 py-1.5 transition">
-                    Tags &amp; Q&amp;A ({{ count($selectedTagIds) }})
+                    class="truncate rounded-lg px-1.5 py-1.5 text-center transition">
+                    Tags ({{ count($selectedTagIds) }})
                 </button>
                 <button type="button"
                     @click="activeTab = 'costs'"
                     :class="activeTab === 'costs' ? 'bg-[#C9A227] text-white shadow-xs' : 'text-[#6B6459] hover:bg-[#FAF6EF] hover:text-[#1E1E1E]'"
-                    class="shrink-0 rounded-lg px-3 py-1.5 transition">
-                    Costs (BOM)
+                    class="truncate rounded-lg px-1.5 py-1.5 text-center transition">
+                    Costs
                 </button>
             </div>
         </div>

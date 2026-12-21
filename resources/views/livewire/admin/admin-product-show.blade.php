@@ -59,14 +59,14 @@
             </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
             <x-admin.product-neighbor-nav :product="$product" route-name="admin.products.show" />
             <x-admin.product-list-filters-toggle :filters="$listFilters" />
             <a href="{{ route('product.show', $product) }}"
                 target="_blank"
                 rel="noopener noreferrer"
                 data-storefront-product-link
-                class="rounded-lg border border-[#C9A227] px-3 py-1.5 sm:px-3.5 sm:py-2 text-xs sm:text-sm font-medium text-[#C9A227] hover:bg-[#FAF6EF]"
+                class="rounded-lg border border-[#C9A227] px-2.5 py-1.5 sm:px-3.5 sm:py-2 text-xs sm:text-sm font-medium text-[#C9A227] hover:bg-[#FAF6EF]"
                 title="Open this product on the storefront">
                 <span class="hidden sm:inline">View on store</span><span class="sm:hidden">Store</span> ↗
             </a>
@@ -74,13 +74,17 @@
                 wire:click="duplicateProduct"
                 wire:loading.attr="disabled"
                 wire:target="duplicateProduct"
-                class="rounded-lg border border-[#E0D6C2] bg-white px-3 py-1.5 sm:px-3.5 sm:py-2 text-xs sm:text-sm font-medium text-[#6B6459] hover:border-[#C9A227] hover:text-[#1E1E1E] disabled:opacity-60">
+                class="rounded-lg border border-[#E0D6C2] bg-white px-2.5 py-1.5 sm:px-3.5 sm:py-2 text-xs sm:text-sm font-medium text-[#6B6459] hover:border-[#C9A227] hover:text-[#1E1E1E] disabled:opacity-60">
                 <span wire:loading.remove wire:target="duplicateProduct">Duplicate</span>
-                <span wire:loading wire:target="duplicateProduct">Duplicating…</span>
+                <span wire:loading wire:target="duplicateProduct">…</span>
             </button>
             <a href="{{ route('admin.products.edit', $product) }}" wire:navigate
-                class="rounded-lg bg-[#C9A227] px-3 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm font-medium text-white hover:bg-[#b89220]">
-                Edit
+                title="Edit product"
+                aria-label="Edit product"
+                class="inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-lg bg-[#C9A227] text-white hover:bg-[#b89220]">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4" aria-hidden="true">
+                    <path d="M2.695 14.763l-1.262 3.154a.5.5 0 00.65.65l3.155-1.262a4 4 0 001.343-.885L17.5 5.5a2.121 2.121 0 00-3-3L3.58 13.42a4 4 0 00-.885 1.343z" />
+                </svg>
             </a>
         </div>
     </div>

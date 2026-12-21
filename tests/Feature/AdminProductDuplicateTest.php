@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Livewire\Admin\AdminProductEdit;
-use App\Livewire\Admin\AdminProductShow;
 use App\Models\Category;
 use App\Models\Material;
 use App\Models\Product;
@@ -89,7 +88,7 @@ class AdminProductDuplicateTest extends TestCase
         ]);
 
         $component = Livewire::actingAs($this->adminUser())
-            ->test(AdminProductShow::class, ['product' => $source])
+            ->test(AdminProductEdit::class, ['product' => $source])
             ->assertSee('Duplicate')
             ->call('duplicateProduct');
 

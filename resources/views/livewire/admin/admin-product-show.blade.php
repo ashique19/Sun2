@@ -70,14 +70,6 @@
                 title="Open this product on the storefront">
                 <span class="hidden sm:inline">View on store</span><span class="sm:hidden">Store</span> ↗
             </a>
-            <button type="button"
-                wire:click="duplicateProduct"
-                wire:loading.attr="disabled"
-                wire:target="duplicateProduct"
-                class="rounded-lg border border-[#E0D6C2] bg-white px-2.5 py-1.5 sm:px-3.5 sm:py-2 text-xs sm:text-sm font-medium text-[#6B6459] hover:border-[#C9A227] hover:text-[#1E1E1E] disabled:opacity-60">
-                <span wire:loading.remove wire:target="duplicateProduct">Duplicate</span>
-                <span wire:loading wire:target="duplicateProduct">…</span>
-            </button>
             <a href="{{ route('admin.products.edit', $product) }}" wire:navigate
                 title="Edit product"
                 aria-label="Edit product"

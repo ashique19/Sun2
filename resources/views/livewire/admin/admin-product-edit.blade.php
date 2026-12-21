@@ -70,8 +70,8 @@
         class="flex flex-col gap-4 pb-24 md:pb-6"
         data-product-edit-form>
 
-        {{-- Sticky 4-Tab Bar (4-col grid so it never scrolls horizontally or triggers swipe nav) --}}
-        <div class="sticky top-0 z-30 -mx-1 rounded-xl border border-[#EFE7D6] bg-white/95 p-1 shadow-xs backdrop-blur">
+        {{-- 4-Tab Bar (4-col grid so it never scrolls horizontally or triggers swipe nav) --}}
+        <div class="rounded-xl border border-[#EFE7D6] bg-white p-1 shadow-xs">
             <div class="grid grid-cols-4 gap-1 text-[11px] sm:text-sm font-medium">
                 <button type="button"
                     @click="activeTab = 'basics'"

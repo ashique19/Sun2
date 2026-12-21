@@ -187,6 +187,25 @@ class AdminProducts extends Component
             : [...$this->selected, $productId];
     }
 
+    /**
+     * @param  list<int|string>  $productIds
+     */
+    public function toggleSelectPage(array $productIds): void
+    {
+        $pageIds = array_values(array_unique(array_filter(array_map('intval', $productIds), static fn (int $id): bool => $id > 0)));
+        if ($pageIds === []) {
+            return;
+        }
+
+        $allSelected = count(array_intersect($pageIds, $this->selected)) === count($pageIds);
+
+        if ($allSelected) {
+            $this->selected = array_values(array_diff($this->selected, $pageIds));
+        } else {
+            $this->selected = array_values(array_unique([...$this->selected, ...$pageIds]));
+        }
+    }
+
     public function clearSelected(): void
     {
         $this->selected = [];

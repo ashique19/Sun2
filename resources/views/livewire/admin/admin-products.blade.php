@@ -212,6 +212,33 @@
 
     <x-admin.product-list-filters :categories="$categories" />
 
+    @php
+        $pageProductIds = $products->pluck('id')->map(fn ($id): int => (int) $id)->values()->all();
+        $pageSelectedCount = count(array_intersect($pageProductIds, $selected));
+        $allPageSelected = $pageProductIds !== [] && $pageSelectedCount === count($pageProductIds);
+    @endphp
+
+    @if ($pageProductIds !== [])
+        <div class="mb-3 flex items-center justify-between gap-3 rounded-xl border border-[#EFE7D6] bg-white px-3.5 py-2 text-xs text-[#6B6459]">
+            <label class="inline-flex cursor-pointer items-center gap-2 select-none font-medium text-[#2E2922]">
+                <input type="checkbox"
+                    wire:click="toggleSelectPage(@js($pageProductIds))"
+                    @checked($allPageSelected)
+                    aria-label="Select all products on this page"
+                    class="h-4 w-4 rounded border-[#D8CEBC] text-[#C9A227] focus:ring-[#C9A227]">
+                <span>{{ $allPageSelected ? 'Deselect all' : 'Select all' }} ({{ count($pageProductIds) }})</span>
+            </label>
+            @if ($selected !== [])
+                <div class="flex items-center gap-2">
+                    <span class="tabular-nums">{{ count($selected) }} selected</span>
+                    <button type="button" wire:click="clearSelected" class="font-medium text-[#C9A227] hover:underline">
+                        Clear
+                    </button>
+                </div>
+            @endif
+        </div>
+    @endif
+
     {{-- Mobile-first product cards --}}
     <div class="space-y-3 md:hidden">
         @forelse ($products as $product)
@@ -737,6 +764,27 @@
             </table>
         </div>
     </div>
+
+    @if ($pageProductIds !== [])
+        <div class="mt-3 flex items-center justify-between gap-3 rounded-xl border border-[#EFE7D6] bg-white px-3.5 py-2 text-xs text-[#6B6459]">
+            <label class="inline-flex cursor-pointer items-center gap-2 select-none font-medium text-[#2E2922]">
+                <input type="checkbox"
+                    wire:click="toggleSelectPage(@js($pageProductIds))"
+                    @checked($allPageSelected)
+                    aria-label="Select all products on this page"
+                    class="h-4 w-4 rounded border-[#D8CEBC] text-[#C9A227] focus:ring-[#C9A227]">
+                <span>{{ $allPageSelected ? 'Deselect all' : 'Select all' }} ({{ count($pageProductIds) }})</span>
+            </label>
+            @if ($selected !== [])
+                <div class="flex items-center gap-2">
+                    <span class="tabular-nums">{{ count($selected) }} selected</span>
+                    <button type="button" wire:click="clearSelected" class="font-medium text-[#C9A227] hover:underline">
+                        Clear
+                    </button>
+                </div>
+            @endif
+        </div>
+    @endif
 
     @if ($products->hasPages())
         <div class="mt-4 rounded-2xl border border-[#E7DFCF] bg-white px-4 py-3">{{ $products->links() }}</div>

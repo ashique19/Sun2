@@ -130,27 +130,49 @@
         </div>
     </div>
 @else
-    <div {{ $attributes->class('rounded-xl border border-[#EFE7D6] bg-white p-4 mb-6 flex flex-wrap gap-3') }} data-product-list-filters>
-        <input type="search" wire:model.live.debounce.300ms="search" placeholder="Search name, SKU…"
-            class="flex-1 min-w-[12rem] rounded-lg border border-[#E0D6C2] px-4 py-2 text-sm">
-        <input type="number" min="0" step="1" inputmode="numeric"
-            wire:model.live.debounce.300ms="priceMin"
-            placeholder="Min price"
-            class="w-28 rounded-lg border border-[#E0D6C2] px-3 py-2 text-sm tabular-nums">
-        <input type="number" min="0" step="1" inputmode="numeric"
-            wire:model.live.debounce.300ms="priceMax"
-            placeholder="Max price"
-            class="w-28 rounded-lg border border-[#E0D6C2] px-3 py-2 text-sm tabular-nums">
-        <select wire:model.live="category" class="rounded-lg border border-[#E0D6C2] px-4 py-2 text-sm">
-            <option value="">All categories</option>
-            @foreach ($categories as $cat)
-                <option value="{{ $cat->id }}">{{ $cat->name }}</option>
-            @endforeach
-        </select>
-        <select wire:model.live="published" class="rounded-lg border border-[#E0D6C2] px-4 py-2 text-sm">
-            <option value="">All</option>
-            <option value="1">Published</option>
-            <option value="0">Draft</option>
-        </select>
+    <div
+        {{ $attributes->class('rounded-xl border border-[#EFE7D6] bg-white p-3 sm:p-4 mb-4') }}
+        x-data="{ moreFiltersOpen: false }"
+        data-product-list-filters
+    >
+        <div class="flex items-center gap-2">
+            <select wire:model.live="category" aria-label="Filter by category"
+                class="flex-1 min-w-0 rounded-lg border border-[#E0D6C2] px-3 py-2 text-sm">
+                <option value="">All categories</option>
+                @foreach ($categories as $cat)
+                    <option value="{{ $cat->id }}">{{ $cat->name }}</option>
+                @endforeach
+            </select>
+
+            <button type="button"
+                @click="moreFiltersOpen = ! moreFiltersOpen"
+                :aria-expanded="moreFiltersOpen.toString()"
+                aria-label="Toggle search and more filters"
+                title="Search &amp; more filters"
+                :class="moreFiltersOpen ? 'border-[#C9A227] bg-[#FAF6EF] text-[#C9A227]' : 'border-[#E0D6C2] text-[#6B6459] hover:border-[#C9A227] hover:text-[#1E1E1E]'"
+                class="relative inline-flex shrink-0 items-center justify-center rounded-lg border px-3 py-2 text-sm transition">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4" aria-hidden="true">
+                    <path d="M10 3.75a2 2 0 1 0-4 0 2 2 0 0 0 4 0ZM17.25 4.5a.75.75 0 0 0 0-1.5h-5.5a.75.75 0 0 0 0 1.5h5.5ZM5 3.75a.75.75 0 0 1-.75.75h-1.5a.75.75 0 0 1 0-1.5h1.5a.75.75 0 0 1 .75.75ZM4.25 17a.75.75 0 0 0 0-1.5h-1.5a.75.75 0 0 0 0 1.5h1.5ZM17.25 17a.75.75 0 0 0 0-1.5h-5.5a.75.75 0 0 0 0 1.5h5.5ZM9 10a.75.75 0 0 1-.75.75h-5.5a.75.75 0 0 1 0-1.5h5.5A.75.75 0 0 1 9 10ZM17.25 10.75a.75.75 0 0 0 0-1.5h-1.5a.75.75 0 0 0 0 1.5h1.5ZM14 10a2 2 0 1 0-4 0 2 2 0 0 0 4 0ZM10 16.25a2 2 0 1 0-4 0 2 2 0 0 0 4 0Z" />
+                </svg>
+            </button>
+        </div>
+
+        <div x-show="moreFiltersOpen" x-cloak class="mt-3 flex flex-wrap gap-2.5 border-t border-[#EFE7D6] pt-3">
+            <input type="search" wire:model.live.debounce.300ms="search" placeholder="Search name, SKU…"
+                class="flex-1 min-w-[12rem] rounded-lg border border-[#E0D6C2] px-3 py-2 text-sm">
+            <input type="number" min="0" step="1" inputmode="numeric"
+                wire:model.live.debounce.300ms="priceMin"
+                placeholder="Min price"
+                class="w-28 rounded-lg border border-[#E0D6C2] px-3 py-2 text-sm tabular-nums">
+            <input type="number" min="0" step="1" inputmode="numeric"
+                wire:model.live.debounce.300ms="priceMax"
+                placeholder="Max price"
+                class="w-28 rounded-lg border border-[#E0D6C2] px-3 py-2 text-sm tabular-nums">
+            <select wire:model.live="published" class="rounded-lg border border-[#E0D6C2] px-3 py-2 text-sm">
+                <option value="">All</option>
+                <option value="1">Published</option>
+                <option value="0">Draft</option>
+            </select>
+        </div>
     </div>
 @endif

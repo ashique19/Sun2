@@ -246,7 +246,20 @@
                             <input type="text" wire:model.live="sku" class="w-full rounded-lg border border-[#E0D6C2] bg-white px-4 py-2 text-sm">
                         </div>
                         <div class="sm:col-span-2">
-                            <label class="block text-sm font-medium mb-1">SEO title</label>
+                            <div class="mb-1 flex flex-wrap items-center justify-between gap-2">
+                                <label class="block text-sm font-medium">SEO title</label>
+                                <button type="button"
+                                    wire:click="generateSeoWithAi"
+                                    wire:loading.attr="disabled"
+                                    wire:target="generateSeoWithAi"
+                                    @disabled(! $geminiConfigured)
+                                    class="rounded-full border border-[#C9A227] bg-white px-3 py-1 text-xs font-semibold text-[#C9A227] hover:bg-[#FAF6EF] disabled:cursor-not-allowed disabled:opacity-50">
+                                    <span wire:loading.remove wire:target="generateSeoWithAi">
+                                        {{ trim((string) $meta_title) !== '' || trim((string) $meta_description) !== '' ? 'Re-phrase SEO with AI' : 'Generate SEO with AI' }}
+                                    </span>
+                                    <span wire:loading wire:target="generateSeoWithAi">Generating…</span>
+                                </button>
+                            </div>
                             <input type="text" wire:model="meta_title" maxlength="255"
                                 placeholder="Optional — defaults to product name"
                                 class="w-full rounded-lg border border-[#E0D6C2] bg-white px-4 py-2 text-sm">

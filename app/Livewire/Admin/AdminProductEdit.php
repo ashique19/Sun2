@@ -17,6 +17,7 @@ use App\Services\Admin\ProductDescriptionGenerator;
 use App\Services\Admin\ProductDuplicator;
 use App\Services\Admin\ProductImageService;
 use App\Services\Admin\ProductPricedImageService;
+use App\Services\Admin\ProductSeoGenerator;
 use App\Services\Admin\ProductUnitCostService;
 use App\Support\AdminAccess;
 use App\Support\CategoryKnowledgeQuestions;
@@ -1002,6 +1003,46 @@ class AdminProductEdit extends Component
         $copy = $duplicator->duplicate($this->product);
 
         $this->redirectRoute('admin.products.edit', $copy, navigate: true);
+    }
+
+    public function generateSeoWithAi(ProductSeoGenerator $generator): void
+    {
+        AdminAccess::ensureStaffAdmin();
+
+        if (! $generator->isConfigured()) {
+            $this->addError('meta_title', 'Gemini API key is not configured (GEMINI_API_KEY).');
+
+            return;
+        }
+
+        $target = $this->product ? clone $this->product : new Product;
+        $target->name = trim($this->name) !== '' ? trim($this->name) : ($target->name ?? '');
+        $target->category_id = $this->category_id;
+        $target->price = is_numeric($this->price) ? (float) $this->price : 0;
+        $target->price_unit = $this->price_unit;
+        $target->description = $this->description;
+        $target->description_bn = $this->description_bn;
+        $target->meta_title = $this->meta_title;
+        $target->meta_description = $this->meta_description;
+
+        if ($target->name === '') {
+            $this->addError('meta_title', 'Enter a product name first.');
+
+            return;
+        }
+
+        try {
+            $generated = $generator->generate($target);
+        } catch (Throwable $e) {
+            $this->addError('meta_title', $e->getMessage());
+
+            return;
+        }
+
+        $this->meta_title = $generated['meta_title'];
+        $this->meta_description = $generated['meta_description'];
+        $this->resetValidation(['meta_title', 'meta_description']);
+        $this->message = 'SEO title & description generated. Click Save Product to keep.';
     }
 
     private function storeCandidateAsProductImage(string $id, bool $adminOnly, ?string $altSuffix = null): ?ProductImage

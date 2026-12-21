@@ -1,6 +1,7 @@
 <div x-data="{
     selected: $wire.entangle('selected'),
     videoModalPending: false,
+    seoModalPending: false,
     isSelected(id) { return (this.selected || []).map(Number).includes(Number(id)); },
     toggle(id) {
         const n = Number(id);
@@ -31,7 +32,11 @@
             <h1 class="font-serif text-2xl sm:text-3xl font-semibold text-[#1E1E1E]">Products</h1>
             <p class="mt-0.5 hidden md:block text-xs text-[#8C8474]">Double-click price, regular price, cost, commission, max discount, or stock to edit inline.</p>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+            <button type="button" @click="seoModalPending = true" wire:click="openBulkSeoModal"
+                class="rounded-full border border-[#E0D6C2] px-3 py-2 text-xs sm:text-sm font-semibold text-[#6B6459] bg-white hover:border-[#C9A227] hover:text-[#C9A227]">
+                Auto-fill SEO
+            </button>
             <button type="button" wire:click="openPutPriceModal"
                 class="rounded-full border border-[#C9A227] px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#C9A227] bg-white hover:bg-[#FAF6EF]">
                 Put price
@@ -1264,6 +1269,130 @@
                                     Start ({{ count($bulkVideoRows) }})
                                 </span>
                                 <span wire:loading wire:target="startBulkVideo">Starting…</span>
+                            </button>
+                        @endif
+                    </div>
+                </div>
+            </div>
+        @endif
+
+        @if (! $bulkSeoModalOpen)
+            <div x-show="seoModalPending" x-cloak
+                class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Loading SEO auto-fill">
+                <div class="w-full max-w-md rounded-2xl border border-[#EFE7D6] bg-white p-5 shadow-xl space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-base font-semibold text-[#2E2922]">Auto-fill Product SEO</h3>
+                        <button type="button" @click="seoModalPending = false"
+                            class="rounded-full p-1 text-[#8C8474] hover:bg-[#FAF6EF]" aria-label="Close">✕</button>
+                    </div>
+                    <p class="text-xs text-[#8C8474]">Counting products…</p>
+                    <div class="h-1.5 w-full overflow-hidden rounded-full bg-[#EFE7D6]">
+                        <div class="h-full w-1/2 animate-pulse rounded-full bg-[#C9A227]"></div>
+                    </div>
+                </div>
+            </div>
+        @endif
+
+        @if ($bulkSeoModalOpen)
+            @php
+                $seoPct = $bulkSeoTotal > 0 ? min(100, (int) round(($bulkSeoProcessed / $bulkSeoTotal) * 100)) : 0;
+            @endphp
+            <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4"
+                x-init="seoModalPending = false"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Auto-fill product SEO">
+                <div class="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-[#EFE7D6] bg-white shadow-xl">
+                    <div class="flex shrink-0 items-center justify-between gap-2 border-b border-[#EFE7D6] px-4 py-3">
+                        <div>
+                            <h3 class="text-base font-semibold text-[#2E2922]">Auto-fill Product SEO (Gemini)</h3>
+                            <p class="text-xs text-[#8C8474]">Generates crisp SEO title &amp; description one by one and stops on any error.</p>
+                        </div>
+                        @unless ($bulkSeoRunning)
+                            <button type="button" wire:click="closeBulkSeoModal"
+                                class="rounded-full p-1.5 text-[#8C8474] hover:bg-[#FAF6EF]" aria-label="Close">✕</button>
+                        @endunless
+                    </div>
+
+                    <div class="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
+                        @if ($bulkSeoError)
+                            <div class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-700">
+                                {{ $bulkSeoError }}
+                            </div>
+                        @endif
+
+                        @if ($bulkSeoMessage && ! $bulkSeoError)
+                            <div class="rounded-lg border border-[#EFE7D6] bg-[#FAF6EF] px-3 py-2 text-xs text-[#6B6459]">
+                                {{ $bulkSeoMessage }}
+                            </div>
+                        @endif
+
+                        <div class="space-y-2">
+                            <p class="text-xs font-medium text-[#6B6459]">Scope</p>
+                            <div class="flex flex-wrap gap-2">
+                                <label class="inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs {{ $bulkSeoScope === 'missing' ? 'border-[#C9A227] bg-[#FAF6EF] font-semibold text-[#2E2922]' : 'border-[#E0D6C2] text-[#6B6459]' }}">
+                                    <input type="radio" wire:model.live="bulkSeoScope" value="missing" @disabled($bulkSeoRunning) class="text-[#C9A227] focus:ring-[#C9A227]">
+                                    All missing SEO
+                                </label>
+                                <label class="inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs {{ $bulkSeoScope === 'selected' ? 'border-[#C9A227] bg-[#FAF6EF] font-semibold text-[#2E2922]' : 'border-[#E0D6C2] text-[#6B6459]' }}">
+                                    <input type="radio" wire:model.live="bulkSeoScope" value="selected" @disabled($bulkSeoRunning || $selected === []) class="text-[#C9A227] focus:ring-[#C9A227]">
+                                    Selected products ({{ count($selected) }})
+                                </label>
+                            </div>
+                            <p class="text-xs text-[#8C8474]">
+                                Matching products: <span class="font-semibold text-[#2E2922] tabular-nums">{{ $bulkSeoTotal }}</span>
+                            </p>
+                        </div>
+
+                        @if ($bulkSeoRunning || $bulkSeoProcessed > 0)
+                            <div class="space-y-1.5 rounded-xl border border-[#EFE7D6] bg-[#FAF6EF]/50 p-3">
+                                <div class="flex items-center justify-between text-xs font-medium text-[#6B6459] tabular-nums">
+                                    <span>{{ $bulkSeoProcessed }} / {{ $bulkSeoTotal }} processed</span>
+                                    <span>{{ $seoPct }}%</span>
+                                </div>
+                                <div class="h-2 w-full overflow-hidden rounded-full bg-[#EFE7D6]">
+                                    <div class="h-full rounded-full bg-[#C9A227] transition-all duration-300" style="width: {{ $seoPct }}%"></div>
+                                </div>
+                            </div>
+                        @endif
+
+                        @if ($bulkSeoRecent !== [])
+                            <div class="space-y-1.5">
+                                <p class="text-[11px] font-medium uppercase tracking-wide text-[#8C8474]">Recently updated</p>
+                                <ul class="space-y-1.5">
+                                    @foreach ($bulkSeoRecent as $item)
+                                        <li wire:key="bulk-seo-recent-{{ $item['id'] }}" class="rounded-lg border border-[#EFE7D6] px-3 py-2 text-xs">
+                                            <p class="font-medium text-[#2E2922] truncate">{{ $item['name'] }}</p>
+                                            <p class="mt-0.5 text-[#6B6459] truncate">{{ $item['meta_title'] }}</p>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endif
+                    </div>
+
+                    <div class="flex shrink-0 items-center justify-end gap-2 border-t border-[#EFE7D6] px-4 py-3">
+                        @if ($bulkSeoRunning)
+                            <button type="button" wire:click="stopBulkSeo"
+                                class="rounded-full border border-rose-200 px-4 py-2 text-sm font-medium text-rose-600 hover:bg-rose-50">
+                                Stop
+                            </button>
+                        @else
+                            <button type="button" wire:click="closeBulkSeoModal"
+                                class="rounded-full border border-[#E0D6C2] px-4 py-2 text-sm text-[#6B6459] hover:bg-[#FAF6EF]">
+                                Close
+                            </button>
+                            <button type="button"
+                                wire:click="startBulkSeo"
+                                wire:loading.attr="disabled"
+                                wire:target="startBulkSeo"
+                                @disabled($bulkSeoTotal === 0)
+                                class="rounded-full bg-[#C9A227] px-5 py-2 text-sm font-semibold text-white hover:bg-[#b8931f] disabled:opacity-50">
+                                <span wire:loading.remove wire:target="startBulkSeo">Start ({{ $bulkSeoTotal }})</span>
+                                <span wire:loading wire:target="startBulkSeo">Starting…</span>
                             </button>
                         @endif
                     </div>

@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\ProductTag;
 use App\Services\Admin\GeminiClient;
 use App\Services\Admin\ProductAiImageGenerator;
+use App\Services\Admin\ProductAiVideoGenerator;
 use App\Services\Admin\ProductImageService;
 use App\Services\Admin\ProductPricedImageService;
 use App\Services\Admin\ProductUnitCostService;
@@ -113,6 +114,19 @@ class AdminProducts extends Component
 
     /** @var list<array{id: int, name: string, thumb: ?string, status: string, message: ?string, steps_saved: int, step_total: int, step_current: int, progress: int}> */
     public array $bulkAiRows = [];
+
+    public bool $bulkVideoModalOpen = false;
+
+    public bool $bulkVideoRunning = false;
+
+    public string $bulkVideoPrompt = '';
+
+    public ?string $bulkVideoMessage = null;
+
+    public ?string $bulkVideoError = null;
+
+    /** @var list<array{id: int, name: string, thumb: ?string, status: string, message: ?string, operation: ?string, api_key_index: int, video_path: ?string, poll_count: int}> */
+    public array $bulkVideoRows = [];
 
     public function updatedSearch(): void
     {
@@ -959,6 +973,231 @@ class AdminProducts extends Component
         $failed = collect($this->bulkAiRows)->where('status', 'failed')->count();
         $this->bulkAiMessage = "Finished. {$success} succeeded, {$failed} failed.";
         $this->message = $this->bulkAiMessage;
+    }
+
+    public function openBulkVideoModal(): void
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $this->selected))));
+        if ($ids === []) {
+            $this->message = 'Select at least one product first.';
+
+            return;
+        }
+
+        $products = Product::query()
+            ->with(['images', 'category'])
+            ->whereIn('id', $ids)
+            ->orderByDesc('id')
+            ->get();
+
+        if ($products->isEmpty()) {
+            $this->message = 'No selected products found.';
+
+            return;
+        }
+
+        $generator = app(ProductAiVideoGenerator::class);
+        $categoryPrompts = $products
+            ->map(fn (Product $product): string => trim((string) ($product->category?->video_prompt ?? '')))
+            ->filter()
+            ->unique()
+            ->values();
+
+        $this->bulkVideoPrompt = $categoryPrompts->count() === 1
+            ? (string) $categoryPrompts->first()
+            : ProductAiVideoGenerator::DEFAULT_PROMPT;
+
+        $this->bulkVideoRows = [];
+        foreach ($products as $product) {
+            $primary = $product->catalogImagesExcludingPriced()->first();
+            $this->bulkVideoRows[] = [
+                'id' => (int) $product->id,
+                'name' => (string) $product->name,
+                'thumb' => $primary ? StorefrontAssets::url($primary->path) : null,
+                'status' => 'queued',
+                'message' => null,
+                'operation' => null,
+                'api_key_index' => 0,
+                'video_path' => $product->video_path ? asset(ltrim((string) $product->video_path, '/')) : null,
+                'poll_count' => 0,
+            ];
+        }
+
+        $this->bulkVideoModalOpen = true;
+        $this->bulkVideoRunning = false;
+        $this->bulkVideoMessage = null;
+        $this->bulkVideoError = $generator->isConfigured() ? null : 'Gemini API key is not configured (GEMINI_API_KEY).';
+    }
+
+    public function closeBulkVideoModal(): void
+    {
+        $this->bulkVideoRunning = false;
+        $this->bulkVideoModalOpen = false;
+        $this->bulkVideoMessage = null;
+        $this->bulkVideoError = null;
+        $this->bulkVideoRows = [];
+    }
+
+    public function stopBulkVideo(): void
+    {
+        $this->bulkVideoRunning = false;
+        $this->bulkVideoMessage = 'Stopped by user.';
+    }
+
+    public function startBulkVideo(): void
+    {
+        if (! $this->bulkVideoModalOpen || $this->bulkVideoRunning) {
+            return;
+        }
+
+        $generator = app(ProductAiVideoGenerator::class);
+        if (! $generator->isConfigured()) {
+            $this->bulkVideoError = 'Gemini API key is not configured (GEMINI_API_KEY).';
+
+            return;
+        }
+
+        if ($this->bulkVideoRows === []) {
+            $this->bulkVideoError = 'No selected products found.';
+
+            return;
+        }
+
+        $this->bulkVideoError = null;
+        $this->bulkVideoRunning = true;
+        $this->bulkVideoMessage = 'Starting video generation for '.count($this->bulkVideoRows).' product(s)…';
+
+        $this->stepBulkVideo();
+    }
+
+    public function stepBulkVideo(): void
+    {
+        if (! $this->bulkVideoModalOpen || ! $this->bulkVideoRunning) {
+            return;
+        }
+
+        $generator = app(ProductAiVideoGenerator::class);
+
+        // 1. Poll any currently running operation first
+        foreach ($this->bulkVideoRows as $index => $row) {
+            if ($row['status'] !== 'polling') {
+                continue;
+            }
+
+            $product = Product::query()->find((int) $row['id']);
+            if (! $product || ! is_string($row['operation']) || $row['operation'] === '') {
+                $this->failBulkVideoRow($index, 'Product or operation is missing.');
+
+                return;
+            }
+
+            try {
+                $poll = $generator->pollAndSave($product, $row['operation'], (int) ($row['api_key_index'] ?? 0));
+            } catch (\Throwable $e) {
+                $this->failBulkVideoRow($index, $e->getMessage());
+
+                return;
+            }
+
+            if (! $poll['done']) {
+                $pollCount = (int) ($row['poll_count'] ?? 0) + 1;
+                $this->bulkVideoRows[$index]['poll_count'] = $pollCount;
+                $this->bulkVideoRows[$index]['message'] = 'Generating video… (~'.($pollCount * 4).'s)';
+
+                return;
+            }
+
+            if ($poll['error'] !== null) {
+                $this->failBulkVideoRow($index, $poll['error']);
+
+                return;
+            }
+
+            $this->bulkVideoRows[$index]['status'] = 'success';
+            $this->bulkVideoRows[$index]['message'] = 'Saved';
+            $this->bulkVideoRows[$index]['video_path'] = $poll['video_path']
+                ? asset(ltrim((string) $poll['video_path'], '/'))
+                : null;
+            $this->bulkVideoRows[$index]['operation'] = null;
+
+            $this->startNextQueuedBulkVideo($generator);
+
+            return;
+        }
+
+        // 2. Otherwise start the next queued product
+        $this->startNextQueuedBulkVideo($generator);
+    }
+
+    public function deleteGeneratedVideo(int $productId): void
+    {
+        $product = Product::query()->find($productId);
+        if ($product) {
+            app(ProductAiVideoGenerator::class)->deleteVideo($product);
+        }
+
+        foreach ($this->bulkVideoRows as $index => $row) {
+            if ((int) $row['id'] === $productId) {
+                $this->bulkVideoRows[$index]['video_path'] = null;
+                if ($row['status'] === 'success') {
+                    $this->bulkVideoRows[$index]['status'] = 'queued';
+                    $this->bulkVideoRows[$index]['message'] = 'Deleted';
+                }
+            }
+        }
+    }
+
+    private function startNextQueuedBulkVideo(ProductAiVideoGenerator $generator): void
+    {
+        $nextIndex = null;
+        foreach ($this->bulkVideoRows as $index => $row) {
+            if ($row['status'] === 'queued') {
+                $nextIndex = $index;
+                break;
+            }
+        }
+
+        if ($nextIndex === null) {
+            $this->bulkVideoRunning = false;
+            $doneCount = collect($this->bulkVideoRows)->where('status', 'success')->count();
+            $this->bulkVideoMessage = "Finished. {$doneCount} video(s) generated.";
+            $this->message = $this->bulkVideoMessage;
+
+            return;
+        }
+
+        $row = $this->bulkVideoRows[$nextIndex];
+        $product = Product::query()->with(['images', 'category'])->find((int) $row['id']);
+        if (! $product) {
+            $this->failBulkVideoRow($nextIndex, 'Product was deleted.');
+
+            return;
+        }
+
+        try {
+            $started = $generator->startForProduct($product, $this->bulkVideoPrompt);
+        } catch (\Throwable $e) {
+            $this->failBulkVideoRow($nextIndex, $e->getMessage());
+
+            return;
+        }
+
+        $this->bulkVideoRows[$nextIndex]['status'] = 'polling';
+        $this->bulkVideoRows[$nextIndex]['operation'] = $started['operation'];
+        $this->bulkVideoRows[$nextIndex]['api_key_index'] = $started['api_key_index'];
+        $this->bulkVideoRows[$nextIndex]['poll_count'] = 0;
+        $this->bulkVideoRows[$nextIndex]['message'] = 'Generating via '.$started['model'].'…';
+        $this->bulkVideoMessage = 'Generating video for “'.$product->name.'”…';
+    }
+
+    private function failBulkVideoRow(int $index, string $error): void
+    {
+        $this->bulkVideoRows[$index]['status'] = 'failed';
+        $this->bulkVideoRows[$index]['message'] = $error;
+        $this->bulkVideoRows[$index]['operation'] = null;
+        $this->bulkVideoRunning = false;
+        $this->bulkVideoError = $error;
+        $this->bulkVideoMessage = 'Stopped due to error.';
     }
 
     public function setPrimaryMaterial(int $productId, ?int $materialId): void

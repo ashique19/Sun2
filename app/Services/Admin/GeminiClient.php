@@ -64,6 +64,17 @@ class GeminiClient
     }
 
     /**
+     * @return list<string>
+     */
+    public function videoModels(): array
+    {
+        return $this->uniqueModels([
+            config('gemini.video_model'),
+            ...(array) config('gemini.video_models', []),
+        ], 'veo-3.0-fast-generate-001');
+    }
+
+    /**
      * @param  array<string, mixed>  $generationConfig
      * @return array<string, mixed>
      */
@@ -484,5 +495,194 @@ class GeminiClient
         }
 
         return substr($message, 0, $max - 1).'…';
+    }
+
+    /**
+     * Start an async Veo image-to-video generation via Gemini predictLongRunning.
+     *
+     * @return array{operation: string, model: string, api_key_index: int}
+     */
+    public function startVideoGeneration(string $prompt, string $imageBytes, string $imageMime): array
+    {
+        $keys = $this->apiKeys();
+        if ($keys === []) {
+            throw new RuntimeException('Gemini API key is not configured (GEMINI_API_KEY).');
+        }
+
+        $baseUrl = (string) config('gemini.base_url', 'https://generativelanguage.googleapis.com/v1beta');
+        $timeout = max(15, (int) config('gemini.video_timeout', 60));
+        $models = $this->videoModels();
+        $lastError = 'Gemini video generation failed.';
+
+        $payload = [
+            'instances' => [[
+                'prompt' => $prompt,
+                'image' => [
+                    'bytesBase64Encoded' => base64_encode($imageBytes),
+                    'mimeType' => $imageMime,
+                ],
+            ]],
+            'parameters' => [
+                'sampleCount' => 1,
+            ],
+        ];
+
+        foreach ($models as $model) {
+            foreach ($keys as $keyIndex => $apiKey) {
+                $endpoint = "{$baseUrl}/models/{$model}:predictLongRunning";
+
+                $response = Http::timeout($timeout)
+                    ->acceptJson()
+                    ->withHeaders(['x-goog-api-key' => $apiKey])
+                    ->post($endpoint, $payload);
+
+                if ($response->successful()) {
+                    $operation = (string) ($response->json('name') ?? '');
+                    if ($operation === '') {
+                        throw new RuntimeException("Gemini video ({$model}) returned no operation name.");
+                    }
+
+                    return [
+                        'operation' => $operation,
+                        'model' => $model,
+                        'api_key_index' => $keyIndex,
+                    ];
+                }
+
+                $status = $response->status();
+                $lastError = $this->formatHttpError("Gemini video ({$model})", $status, $response->body());
+
+                if (in_array($status, [404, 429, 500, 503], true)) {
+                    continue;
+                }
+
+                throw new RuntimeException($lastError);
+            }
+        }
+
+        throw new RuntimeException($lastError);
+    }
+
+    /**
+     * Poll a Veo long-running operation.
+     *
+     * @return array{done: bool, video_uri: ?string, video_bytes: ?string, error: ?string}
+     */
+    public function pollVideoOperation(string $operation, int $apiKeyIndex = 0): array
+    {
+        $keys = $this->apiKeys();
+        $apiKey = $keys[$apiKeyIndex] ?? ($keys[0] ?? '');
+        if ($apiKey === '') {
+            throw new RuntimeException('Gemini API key is not configured (GEMINI_API_KEY).');
+        }
+
+        $baseUrl = (string) config('gemini.base_url', 'https://generativelanguage.googleapis.com/v1beta');
+        $timeout = max(15, (int) config('gemini.video_timeout', 60));
+        $endpoint = "{$baseUrl}/".ltrim($operation, '/');
+
+        $response = Http::timeout($timeout)
+            ->acceptJson()
+            ->withHeaders(['x-goog-api-key' => $apiKey])
+            ->get($endpoint);
+
+        if (! $response->successful()) {
+            throw new RuntimeException($this->formatHttpError('Gemini video poll', $response->status(), $response->body()));
+        }
+
+        $json = $response->json();
+        if (! is_array($json)) {
+            throw new RuntimeException('Gemini video poll returned invalid JSON.');
+        }
+
+        if (! empty($json['error'])) {
+            $msg = (string) (data_get($json, 'error.message') ?: 'Video generation failed.');
+
+            return [
+                'done' => true,
+                'video_uri' => null,
+                'video_bytes' => null,
+                'error' => $this->truncateError($msg),
+            ];
+        }
+
+        if (empty($json['done'])) {
+            return [
+                'done' => false,
+                'video_uri' => null,
+                'video_bytes' => null,
+                'error' => null,
+            ];
+        }
+
+        $videoUri = data_get($json, 'response.generateVideoResponse.generatedSamples.0.video.uri')
+            ?? data_get($json, 'response.videos.0.uri');
+
+        if (is_string($videoUri) && $videoUri !== '') {
+            return [
+                'done' => true,
+                'video_uri' => $videoUri,
+                'video_bytes' => null,
+                'error' => null,
+            ];
+        }
+
+        $base64 = data_get($json, 'response.generateVideoResponse.generatedSamples.0.video.bytesBase64Encoded')
+            ?? data_get($json, 'response.videos.0.bytesBase64Encoded');
+
+        if (is_string($base64) && $base64 !== '') {
+            $decoded = base64_decode($base64, true);
+            if ($decoded !== false && $decoded !== '') {
+                return [
+                    'done' => true,
+                    'video_uri' => null,
+                    'video_bytes' => $decoded,
+                    'error' => null,
+                ];
+            }
+        }
+
+        $raiReasons = data_get($json, 'response.generateVideoResponse.raiMediaFilteredReasons');
+        if (is_array($raiReasons) && $raiReasons !== []) {
+            return [
+                'done' => true,
+                'video_uri' => null,
+                'video_bytes' => null,
+                'error' => 'Blocked by safety filter: '.$this->truncateError(implode('; ', array_map('strval', $raiReasons))),
+            ];
+        }
+
+        return [
+            'done' => true,
+            'video_uri' => null,
+            'video_bytes' => null,
+            'error' => 'Gemini finished without returning a video.',
+        ];
+    }
+
+    public function downloadVideoBytes(string $videoUri, int $apiKeyIndex = 0): string
+    {
+        $keys = $this->apiKeys();
+        $apiKey = $keys[$apiKeyIndex] ?? ($keys[0] ?? '');
+        if ($apiKey === '') {
+            throw new RuntimeException('Gemini API key is not configured (GEMINI_API_KEY).');
+        }
+
+        $timeout = max(30, (int) config('gemini.video_timeout', 60));
+
+        $response = Http::timeout($timeout)
+            ->withOptions(['allow_redirects' => true])
+            ->withHeaders(['x-goog-api-key' => $apiKey])
+            ->get($videoUri);
+
+        if (! $response->successful()) {
+            throw new RuntimeException($this->formatHttpError('Gemini video download', $response->status(), $response->body()));
+        }
+
+        $bytes = $response->body();
+        if ($bytes === '') {
+            throw new RuntimeException('Downloaded video file was empty.');
+        }
+
+        return $bytes;
     }
 }

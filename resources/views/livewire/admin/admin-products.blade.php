@@ -60,6 +60,13 @@
                     : 'border-[#C9A227] text-[#C9A227] bg-white hover:bg-[#FAF6EF]' }}">
             Generate image with AI ({{ count($selected) }})
         </button>
+        <button type="button" wire:click="openBulkVideoModal" @disabled($selected === [])
+            class="shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition border
+                {{ $selected === []
+                    ? 'border-[#E0D6C2] text-[#B0A898] cursor-not-allowed bg-white'
+                    : 'border-[#C9A227] text-[#C9A227] bg-white hover:bg-[#FAF6EF]' }}">
+            Get Video ({{ count($selected) }})
+        </button>
     </div>
 
     @if ($bulkCategoryOpen)
@@ -1016,6 +1023,148 @@
                                 class="rounded-full bg-[#C9A227] px-5 py-2 text-sm font-semibold text-white hover:bg-[#b8931f] disabled:opacity-60">
                                 <span wire:loading.remove wire:target="startBulkAiGenerate">Run on {{ count($selected) }} product{{ count($selected) === 1 ? '' : 's' }}</span>
                                 <span wire:loading wire:target="startBulkAiGenerate">Starting…</span>
+                            </button>
+                        @endif
+                    </div>
+                </div>
+            </div>
+        @endif
+
+        @if ($bulkVideoModalOpen)
+            <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4"
+                @if ($bulkVideoRunning) wire:poll.4s="stepBulkVideo" @endif
+                role="dialog"
+                aria-modal="true"
+                aria-label="Generate product videos">
+                <div class="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#EFE7D6] bg-white shadow-xl">
+                    <div class="flex shrink-0 items-center justify-between gap-2 border-b border-[#EFE7D6] px-4 py-3">
+                        <div>
+                            <h3 class="text-base font-semibold text-[#2E2922]">Generate Product Videos (Veo)</h3>
+                            <p class="text-xs text-[#8C8474]">
+                                Processes 1 product at a time and stops immediately on any error. Videos stay admin-only until you publish them.
+                            </p>
+                        </div>
+                        @unless ($bulkVideoRunning)
+                            <button type="button" wire:click="closeBulkVideoModal"
+                                class="rounded-full p-1.5 text-[#8C8474] hover:bg-[#FAF6EF]" aria-label="Close">
+                                ✕
+                            </button>
+                        @endunless
+                    </div>
+
+                    <div class="flex-1 space-y-4 overflow-y-auto px-4 py-4">
+                        @if ($bulkVideoError)
+                            <div class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-700">
+                                <span class="font-semibold">Stopped:</span> {{ $bulkVideoError }}
+                            </div>
+                        @endif
+
+                        @if ($bulkVideoMessage && ! $bulkVideoError)
+                            <div class="rounded-lg border border-[#EFE7D6] bg-[#FAF6EF] px-3 py-2 text-xs text-[#6B6459]">
+                                {{ $bulkVideoMessage }}
+                            </div>
+                        @endif
+
+                        <div>
+                            <label for="bulk-video-prompt" class="mb-1 block text-xs font-medium text-[#6B6459]">
+                                Video instruction prompt
+                            </label>
+                            <textarea id="bulk-video-prompt"
+                                rows="3"
+                                wire:model="bulkVideoPrompt"
+                                @disabled($bulkVideoRunning)
+                                class="w-full rounded-lg border border-[#E0D6C2] px-3 py-2 text-xs text-[#2E2922] disabled:bg-[#FAF6EF]"></textarea>
+                        </div>
+
+                        <ul class="space-y-2.5">
+                            @foreach ($bulkVideoRows as $row)
+                                <li wire:key="bulk-video-row-{{ $row['id'] }}"
+                                    class="rounded-lg border border-[#EFE7D6] px-3 py-2.5 space-y-2">
+                                    <div class="flex items-start gap-3">
+                                        @if ($row['thumb'])
+                                            <img src="{{ $row['thumb'] }}"
+                                                alt=""
+                                                class="h-12 w-12 shrink-0 rounded border border-[#E7DFCF] bg-[#FAF6EF] object-cover">
+                                        @else
+                                            <div class="h-12 w-12 shrink-0 rounded border border-[#E7DFCF] bg-[#FAF6EF]"></div>
+                                        @endif
+
+                                        <div class="min-w-0 flex-1">
+                                            <a href="{{ route('admin.products.edit', $row['id']) }}"
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                class="block truncate text-sm font-medium text-[#C9A227] hover:underline">
+                                                {{ $row['name'] }}
+                                            </a>
+                                            @if ($row['message'])
+                                                <p @class([
+                                                    'mt-0.5 text-xs',
+                                                    'text-rose-600' => $row['status'] === 'failed',
+                                                    'text-[#6B6459]' => $row['status'] !== 'failed',
+                                                ])>{{ $row['message'] }}</p>
+                                            @endif
+                                        </div>
+
+                                        <span @class([
+                                            'shrink-0 text-[11px] font-semibold uppercase tracking-wide',
+                                            'text-[#8C8474]' => $row['status'] === 'queued',
+                                            'text-amber-700' => $row['status'] === 'polling',
+                                            'text-emerald-700' => $row['status'] === 'success',
+                                            'text-rose-600' => $row['status'] === 'failed',
+                                        ])>
+                                            @switch($row['status'])
+                                                @case('queued') Queued @break
+                                                @case('polling') Generating @break
+                                                @case('success') Saved @break
+                                                @case('failed') Error @break
+                                                @default {{ $row['status'] }}
+                                            @endswitch
+                                        </span>
+                                    </div>
+
+                                    @if ($row['video_path'])
+                                        <div class="flex flex-wrap items-center gap-3 pt-1">
+                                            <video
+                                                src="{{ $row['video_path'] }}"
+                                                controls
+                                                muted
+                                                loop
+                                                playsinline
+                                                class="max-h-40 rounded-lg border border-[#E7DFCF] bg-black"></video>
+                                            @unless ($bulkVideoRunning)
+                                                <button type="button"
+                                                    wire:click="deleteGeneratedVideo({{ $row['id'] }})"
+                                                    class="rounded-full border border-rose-200 px-3 py-1 text-xs font-medium text-rose-600 hover:bg-rose-50">
+                                                    Delete video
+                                                </button>
+                                            @endunless
+                                        </div>
+                                    @endif
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+
+                    <div class="flex shrink-0 items-center justify-end gap-2 border-t border-[#EFE7D6] px-4 py-3">
+                        @if ($bulkVideoRunning)
+                            <button type="button" wire:click="stopBulkVideo"
+                                class="rounded-full border border-rose-200 px-4 py-2 text-sm font-medium text-rose-600 hover:bg-rose-50">
+                                Stop
+                            </button>
+                        @else
+                            <button type="button" wire:click="closeBulkVideoModal"
+                                class="rounded-full border border-[#E0D6C2] px-4 py-2 text-sm text-[#6B6459] hover:bg-[#FAF6EF]">
+                                Close
+                            </button>
+                            <button type="button"
+                                wire:click="startBulkVideo"
+                                wire:loading.attr="disabled"
+                                wire:target="startBulkVideo"
+                                class="rounded-full bg-[#C9A227] px-5 py-2 text-sm font-semibold text-white hover:bg-[#b8931f] disabled:opacity-60">
+                                <span wire:loading.remove wire:target="startBulkVideo">
+                                    Start ({{ count($bulkVideoRows) }})
+                                </span>
+                                <span wire:loading wire:target="startBulkVideo">Starting…</span>
                             </button>
                         @endif
                     </div>

@@ -62,4 +62,24 @@ return [
     'timeout' => (int) env('GEMINI_TIMEOUT', 20),
 
     'image_timeout' => (int) env('GEMINI_IMAGE_TIMEOUT', 90),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Video models (Veo via Gemini API, tried in order)
+    |--------------------------------------------------------------------------
+    |
+    | Used for product AI video generation (startVideoGeneration).
+    |
+    */
+    'video_model' => env('GEMINI_VIDEO_MODEL', 'veo-3.0-fast-generate-001'),
+
+    'video_models' => array_values(array_filter(array_map(
+        static fn (string $model): string => trim($model),
+        explode(',', (string) env(
+            'GEMINI_VIDEO_MODELS',
+            'veo-3.0-fast-generate-001,veo-3.0-generate-001,veo-2.0-generate-001',
+        )),
+    ))),
+
+    'video_timeout' => (int) env('GEMINI_VIDEO_TIMEOUT', 60),
 ];

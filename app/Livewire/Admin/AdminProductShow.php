@@ -5,6 +5,7 @@ namespace App\Livewire\Admin;
 use App\Livewire\Admin\Concerns\InteractsWithAdminProductListFilters;
 use App\Models\Category;
 use App\Models\Product;
+use App\Services\Admin\ProductDuplicator;
 use App\Services\Admin\SalesReportService;
 use App\Support\AdminAccess;
 use Livewire\Attributes\Layout;
@@ -28,6 +29,15 @@ class AdminProductShow extends Component
             'tags:id,name,group',
             'images' => fn ($q) => $q->where('is_admin_only', false)->orderByDesc('is_primary')->orderBy('sort_order'),
         ]);
+    }
+
+    public function duplicateProduct(ProductDuplicator $duplicator): void
+    {
+        AdminAccess::ensureStaffAdmin();
+
+        $copy = $duplicator->duplicate($this->product);
+
+        $this->redirectRoute('admin.products.edit', $copy, navigate: true);
     }
 
     public function title(): string

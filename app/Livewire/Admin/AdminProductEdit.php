@@ -14,9 +14,11 @@ use App\Models\ProductImage;
 use App\Models\ProductTag;
 use App\Services\Admin\GeminiClient;
 use App\Services\Admin\ProductDescriptionGenerator;
+use App\Services\Admin\ProductDuplicator;
 use App\Services\Admin\ProductImageService;
 use App\Services\Admin\ProductPricedImageService;
 use App\Services\Admin\ProductUnitCostService;
+use App\Support\AdminAccess;
 use App\Support\CategoryKnowledgeQuestions;
 use App\Support\Fileinfo;
 use App\Support\ProductDescriptionHtml;
@@ -992,6 +994,19 @@ class AdminProductEdit extends Component
         $this->refreshImages();
         $this->syncImageAlts();
         $this->message = 'Image is now public on the storefront gallery.';
+    }
+
+    public function duplicateProduct(ProductDuplicator $duplicator): void
+    {
+        AdminAccess::ensureStaffAdmin();
+
+        if (! $this->product) {
+            return;
+        }
+
+        $copy = $duplicator->duplicate($this->product);
+
+        $this->redirectRoute('admin.products.edit', $copy, navigate: true);
     }
 
     private function storeCandidateAsProductImage(string $id, bool $adminOnly, ?string $altSuffix = null): ?ProductImage

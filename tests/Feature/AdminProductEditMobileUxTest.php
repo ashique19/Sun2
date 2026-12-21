@@ -38,10 +38,10 @@ class AdminProductEditMobileUxTest extends TestCase
         ]);
 
         Livewire::test(AdminProductEdit::class, ['product' => $product])
+            ->assertSeeHtml("x-data=\"{ activeTab: 'basics' }\"")
             ->assertSeeHtml('data-product-edit-images')
-            ->assertSeeHtml('order-1 rounded-xl border border-[#EFE7D6] bg-white p-6 space-y-6 md:order-3')
             ->assertSeeHtml('data-product-edit-details')
-            ->assertSeeHtml('order-2 rounded-xl border border-[#EFE7D6] bg-white p-6 space-y-4 md:order-1')
+            ->assertSeeHtml('data-product-edit-costs')
             ->assertSeeHtml('data-product-edit-actions')
             ->assertSeeHtml('fixed inset-x-0 bottom-0')
             ->assertSeeHtml('md:static')

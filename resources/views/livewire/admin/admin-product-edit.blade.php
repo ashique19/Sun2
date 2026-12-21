@@ -4,22 +4,22 @@
     @endassets
 
     <div @if ($product) x-data="{ filtersOpen: false }" @endif>
-        <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
-            <div>
-                <a href="{{ route('admin.products', ($listFilters ?? \App\Support\AdminProductListFilters::recall())->queryParameters()) }}" wire:navigate class="text-sm text-[#C9A227] hover:underline">&larr; Products</a>
-                <h1 class="font-serif text-3xl font-semibold mt-2 line-clamp-2">{{ $product?->name ?? 'Create Product' }}</h1>
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between mb-4">
+            <div class="min-w-0">
+                <a href="{{ route('admin.products', ($listFilters ?? \App\Support\AdminProductListFilters::recall())->queryParameters()) }}" wire:navigate class="text-xs font-medium text-[#C9A227] hover:underline">&larr; Products</a>
+                <h1 class="font-serif text-xl sm:text-3xl font-semibold mt-0.5 line-clamp-2">{{ $product?->name ?? 'Create Product' }}</h1>
             </div>
             @if ($product)
-                <div class="flex flex-wrap items-center gap-3">
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
                     <x-admin.product-neighbor-nav :product="$product" route-name="admin.products.edit" />
                     <x-admin.product-list-filters-toggle :filters="$listFilters" />
                     <a href="{{ route('product.show', $product) }}"
                         target="_blank"
                         rel="noopener noreferrer"
                         data-storefront-product-link
-                        class="rounded-lg border border-[#C9A227] px-3 py-1.5 text-sm font-medium text-[#C9A227] hover:bg-[#FAF6EF]"
+                        class="rounded-lg border border-[#C9A227] px-3 py-1.5 text-xs sm:text-sm font-medium text-[#C9A227] hover:bg-[#FAF6EF]"
                         title="{{ $product->is_published ? 'Open this product on the storefront' : 'Storefront URL (unpublished products return 404)' }}">
-                        View on store ↗
+                        <span class="hidden sm:inline">View on store</span><span class="sm:hidden">Store</span> ↗
                     </a>
                 </div>
             @endif
@@ -56,8 +56,43 @@
         />
     @endif
 
-    <form @submit.prevent="submitProduct()" class="flex flex-col gap-6 pb-24 md:pb-0" data-product-edit-form>
-        <div class="order-2 rounded-xl border border-[#EFE7D6] bg-white p-6 space-y-4 md:order-1" data-product-edit-details>
+    <form
+        @submit.prevent="submitProduct()"
+        x-data="{ activeTab: 'basics' }"
+        class="flex flex-col gap-4 pb-24 md:pb-6"
+        data-product-edit-form>
+
+        {{-- Sticky 4-Tab Bar --}}
+        <div class="sticky top-0 z-30 -mx-1 rounded-xl border border-[#EFE7D6] bg-white/95 p-1.5 shadow-xs backdrop-blur">
+            <div class="flex items-center gap-1 overflow-x-auto text-xs sm:text-sm font-medium">
+                <button type="button"
+                    @click="activeTab = 'basics'"
+                    :class="activeTab === 'basics' ? 'bg-[#C9A227] text-white shadow-xs' : 'text-[#6B6459] hover:bg-[#FAF6EF] hover:text-[#1E1E1E]'"
+                    class="shrink-0 rounded-lg px-3 py-1.5 transition">
+                    Basics
+                </button>
+                <button type="button"
+                    @click="activeTab = 'media'"
+                    :class="activeTab === 'media' ? 'bg-[#C9A227] text-white shadow-xs' : 'text-[#6B6459] hover:bg-[#FAF6EF] hover:text-[#1E1E1E]'"
+                    class="shrink-0 rounded-lg px-3 py-1.5 transition">
+                    Media ({{ $product?->images?->count() ?? 0 }})
+                </button>
+                <button type="button"
+                    @click="activeTab = 'tags'"
+                    :class="activeTab === 'tags' ? 'bg-[#C9A227] text-white shadow-xs' : 'text-[#6B6459] hover:bg-[#FAF6EF] hover:text-[#1E1E1E]'"
+                    class="shrink-0 rounded-lg px-3 py-1.5 transition">
+                    Tags &amp; Q&amp;A ({{ count($selectedTagIds) }})
+                </button>
+                <button type="button"
+                    @click="activeTab = 'costs'"
+                    :class="activeTab === 'costs' ? 'bg-[#C9A227] text-white shadow-xs' : 'text-[#6B6459] hover:bg-[#FAF6EF] hover:text-[#1E1E1E]'"
+                    class="shrink-0 rounded-lg px-3 py-1.5 transition">
+                    Costs (BOM)
+                </button>
+            </div>
+        </div>
+
+        <div x-show="activeTab === 'basics'" class="rounded-xl border border-[#EFE7D6] bg-white p-4 sm:p-6 space-y-4" data-product-edit-details>
             <h2 class="font-semibold text-lg">Product details</h2>
             <div class="grid sm:grid-cols-2 gap-4 max-w-4xl">
                 <div class="sm:col-span-2">
@@ -244,7 +279,7 @@
             </div>
         </div>
 
-        <section class="order-3 rounded-xl border border-[#EFE7D6] bg-white p-6 space-y-5 md:order-2" data-product-edit-costs>
+        <section x-show="activeTab === 'costs'" x-cloak class="rounded-xl border border-[#EFE7D6] bg-white p-4 sm:p-6 space-y-5" data-product-edit-costs>
             <div>
                 <h2 class="font-semibold text-lg">Cost breakdown (BOM)</h2>
                 <p class="mt-1 text-xs text-[#8C8474]">
@@ -359,7 +394,7 @@
             @endif
         </section>
 
-        <section class="order-1 rounded-xl border border-[#EFE7D6] bg-white p-6 space-y-6 md:order-3" data-product-edit-images>
+        <section x-show="activeTab === 'media'" x-cloak class="rounded-xl border border-[#EFE7D6] bg-white p-4 sm:p-6 space-y-6" data-product-edit-images>
             <div class="flex flex-wrap items-start justify-between gap-3">
                 <div>
                     <h2 class="font-semibold text-lg">Product images</h2>
@@ -1125,7 +1160,7 @@
         </section>
 
         {{-- Product Tags & Product-Level Inbox Q&A Override --}}
-        <section class="rounded-xl border border-[#EFE7D6] bg-white p-4 sm:p-6 md:order-3">
+        <section x-show="activeTab === 'tags'" x-cloak class="rounded-xl border border-[#EFE7D6] bg-white p-4 sm:p-6">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                     <h2 class="text-sm font-semibold text-[#1E1E1E]">Tags &amp; Inbox Q&amp;A Override</h2>

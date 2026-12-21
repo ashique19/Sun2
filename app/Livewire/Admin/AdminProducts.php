@@ -148,9 +148,6 @@ class AdminProducts extends Component
     /** @var list<int> */
     public array $bulkSeoQueueIds = [];
 
-    /** @var list<array{id: int, name: string, meta_title: string}> */
-    public array $bulkSeoRecent = [];
-
     public function updatedSearch(): void
     {
         $this->resetPage();
@@ -1253,12 +1250,9 @@ class AdminProducts extends Component
             : 'Gemini API key is not configured (GEMINI_API_KEY).';
         $this->bulkSeoMessage = null;
         $this->bulkSeoQueueIds = [];
-        $this->bulkSeoRecent = [];
         $this->bulkSeoProcessed = 0;
         $this->bulkSeoUpdated = 0;
-        $this->bulkSeoTotal = $this->resolveBulkSeoIds($this->bulkSeoScope) === []
-            ? 0
-            : count($this->resolveBulkSeoIds($this->bulkSeoScope));
+        $this->bulkSeoTotal = count($this->resolveBulkSeoIds($this->bulkSeoScope));
         $this->bulkSeoModalOpen = true;
     }
 
@@ -1286,51 +1280,92 @@ class AdminProducts extends Component
         $this->bulkSeoMessage = "Stopped. {$this->bulkSeoUpdated} updated out of {$this->bulkSeoTotal}.";
     }
 
-    public function startBulkSeo(): void
+    /**
+     * @return array{ok: bool, total: int, processed: int, updated: int, done: bool, error: ?string}
+     */
+    public function startBulkSeo(): array
     {
         AdminAccess::ensureStaffAdmin();
+        $this->skipRender();
 
         if (! $this->bulkSeoModalOpen || $this->bulkSeoRunning) {
-            return;
+            return [
+                'ok' => false,
+                'total' => $this->bulkSeoTotal,
+                'processed' => $this->bulkSeoProcessed,
+                'updated' => $this->bulkSeoUpdated,
+                'done' => true,
+                'error' => null,
+            ];
         }
 
         if (! app(ProductSeoGenerator::class)->isConfigured()) {
             $this->bulkSeoError = 'Gemini API key is not configured (GEMINI_API_KEY).';
 
-            return;
+            return [
+                'ok' => false,
+                'total' => 0,
+                'processed' => 0,
+                'updated' => 0,
+                'done' => true,
+                'error' => $this->bulkSeoError,
+            ];
         }
 
         $ids = $this->resolveBulkSeoIds($this->bulkSeoScope);
         if ($ids === []) {
             $this->bulkSeoError = 'No products match this scope.';
 
-            return;
+            return [
+                'ok' => false,
+                'total' => 0,
+                'processed' => 0,
+                'updated' => 0,
+                'done' => true,
+                'error' => $this->bulkSeoError,
+            ];
         }
 
         $this->bulkSeoQueueIds = $ids;
         $this->bulkSeoTotal = count($ids);
         $this->bulkSeoProcessed = 0;
         $this->bulkSeoUpdated = 0;
-        $this->bulkSeoRecent = [];
         $this->bulkSeoError = null;
         $this->bulkSeoRunning = true;
-        $this->bulkSeoMessage = "Generating SEO for {$this->bulkSeoTotal} product(s)…";
 
-        $this->stepBulkSeo();
+        return $this->stepBulkSeo();
     }
 
-    public function stepBulkSeo(): void
+    /**
+     * @return array{ok: bool, total: int, processed: int, updated: int, done: bool, error: ?string}
+     */
+    public function stepBulkSeo(): array
     {
+        $this->skipRender();
+
         if (! $this->bulkSeoModalOpen || ! $this->bulkSeoRunning) {
-            return;
+            return [
+                'ok' => false,
+                'total' => $this->bulkSeoTotal,
+                'processed' => $this->bulkSeoProcessed,
+                'updated' => $this->bulkSeoUpdated,
+                'done' => true,
+                'error' => $this->bulkSeoError,
+            ];
         }
 
         if ($this->bulkSeoQueueIds === []) {
             $this->bulkSeoRunning = false;
             $this->bulkSeoMessage = "Finished! Updated SEO for {$this->bulkSeoUpdated} product(s).";
-            $this->message = $this->bulkSeoMessage;
 
-            return;
+            return [
+                'ok' => true,
+                'total' => $this->bulkSeoTotal,
+                'processed' => $this->bulkSeoProcessed,
+                'updated' => $this->bulkSeoUpdated,
+                'done' => true,
+                'error' => null,
+            ];
         }
 
         $nextId = (int) array_shift($this->bulkSeoQueueIds);
@@ -1338,24 +1373,36 @@ class AdminProducts extends Component
 
         if (! $product) {
             $this->bulkSeoProcessed++;
-            if ($this->bulkSeoQueueIds !== []) {
-                $this->js('setTimeout(() => $wire.stepBulkSeo(), 100)');
-            } else {
+            $done = $this->bulkSeoQueueIds === [];
+            if ($done) {
                 $this->bulkSeoRunning = false;
                 $this->bulkSeoMessage = "Finished! Updated SEO for {$this->bulkSeoUpdated} product(s).";
             }
 
-            return;
+            return [
+                'ok' => true,
+                'total' => $this->bulkSeoTotal,
+                'processed' => $this->bulkSeoProcessed,
+                'updated' => $this->bulkSeoUpdated,
+                'done' => $done,
+                'error' => null,
+            ];
         }
 
         try {
             $generated = app(ProductSeoGenerator::class)->generate($product);
         } catch (\Throwable $e) {
             $this->bulkSeoRunning = false;
-            $this->bulkSeoError = "Stopped on “{$product->name}”: ".$e->getMessage();
-            $this->bulkSeoMessage = null;
+            $this->bulkSeoError = $e->getMessage();
 
-            return;
+            return [
+                'ok' => false,
+                'total' => $this->bulkSeoTotal,
+                'processed' => $this->bulkSeoProcessed,
+                'updated' => $this->bulkSeoUpdated,
+                'done' => true,
+                'error' => $this->bulkSeoError,
+            ];
         }
 
         $product->forceFill([
@@ -1365,23 +1412,21 @@ class AdminProducts extends Component
 
         $this->bulkSeoProcessed++;
         $this->bulkSeoUpdated++;
-        array_unshift($this->bulkSeoRecent, [
-            'id' => (int) $product->id,
-            'name' => (string) $product->name,
-            'meta_title' => $generated['meta_title'],
-        ]);
-        $this->bulkSeoRecent = array_slice($this->bulkSeoRecent, 0, 8);
 
-        if ($this->bulkSeoQueueIds === []) {
+        $done = $this->bulkSeoQueueIds === [];
+        if ($done) {
             $this->bulkSeoRunning = false;
             $this->bulkSeoMessage = "Finished! Updated SEO for {$this->bulkSeoUpdated} product(s).";
-            $this->message = $this->bulkSeoMessage;
-
-            return;
         }
 
-        $this->bulkSeoMessage = "Generating SEO… ({$this->bulkSeoProcessed}/{$this->bulkSeoTotal})";
-        $this->js('setTimeout(() => $wire.stepBulkSeo(), 150)');
+        return [
+            'ok' => true,
+            'total' => $this->bulkSeoTotal,
+            'processed' => $this->bulkSeoProcessed,
+            'updated' => $this->bulkSeoUpdated,
+            'done' => $done,
+            'error' => null,
+        ];
     }
 
     /**

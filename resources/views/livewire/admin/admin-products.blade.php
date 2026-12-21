@@ -1297,104 +1297,127 @@
         @endif
 
         @if ($bulkSeoModalOpen)
-            @php
-                $seoPct = $bulkSeoTotal > 0 ? min(100, (int) round(($bulkSeoProcessed / $bulkSeoTotal) * 100)) : 0;
-            @endphp
             <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4"
+                x-data="{
+                    running: false,
+                    stopRequested: false,
+                    total: {{ (int) $bulkSeoTotal }},
+                    processed: {{ (int) $bulkSeoProcessed }},
+                    updated: {{ (int) $bulkSeoUpdated }},
+                    error: @js($bulkSeoError),
+                    statusText: @js($bulkSeoMessage),
+                    get pct() {
+                        return this.total > 0 ? Math.min(100, Math.round((this.processed / this.total) * 100)) : 0;
+                    },
+                    async start() {
+                        if (this.running) return;
+                        this.running = true;
+                        this.stopRequested = false;
+                        this.error = null;
+                        this.processed = 0;
+                        this.updated = 0;
+                        this.statusText = 'Generating SEO…';
+                        try {
+                            let res = await $wire.startBulkSeo();
+                            this.applyResult(res);
+                            while (this.running && !this.stopRequested && res && !res.done) {
+                                res = await $wire.stepBulkSeo();
+                                this.applyResult(res);
+                            }
+                            if (this.stopRequested) {
+                                this.running = false;
+                                this.statusText = `Stopped. ${this.updated} updated out of ${this.total}.`;
+                                await $wire.stopBulkSeo();
+                            }
+                        } catch (e) {
+                            this.running = false;
+                            this.error = (e && e.message) ? e.message : 'Request failed.';
+                        }
+                    },
+                    applyResult(res) {
+                        if (!res) {
+                            this.running = false;
+                            return;
+                        }
+                        this.total = Number(res.total ?? this.total);
+                        this.processed = Number(res.processed ?? this.processed);
+                        this.updated = Number(res.updated ?? this.updated);
+                        if (res.error) {
+                            this.error = res.error;
+                            this.statusText = null;
+                            this.running = false;
+                            return;
+                        }
+                        if (res.done) {
+                            this.running = false;
+                            this.statusText = `Finished! Updated SEO for ${this.updated} product(s).`;
+                        }
+                    },
+                    requestStop() {
+                        this.stopRequested = true;
+                        this.statusText = 'Stopping after current item…';
+                    }
+                }"
                 x-init="seoModalPending = false"
                 role="dialog"
                 aria-modal="true"
                 aria-label="Auto-fill product SEO">
-                <div class="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-[#EFE7D6] bg-white shadow-xl">
+                <div class="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-[#EFE7D6] bg-white shadow-xl">
                     <div class="flex shrink-0 items-center justify-between gap-2 border-b border-[#EFE7D6] px-4 py-3">
                         <div>
                             <h3 class="text-base font-semibold text-[#2E2922]">Auto-fill Product SEO (Gemini)</h3>
-                            <p class="text-xs text-[#8C8474]">Generates crisp SEO title &amp; description one by one and stops on any error.</p>
+                            <p class="text-xs text-[#8C8474]">Lightweight background loop — stops immediately on any error.</p>
                         </div>
-                        @unless ($bulkSeoRunning)
-                            <button type="button" wire:click="closeBulkSeoModal"
-                                class="rounded-full p-1.5 text-[#8C8474] hover:bg-[#FAF6EF]" aria-label="Close">✕</button>
-                        @endunless
+                        <button type="button" x-show="!running" wire:click="closeBulkSeoModal"
+                            class="rounded-full p-1.5 text-[#8C8474] hover:bg-[#FAF6EF]" aria-label="Close">✕</button>
                     </div>
 
-                    <div class="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
-                        @if ($bulkSeoError)
-                            <div class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-700">
-                                {{ $bulkSeoError }}
-                            </div>
-                        @endif
+                    <div class="space-y-4 px-4 py-4">
+                        <div x-show="error" x-cloak class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-700" x-text="error"></div>
 
-                        @if ($bulkSeoMessage && ! $bulkSeoError)
-                            <div class="rounded-lg border border-[#EFE7D6] bg-[#FAF6EF] px-3 py-2 text-xs text-[#6B6459]">
-                                {{ $bulkSeoMessage }}
-                            </div>
-                        @endif
+                        <div x-show="statusText && !error" x-cloak class="rounded-lg border border-[#EFE7D6] bg-[#FAF6EF] px-3 py-2 text-xs text-[#6B6459]" x-text="statusText"></div>
 
                         <div class="space-y-2">
                             <p class="text-xs font-medium text-[#6B6459]">Scope</p>
                             <div class="flex flex-wrap gap-2">
                                 <label class="inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs {{ $bulkSeoScope === 'missing' ? 'border-[#C9A227] bg-[#FAF6EF] font-semibold text-[#2E2922]' : 'border-[#E0D6C2] text-[#6B6459]' }}">
-                                    <input type="radio" wire:model.live="bulkSeoScope" value="missing" @disabled($bulkSeoRunning) class="text-[#C9A227] focus:ring-[#C9A227]">
+                                    <input type="radio" wire:model.live="bulkSeoScope" value="missing" :disabled="running" class="text-[#C9A227] focus:ring-[#C9A227]">
                                     All missing SEO
                                 </label>
                                 <label class="inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs {{ $bulkSeoScope === 'selected' ? 'border-[#C9A227] bg-[#FAF6EF] font-semibold text-[#2E2922]' : 'border-[#E0D6C2] text-[#6B6459]' }}">
-                                    <input type="radio" wire:model.live="bulkSeoScope" value="selected" @disabled($bulkSeoRunning || $selected === []) class="text-[#C9A227] focus:ring-[#C9A227]">
-                                    Selected products ({{ count($selected) }})
+                                    <input type="radio" wire:model.live="bulkSeoScope" value="selected" :disabled="running || selected.length === 0" class="text-[#C9A227] focus:ring-[#C9A227]">
+                                    Selected (<span x-text="selected.length">{{ count($selected) }}</span>)
                                 </label>
                             </div>
                             <p class="text-xs text-[#8C8474]">
-                                Matching products: <span class="font-semibold text-[#2E2922] tabular-nums">{{ $bulkSeoTotal }}</span>
+                                Matching products: <span class="font-semibold text-[#2E2922] tabular-nums" x-text="total">{{ $bulkSeoTotal }}</span>
                             </p>
                         </div>
 
-                        @if ($bulkSeoRunning || $bulkSeoProcessed > 0)
-                            <div class="space-y-1.5 rounded-xl border border-[#EFE7D6] bg-[#FAF6EF]/50 p-3">
-                                <div class="flex items-center justify-between text-xs font-medium text-[#6B6459] tabular-nums">
-                                    <span>{{ $bulkSeoProcessed }} / {{ $bulkSeoTotal }} processed</span>
-                                    <span>{{ $seoPct }}%</span>
-                                </div>
-                                <div class="h-2 w-full overflow-hidden rounded-full bg-[#EFE7D6]">
-                                    <div class="h-full rounded-full bg-[#C9A227] transition-all duration-300" style="width: {{ $seoPct }}%"></div>
-                                </div>
+                        <div x-show="running || processed > 0" x-cloak class="space-y-1.5 rounded-xl border border-[#EFE7D6] bg-[#FAF6EF]/50 p-3">
+                            <div class="flex items-center justify-between text-xs font-medium text-[#6B6459] tabular-nums">
+                                <span><span x-text="processed"></span> / <span x-text="total"></span> completed</span>
+                                <span x-text="pct + '%'"></span>
                             </div>
-                        @endif
-
-                        @if ($bulkSeoRecent !== [])
-                            <div class="space-y-1.5">
-                                <p class="text-[11px] font-medium uppercase tracking-wide text-[#8C8474]">Recently updated</p>
-                                <ul class="space-y-1.5">
-                                    @foreach ($bulkSeoRecent as $item)
-                                        <li wire:key="bulk-seo-recent-{{ $item['id'] }}" class="rounded-lg border border-[#EFE7D6] px-3 py-2 text-xs">
-                                            <p class="font-medium text-[#2E2922] truncate">{{ $item['name'] }}</p>
-                                            <p class="mt-0.5 text-[#6B6459] truncate">{{ $item['meta_title'] }}</p>
-                                        </li>
-                                    @endforeach
-                                </ul>
+                            <div class="h-2 w-full overflow-hidden rounded-full bg-[#EFE7D6]">
+                                <div class="h-full rounded-full bg-[#C9A227] transition-all duration-200" :style="'width: ' + pct + '%'"></div>
                             </div>
-                        @endif
+                        </div>
                     </div>
 
                     <div class="flex shrink-0 items-center justify-end gap-2 border-t border-[#EFE7D6] px-4 py-3">
-                        @if ($bulkSeoRunning)
-                            <button type="button" wire:click="stopBulkSeo"
-                                class="rounded-full border border-rose-200 px-4 py-2 text-sm font-medium text-rose-600 hover:bg-rose-50">
-                                Stop
-                            </button>
-                        @else
-                            <button type="button" wire:click="closeBulkSeoModal"
-                                class="rounded-full border border-[#E0D6C2] px-4 py-2 text-sm text-[#6B6459] hover:bg-[#FAF6EF]">
-                                Close
-                            </button>
-                            <button type="button"
-                                wire:click="startBulkSeo"
-                                wire:loading.attr="disabled"
-                                wire:target="startBulkSeo"
-                                @disabled($bulkSeoTotal === 0)
-                                class="rounded-full bg-[#C9A227] px-5 py-2 text-sm font-semibold text-white hover:bg-[#b8931f] disabled:opacity-50">
-                                <span wire:loading.remove wire:target="startBulkSeo">Start ({{ $bulkSeoTotal }})</span>
-                                <span wire:loading wire:target="startBulkSeo">Starting…</span>
-                            </button>
-                        @endif
+                        <button type="button" x-show="running" x-cloak @click="requestStop()"
+                            class="rounded-full border border-rose-200 px-4 py-2 text-sm font-medium text-rose-600 hover:bg-rose-50">
+                            Stop
+                        </button>
+                        <button type="button" x-show="!running" wire:click="closeBulkSeoModal"
+                            class="rounded-full border border-[#E0D6C2] px-4 py-2 text-sm text-[#6B6459] hover:bg-[#FAF6EF]">
+                            Close
+                        </button>
+                        <button type="button" x-show="!running" @click="start()" :disabled="total === 0"
+                            class="rounded-full bg-[#C9A227] px-5 py-2 text-sm font-semibold text-white hover:bg-[#b8931f] disabled:opacity-50">
+                            Start (<span x-text="total">{{ $bulkSeoTotal }}</span>)
+                        </button>
                     </div>
                 </div>
             </div>

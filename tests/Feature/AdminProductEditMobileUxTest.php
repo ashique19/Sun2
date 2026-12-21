@@ -38,7 +38,7 @@ class AdminProductEditMobileUxTest extends TestCase
         ]);
 
         Livewire::test(AdminProductEdit::class, ['product' => $product])
-            ->assertSeeHtml("x-data=\"{ activeTab: 'basics', filtersOpen: false }\"")
+            ->assertSeeHtml("x-data=\"{ activeTab: 'basics', filtersOpen: false, headerThumbOpen: false }\"")
             ->assertSeeHtml('data-product-edit-images')
             ->assertSeeHtml('data-product-edit-details')
             ->assertSeeHtml('data-product-edit-costs')

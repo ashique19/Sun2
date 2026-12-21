@@ -9,6 +9,9 @@
         $primaryThumbUrl = $primaryThumbPath
             ? (\App\Support\StorefrontAssets::mediumUrl($primaryThumbPath) ?? \App\Support\StorefrontAssets::url($primaryThumbPath))
             : null;
+        $primaryThumbLargeUrl = $primaryThumbPath
+            ? (\App\Support\StorefrontAssets::largestAvailableUrl($primaryThumbPath) ?? \App\Support\StorefrontAssets::url($primaryThumbPath))
+            : null;
     @endphp
 
     @if ($message)
@@ -34,7 +37,8 @@
 
     <form
         @submit.prevent="submitProduct()"
-        x-data="{ activeTab: 'basics', filtersOpen: false }"
+        x-data="{ activeTab: 'basics', filtersOpen: false, headerThumbOpen: false }"
+        @keydown.escape.window="headerThumbOpen = false"
         class="flex flex-col gap-3 pb-24 md:pb-6"
         data-product-edit-form>
 
@@ -55,10 +59,34 @@
                         {{ $product?->name ?? 'Create Product' }}
                     </h1>
                 </div>
-                @if ($primaryThumbUrl)
-                    <img src="{{ $primaryThumbUrl }}"
-                        alt="{{ $product?->name }}"
-                        class="h-9 w-9 shrink-0 rounded-lg border border-[#E0D6C2] bg-[#FAF6EF] object-cover">
+                @if ($primaryThumbUrl && $primaryThumbLargeUrl)
+                    <button type="button"
+                        @click="headerThumbOpen = true"
+                        title="View product image larger"
+                        aria-label="View product image larger"
+                        class="shrink-0 overflow-hidden rounded-lg border border-[#E0D6C2] bg-[#FAF6EF] p-0 cursor-zoom-in hover:ring-2 hover:ring-[#C9A227]/60 focus:outline-none focus:ring-2 focus:ring-[#C9A227]">
+                        <img src="{{ $primaryThumbUrl }}"
+                            alt="{{ $product?->name }}"
+                            class="h-9 w-9 object-cover">
+                    </button>
+                    <template x-teleport="body">
+                        <div x-show="headerThumbOpen" x-cloak
+                            @click.self="headerThumbOpen = false"
+                            class="fixed inset-0 z-[95] flex items-center justify-center bg-black/85 p-4"
+                            role="dialog"
+                            aria-modal="true"
+                            aria-label="Enlarged product image">
+                            <button type="button"
+                                @click="headerThumbOpen = false"
+                                class="absolute right-4 top-4 rounded-full bg-white/95 px-3.5 py-1.5 text-xs font-semibold text-[#1E1E1E] hover:bg-white">
+                                Close
+                            </button>
+                            <img src="{{ $primaryThumbLargeUrl }}"
+                                alt="{{ $product?->name }}"
+                                class="max-h-[90vh] max-w-[95vw] rounded-lg object-contain shadow-2xl"
+                                @click.stop>
+                        </div>
+                    </template>
                 @endif
             </div>
 

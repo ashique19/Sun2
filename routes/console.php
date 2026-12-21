@@ -36,3 +36,7 @@ Schedule::command('inbox:poll-delivery-failures')
     ->timezone('Asia/Dhaka')
     ->between('11:00', '23:00')
     ->withoutOverlapping();
+
+Schedule::command('products:generate-seo --limit=5')
+    ->everyMinute()
+    ->withoutOverlapping();

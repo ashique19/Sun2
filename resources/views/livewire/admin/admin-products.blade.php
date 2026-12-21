@@ -1299,76 +1299,87 @@
         @if ($bulkSeoModalOpen)
             <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4"
                 x-data="{
-                    running: false,
-                    stopRequested: false,
+                    running: {{ $bulkSeoRunning ? 'true' : 'false' }},
                     total: {{ (int) $bulkSeoTotal }},
                     processed: {{ (int) $bulkSeoProcessed }},
                     updated: {{ (int) $bulkSeoUpdated }},
                     error: @js($bulkSeoError),
                     statusText: @js($bulkSeoMessage),
+                    timer: null,
                     get pct() {
                         return this.total > 0 ? Math.min(100, Math.round((this.processed / this.total) * 100)) : 0;
                     },
-                    async start() {
-                        if (this.running) return;
-                        this.running = true;
-                        this.stopRequested = false;
-                        this.error = null;
-                        this.processed = 0;
-                        this.updated = 0;
-                        this.statusText = 'Generating SEO…';
-                        try {
-                            let res = await $wire.startBulkSeo();
-                            this.applyResult(res);
-                            while (this.running && !this.stopRequested && res && !res.done) {
-                                res = await $wire.stepBulkSeo();
-                                this.applyResult(res);
-                            }
-                            if (this.stopRequested) {
-                                this.running = false;
-                                this.statusText = `Stopped. ${this.updated} updated out of ${this.total}.`;
-                                await $wire.stopBulkSeo();
-                            }
-                        } catch (e) {
-                            this.running = false;
-                            this.error = (e && e.message) ? e.message : 'Request failed.';
+                    init() {
+                        seoModalPending = false;
+                        if (this.running) {
+                            this.startPolling();
                         }
                     },
-                    applyResult(res) {
-                        if (!res) {
-                            this.running = false;
-                            return;
+                    destroy() {
+                        this.stopPolling();
+                    },
+                    startPolling() {
+                        this.stopPolling();
+                        this.timer = setInterval(async () => {
+                            if (!this.running) {
+                                this.stopPolling();
+                                return;
+                            }
+                            try {
+                                const res = await $wire.pollBulkSeoState();
+                                this.applyState(res);
+                            } catch (e) {}
+                        }, 5000);
+                    },
+                    stopPolling() {
+                        if (this.timer) {
+                            clearInterval(this.timer);
+                            this.timer = null;
                         }
+                    },
+                    async start() {
+                        if (this.running) return;
+                        this.error = null;
+                        const res = await $wire.startBulkSeo();
+                        this.applyState(res);
+                        if (this.running) {
+                            this.startPolling();
+                        }
+                    },
+                    async stop() {
+                        this.stopPolling();
+                        const res = await $wire.stopBulkSeo();
+                        this.applyState(res);
+                        this.statusText = `Stopped. ${this.updated} updated out of ${this.total}.`;
+                    },
+                    applyState(res) {
+                        if (!res) return;
+                        this.running = Boolean(res.running);
                         this.total = Number(res.total ?? this.total);
                         this.processed = Number(res.processed ?? this.processed);
                         this.updated = Number(res.updated ?? this.updated);
-                        if (res.error) {
-                            this.error = res.error;
-                            this.statusText = null;
-                            this.running = false;
-                            return;
-                        }
-                        if (res.done) {
-                            this.running = false;
+                        this.error = res.error || null;
+                        if (this.running) {
+                            this.statusText = 'Running in background via cron (5/min). You can safely close this window.';
+                        } else if (!this.error && res.finished_at) {
+                            this.stopPolling();
                             this.statusText = `Finished! Updated SEO for ${this.updated} product(s).`;
+                        } else if (this.error) {
+                            this.stopPolling();
+                            this.statusText = null;
                         }
-                    },
-                    requestStop() {
-                        this.stopRequested = true;
-                        this.statusText = 'Stopping after current item…';
                     }
                 }"
-                x-init="seoModalPending = false"
                 role="dialog"
                 aria-modal="true"
                 aria-label="Auto-fill product SEO">
                 <div class="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-[#EFE7D6] bg-white shadow-xl">
                     <div class="flex shrink-0 items-center justify-between gap-2 border-b border-[#EFE7D6] px-4 py-3">
                         <div>
-                            <h3 class="text-base font-semibold text-[#2E2922]">Auto-fill Product SEO (Gemini)</h3>
-                            <p class="text-xs text-[#8C8474]">Lightweight background loop — stops immediately on any error.</p>
+                            <h3 class="text-base font-semibold text-[#2E2922]">Auto-fill Product SEO (Cron)</h3>
+                            <p class="text-xs text-[#8C8474]">Runs in background via server cron — closing browser won't stop it.</p>
                         </div>
-                        <button type="button" x-show="!running" wire:click="closeBulkSeoModal"
+                        <button type="button" @click="stopPolling()" wire:click="closeBulkSeoModal"
                             class="rounded-full p-1.5 text-[#8C8474] hover:bg-[#FAF6EF]" aria-label="Close">✕</button>
                     </div>
 
@@ -1400,19 +1411,19 @@
                                 <span x-text="pct + '%'"></span>
                             </div>
                             <div class="h-2 w-full overflow-hidden rounded-full bg-[#EFE7D6]">
-                                <div class="h-full rounded-full bg-[#C9A227] transition-all duration-200" :style="'width: ' + pct + '%'"></div>
+                                <div class="h-full rounded-full bg-[#C9A227] transition-all duration-300" :style="'width: ' + pct + '%'"></div>
                             </div>
                         </div>
                     </div>
 
                     <div class="flex shrink-0 items-center justify-end gap-2 border-t border-[#EFE7D6] px-4 py-3">
-                        <button type="button" x-show="running" x-cloak @click="requestStop()"
-                            class="rounded-full border border-rose-200 px-4 py-2 text-sm font-medium text-rose-600 hover:bg-rose-50">
-                            Stop
-                        </button>
-                        <button type="button" x-show="!running" wire:click="closeBulkSeoModal"
+                        <button type="button" @click="stopPolling()" wire:click="closeBulkSeoModal"
                             class="rounded-full border border-[#E0D6C2] px-4 py-2 text-sm text-[#6B6459] hover:bg-[#FAF6EF]">
                             Close
+                        </button>
+                        <button type="button" x-show="running" x-cloak @click="stop()"
+                            class="rounded-full border border-rose-200 px-4 py-2 text-sm font-medium text-rose-600 hover:bg-rose-50">
+                            Stop
                         </button>
                         <button type="button" x-show="!running" @click="start()" :disabled="total === 0"
                             class="rounded-full bg-[#C9A227] px-5 py-2 text-sm font-semibold text-white hover:bg-[#b8931f] disabled:opacity-50">

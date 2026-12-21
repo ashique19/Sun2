@@ -7,6 +7,7 @@ use App\Livewire\Admin\AdminProducts;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\Admin\ProductSeoBatchService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
@@ -126,11 +127,14 @@ class ProductSeoGeneratorTest extends TestCase
             ->assertSet('bulkSeoScope', 'missing')
             ->assertSet('bulkSeoTotal', 2)
             ->call('startBulkSeo')
-            ->assertSet('bulkSeoUpdated', 1)
-            ->assertSet('bulkSeoRunning', true)
-            ->call('stepBulkSeo')
-            ->assertSet('bulkSeoRunning', false)
-            ->assertSet('bulkSeoUpdated', 1);
+            ->assertSet('bulkSeoRunning', true);
+
+        $this->artisan('products:generate-seo', ['--limit' => 5])->assertExitCode(0);
+
+        $state = app(ProductSeoBatchService::class)->state();
+        $this->assertFalse($state['running']);
+        $this->assertSame(1, $state['updated']);
+        $this->assertNotNull($state['error']);
 
         $this->assertSame('Existing Title', $alreadyDone->fresh()->meta_title);
         $this->assertSame('Missing Two | Sundoritoma', $missingTwo->fresh()->meta_title);

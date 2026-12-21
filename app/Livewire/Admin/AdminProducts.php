@@ -12,6 +12,7 @@ use App\Services\Admin\ProductAiImageGenerator;
 use App\Services\Admin\ProductAiVideoGenerator;
 use App\Services\Admin\ProductImageService;
 use App\Services\Admin\ProductPricedImageService;
+use App\Services\Admin\ProductSeoBatchService;
 use App\Services\Admin\ProductSeoGenerator;
 use App\Services\Admin\ProductUnitCostService;
 use App\Services\Admin\SharedCartService;
@@ -1243,16 +1244,25 @@ class AdminProducts extends Component
     {
         AdminAccess::ensureStaffAdmin();
 
-        $this->bulkSeoScope = $this->selected !== [] ? 'selected' : 'missing';
-        $this->bulkSeoRunning = false;
-        $this->bulkSeoError = app(ProductSeoGenerator::class)->isConfigured()
-            ? null
-            : 'Gemini API key is not configured (GEMINI_API_KEY).';
-        $this->bulkSeoMessage = null;
-        $this->bulkSeoQueueIds = [];
-        $this->bulkSeoProcessed = 0;
-        $this->bulkSeoUpdated = 0;
-        $this->bulkSeoTotal = count($this->resolveBulkSeoIds($this->bulkSeoScope));
+        $batch = app(ProductSeoBatchService::class);
+        $state = $batch->state();
+
+        $this->bulkSeoRunning = $state['running'];
+        $this->bulkSeoScope = $state['running']
+            ? $state['scope']
+            : ($this->selected !== [] ? 'selected' : 'missing');
+        $this->bulkSeoError = $state['error']
+            ?? (app(ProductSeoGenerator::class)->isConfigured() ? null : 'Gemini API key is not configured (GEMINI_API_KEY).');
+        $this->bulkSeoProcessed = $state['processed'];
+        $this->bulkSeoUpdated = $state['updated'];
+        $this->bulkSeoTotal = $state['running']
+            ? $state['total']
+            : count($batch->resolveIds($this->bulkSeoScope, $this->selected));
+        $this->bulkSeoMessage = $state['running']
+            ? 'Running in background via cron (5/min). You can safely close this window.'
+            : ($state['finished_at'] && $state['updated'] > 0
+                ? "Last run finished: {$state['updated']} updated."
+                : null);
         $this->bulkSeoModalOpen = true;
     }
 
@@ -1262,197 +1272,89 @@ class AdminProducts extends Component
             return;
         }
 
-        $this->bulkSeoTotal = count($this->resolveBulkSeoIds($value));
+        $this->bulkSeoTotal = count(app(ProductSeoBatchService::class)->resolveIds($value, $this->selected));
     }
 
     public function closeBulkSeoModal(): void
     {
-        $this->bulkSeoRunning = false;
         $this->bulkSeoModalOpen = false;
-        $this->bulkSeoError = null;
-        $this->bulkSeoMessage = null;
-        $this->bulkSeoQueueIds = [];
-    }
-
-    public function stopBulkSeo(): void
-    {
-        $this->bulkSeoRunning = false;
-        $this->bulkSeoMessage = "Stopped. {$this->bulkSeoUpdated} updated out of {$this->bulkSeoTotal}.";
     }
 
     /**
-     * @return array{ok: bool, total: int, processed: int, updated: int, done: bool, error: ?string}
+     * @return array{running: bool, total: int, processed: int, updated: int, error: ?string, finished_at: ?string}
      */
     public function startBulkSeo(): array
     {
         AdminAccess::ensureStaffAdmin();
         $this->skipRender();
 
-        if (! $this->bulkSeoModalOpen || $this->bulkSeoRunning) {
-            return [
-                'ok' => false,
-                'total' => $this->bulkSeoTotal,
-                'processed' => $this->bulkSeoProcessed,
-                'updated' => $this->bulkSeoUpdated,
-                'done' => true,
-                'error' => null,
-            ];
-        }
-
         if (! app(ProductSeoGenerator::class)->isConfigured()) {
             $this->bulkSeoError = 'Gemini API key is not configured (GEMINI_API_KEY).';
 
             return [
-                'ok' => false,
+                'running' => false,
                 'total' => 0,
                 'processed' => 0,
                 'updated' => 0,
-                'done' => true,
                 'error' => $this->bulkSeoError,
+                'finished_at' => null,
             ];
         }
 
-        $ids = $this->resolveBulkSeoIds($this->bulkSeoScope);
-        if ($ids === []) {
-            $this->bulkSeoError = 'No products match this scope.';
-
-            return [
-                'ok' => false,
-                'total' => 0,
-                'processed' => 0,
-                'updated' => 0,
-                'done' => true,
-                'error' => $this->bulkSeoError,
-            ];
-        }
-
-        $this->bulkSeoQueueIds = $ids;
-        $this->bulkSeoTotal = count($ids);
-        $this->bulkSeoProcessed = 0;
-        $this->bulkSeoUpdated = 0;
-        $this->bulkSeoError = null;
-        $this->bulkSeoRunning = true;
-
-        return $this->stepBulkSeo();
-    }
-
-    /**
-     * @return array{ok: bool, total: int, processed: int, updated: int, done: bool, error: ?string}
-     */
-    public function stepBulkSeo(): array
-    {
-        $this->skipRender();
-
-        if (! $this->bulkSeoModalOpen || ! $this->bulkSeoRunning) {
-            return [
-                'ok' => false,
-                'total' => $this->bulkSeoTotal,
-                'processed' => $this->bulkSeoProcessed,
-                'updated' => $this->bulkSeoUpdated,
-                'done' => true,
-                'error' => $this->bulkSeoError,
-            ];
-        }
-
-        if ($this->bulkSeoQueueIds === []) {
-            $this->bulkSeoRunning = false;
-            $this->bulkSeoMessage = "Finished! Updated SEO for {$this->bulkSeoUpdated} product(s).";
-
-            return [
-                'ok' => true,
-                'total' => $this->bulkSeoTotal,
-                'processed' => $this->bulkSeoProcessed,
-                'updated' => $this->bulkSeoUpdated,
-                'done' => true,
-                'error' => null,
-            ];
-        }
-
-        $nextId = (int) array_shift($this->bulkSeoQueueIds);
-        $product = Product::query()->with(['category:id,name', 'tags:id,name'])->find($nextId);
-
-        if (! $product) {
-            $this->bulkSeoProcessed++;
-            $done = $this->bulkSeoQueueIds === [];
-            if ($done) {
-                $this->bulkSeoRunning = false;
-                $this->bulkSeoMessage = "Finished! Updated SEO for {$this->bulkSeoUpdated} product(s).";
-            }
-
-            return [
-                'ok' => true,
-                'total' => $this->bulkSeoTotal,
-                'processed' => $this->bulkSeoProcessed,
-                'updated' => $this->bulkSeoUpdated,
-                'done' => $done,
-                'error' => null,
-            ];
-        }
-
-        try {
-            $generated = app(ProductSeoGenerator::class)->generate($product);
-        } catch (\Throwable $e) {
-            $this->bulkSeoRunning = false;
-            $this->bulkSeoError = $e->getMessage();
-
-            return [
-                'ok' => false,
-                'total' => $this->bulkSeoTotal,
-                'processed' => $this->bulkSeoProcessed,
-                'updated' => $this->bulkSeoUpdated,
-                'done' => true,
-                'error' => $this->bulkSeoError,
-            ];
-        }
-
-        $product->forceFill([
-            'meta_title' => $generated['meta_title'],
-            'meta_description' => $generated['meta_description'],
-        ])->save();
-
-        $this->bulkSeoProcessed++;
-        $this->bulkSeoUpdated++;
-
-        $done = $this->bulkSeoQueueIds === [];
-        if ($done) {
-            $this->bulkSeoRunning = false;
-            $this->bulkSeoMessage = "Finished! Updated SEO for {$this->bulkSeoUpdated} product(s).";
-        }
+        $state = app(ProductSeoBatchService::class)->start($this->bulkSeoScope, $this->selected);
+        $this->bulkSeoRunning = (bool) $state['running'];
+        $this->bulkSeoTotal = (int) $state['total'];
+        $this->bulkSeoProcessed = (int) $state['processed'];
+        $this->bulkSeoUpdated = (int) $state['updated'];
+        $this->bulkSeoError = $state['error'];
 
         return [
-            'ok' => true,
+            'running' => $this->bulkSeoRunning,
             'total' => $this->bulkSeoTotal,
             'processed' => $this->bulkSeoProcessed,
             'updated' => $this->bulkSeoUpdated,
-            'done' => $done,
-            'error' => null,
+            'error' => $this->bulkSeoError,
+            'finished_at' => $state['finished_at'],
         ];
     }
 
     /**
-     * @return list<int>
+     * @return array{running: bool, total: int, processed: int, updated: int, error: ?string, finished_at: ?string}
      */
-    private function resolveBulkSeoIds(string $scope): array
+    public function stopBulkSeo(): array
     {
-        if ($scope === 'selected') {
-            return array_values(array_unique(array_filter(
-                array_map('intval', $this->selected),
-                static fn (int $id): bool => $id > 0
-            )));
-        }
+        AdminAccess::ensureStaffAdmin();
+        $this->skipRender();
 
-        return Product::query()
-            ->where(function ($q): void {
-                $q->whereNull('meta_title')
-                    ->orWhere('meta_title', '')
-                    ->orWhereNull('meta_description')
-                    ->orWhere('meta_description', '');
-            })
-            ->orderByDesc('id')
-            ->pluck('id')
-            ->map(fn ($id): int => (int) $id)
-            ->values()
-            ->all();
+        $state = app(ProductSeoBatchService::class)->stop();
+        $this->bulkSeoRunning = false;
+
+        return [
+            'running' => false,
+            'total' => (int) $state['total'],
+            'processed' => (int) $state['processed'],
+            'updated' => (int) $state['updated'],
+            'error' => $state['error'],
+            'finished_at' => $state['finished_at'],
+        ];
+    }
+
+    /**
+     * @return array{running: bool, total: int, processed: int, updated: int, error: ?string, finished_at: ?string}
+     */
+    public function pollBulkSeoState(): array
+    {
+        $this->skipRender();
+        $state = app(ProductSeoBatchService::class)->state();
+
+        return [
+            'running' => (bool) $state['running'],
+            'total' => (int) $state['total'],
+            'processed' => (int) $state['processed'],
+            'updated' => (int) $state['updated'],
+            'error' => $state['error'],
+            'finished_at' => $state['finished_at'],
+        ];
     }
 
     public function setPrimaryMaterial(int $productId, ?int $materialId): void

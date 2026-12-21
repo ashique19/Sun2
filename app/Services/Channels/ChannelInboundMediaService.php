@@ -225,6 +225,12 @@ class ChannelInboundMediaService
                         ->withOptions(['allow_redirects' => true])
                         ->get($this->withAccessTokenQuery($url, $token));
                 }
+
+                if (! $response->successful()) {
+                    $response = Http::timeout(20)
+                        ->withOptions(['allow_redirects' => true])
+                        ->get($url);
+                }
             } else {
                 $response = Http::timeout(20)
                     ->withOptions(['allow_redirects' => true])

@@ -234,7 +234,10 @@ class ChannelMessageMediaController extends Controller
             }
         }
 
-        return null;
+        // Signed CDN URLs (e.g. cdn.fbsbx.com / fbcdn.net) often reject extra auth headers or query params
+        $response = $pending->get($url);
+
+        return $this->usableHttpMedia($response) ? $response : null;
     }
 
     private function refreshFacebookUrl(ChannelMessage $message, string $token): ?string

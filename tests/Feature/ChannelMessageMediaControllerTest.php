@@ -6,6 +6,7 @@ use App\Models\ChannelConversation;
 use App\Models\ChannelMessage;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\Test;
 use Spatie\Permission\Models\Role;
@@ -200,5 +201,37 @@ class ChannelMessageMediaControllerTest extends TestCase
         $message = $this->audioMessage();
 
         $this->get(route('admin.inbox.media', $message))->assertNotFound();
+    }
+
+    #[Test]
+    public function signed_cdn_audio_falls_back_to_unauthenticated_get(): void
+    {
+        config(['facebook.messenger.page_access_token' => 'page-token']);
+        $bytes = "\x00\x00\x00\x20ftypM4A \x00\x00\x00\x00M4A isom".str_repeat('a', 64);
+
+        Http::fake(function (Request $request) use ($bytes) {
+            if ($request->hasHeader('Authorization') || str_contains($request->url(), 'access_token=')) {
+                return Http::response('URL signature mismatch', 403);
+            }
+
+            return Http::response($bytes, 200, [
+                'Content-Type' => 'audio/mp4',
+            ]);
+        });
+
+        $this->actingAs($this->adminUser());
+        $message = $this->audioMessage();
+        $message->forceFill([
+            'media_url' => 'https://cdn.fbsbx.com/v/t59.3654-21/audioclip.mp4?oh=abc&oe=123',
+        ])->save();
+
+        $response = $this->get(route('admin.inbox.media.file', [
+            'message' => $message,
+            'file' => 'voice.m4a',
+        ]));
+
+        $response->assertOk()
+            ->assertHeader('Content-Type', 'audio/mp4');
+        $this->assertSame($bytes, $response->streamedContent());
     }
 }

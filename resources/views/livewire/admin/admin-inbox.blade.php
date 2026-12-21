@@ -1485,8 +1485,12 @@
                                         @contextmenu.stop
                                         @mousedown.stop
                                         @touchstart.stop.passive>
-                                        <audio class="w-full" controls preload="none" playsinline>
-                                            <source src="{{ $messageRow->staffMediaUrl() }}" type="{{ $messageRow->staffAudioHtmlType() }}">
+                                        <audio
+                                            class="w-full"
+                                            controls
+                                            preload="none"
+                                            playsinline
+                                            src="{{ $messageRow->staffMediaUrl() }}">
                                             Your browser cannot play this audio.
                                         </audio>
                                     </div>

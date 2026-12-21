@@ -538,7 +538,8 @@ class GeminiClient
         }
 
         // If configured model IDs returned 404/unavailable, auto-discover live predictLongRunning video models.
-        foreach ($this->discoverVideoModels($baseUrl, $keys[0], $timeout) as $discovered) {
+        $discoveredModels = $this->discoverVideoModels($baseUrl, $keys[0], $timeout);
+        foreach ($discoveredModels as $discovered) {
             if (isset($triedModels[$discovered])) {
                 continue;
             }
@@ -548,6 +549,12 @@ class GeminiClient
             if ($result !== null) {
                 return $result;
             }
+        }
+
+        if ($discoveredModels === [] && str_contains($lastError, '(404)')) {
+            throw new RuntimeException(
+                'No Veo video models are available on this Gemini API key (ListModels returned 0 predictLongRunning Veo models). Veo requires a paid/billing-enabled Gemini API key in Google AI Studio.'
+            );
         }
 
         throw new RuntimeException($lastError);

@@ -1,5 +1,6 @@
 <div x-data="{
     selected: $wire.entangle('selected'),
+    videoModalPending: false,
     isSelected(id) { return (this.selected || []).map(Number).includes(Number(id)); },
     toggle(id) {
         const n = Number(id);
@@ -78,7 +79,7 @@
             class="shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition border">
             Generate image with AI (<span x-text="selected.length">{{ count($selected) }}</span>)
         </button>
-        <button type="button" wire:click="openBulkVideoModal" :disabled="selected.length === 0"
+        <button type="button" @click="videoModalPending = true" wire:click="openBulkVideoModal" :disabled="selected.length === 0"
             :class="selected.length === 0 ? 'border-[#E0D6C2] text-[#B0A898] cursor-not-allowed bg-white' : 'border-[#C9A227] text-[#C9A227] bg-white hover:bg-[#FAF6EF]'"
             class="shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition border">
             Get Video (<span x-text="selected.length">{{ count($selected) }}</span>)
@@ -696,7 +697,7 @@
                                 </td>
                             @endforeach
 
-                            @php($stockCell = ['value' => (string) (int) $product->stock_quantity, 'prefix' => ''])
+                            @php $stockCell = ['value' => (string) (int) $product->stock_quantity, 'prefix' => '']; @endphp
                             <td
                                 class="px-4 py-3 tabular-nums {{ $editingProductId === $product->id && $editingField === 'stock_quantity' ? '' : 'cursor-pointer select-none' }}"
                                 title="Double-click to edit"
@@ -944,7 +945,7 @@
                                 @else
                                     <ul class="space-y-2">
                                         @foreach ($aiPromptGroups as $group)
-                                            @php($stepCount = (int) ($group->prompts_count ?? $group->prompts->count()))
+                                            @php $stepCount = (int) ($group->prompts_count ?? $group->prompts->count()); @endphp
                                             <li>
                                                 <label class="flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5 transition
                                                     {{ (int) $bulkAiPromptGroupId === $group->id
@@ -1087,8 +1088,37 @@
             </div>
         @endif
 
+        @if (! $bulkVideoModalOpen)
+            <div x-show="videoModalPending" x-cloak
+                class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Loading video generator">
+                <div class="w-full max-w-md rounded-2xl border border-[#EFE7D6] bg-white p-5 shadow-xl space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-base font-semibold text-[#2E2922]">Generate Product Videos (Veo)</h3>
+                        <button type="button" @click="videoModalPending = false"
+                            class="rounded-full p-1 text-[#8C8474] hover:bg-[#FAF6EF]" aria-label="Close">✕</button>
+                    </div>
+                    <p class="text-xs text-[#8C8474]">Preparing selected product(s)…</p>
+                    <div class="h-1.5 w-full overflow-hidden rounded-full bg-[#EFE7D6]">
+                        <div class="h-full w-1/2 animate-pulse rounded-full bg-[#C9A227]"></div>
+                    </div>
+                </div>
+            </div>
+        @endif
+
         @if ($bulkVideoModalOpen)
+            @php
+                $videoTotal = count($bulkVideoRows);
+                $videoDone = collect($bulkVideoRows)->where('status', 'success')->count();
+                $videoPolling = collect($bulkVideoRows)->firstWhere('status', 'polling');
+                $videoPct = $videoTotal > 0
+                    ? min(100, (int) round((($videoDone + ($videoPolling ? min(0.85, ((int) ($videoPolling['poll_count'] ?? 0) + 1) * 0.12) : 0)) / $videoTotal) * 100))
+                    : 0;
+            @endphp
             <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4"
+                x-init="videoModalPending = false"
                 @if ($bulkVideoRunning) wire:poll.4s="stepBulkVideo" @endif
                 role="dialog"
                 aria-modal="true"
@@ -1108,6 +1138,18 @@
                             </button>
                         @endunless
                     </div>
+
+                    @if ($bulkVideoRunning || $videoDone > 0)
+                        <div class="shrink-0 border-b border-[#EFE7D6] bg-[#FAF6EF]/60 px-4 py-2.5 space-y-1">
+                            <div class="flex items-center justify-between text-[11px] font-medium text-[#6B6459] tabular-nums">
+                                <span>{{ $videoDone }} / {{ $videoTotal }} completed</span>
+                                <span>{{ $videoPct }}%</span>
+                            </div>
+                            <div class="h-1.5 w-full overflow-hidden rounded-full bg-[#EFE7D6]">
+                                <div class="h-full rounded-full bg-[#C9A227] transition-all duration-300" style="width: {{ $videoPct }}%"></div>
+                            </div>
+                        </div>
+                    @endif
 
                     <div class="flex-1 space-y-4 overflow-y-auto px-4 py-4">
                         @if ($bulkVideoError)

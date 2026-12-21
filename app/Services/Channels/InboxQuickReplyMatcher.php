@@ -724,6 +724,16 @@ class InboxQuickReplyMatcher
             return false;
         }
 
+        // Generic product-availability queries (“কোমর বিছা আছে কি”) must not false-match
+        // “দাম ফিক্সড” via loose saved-example token overlap (“আছে কি”).
+        $compact = $this->compactYa($text);
+        if ($this->containsAnyCue($compact, [
+            'আছেকি', 'আছেনাকি', 'আছেনা', 'পাওয়াযাবে', 'পাওয়াযাবে', 'পাবোকি', 'পাবকি',
+            'acheki', 'aseki', 'achenaki', 'asenaki', 'available',
+        ])) {
+            return false;
+        }
+
         $examples = InboxQuickReplyExample::query()
             ->whereIn('quick_reply_id', array_column($replies, 'id'))
             ->get();

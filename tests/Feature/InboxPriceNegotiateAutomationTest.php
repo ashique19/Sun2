@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\ChannelConversation;
 use App\Models\ChannelMessage;
+use App\Models\InboxQuickReplyExample;
 use App\Services\Channels\InboxAutomationSettings;
 use App\Services\Channels\InboxPriceNegotiateAutomationService;
 use App\Services\Channels\InboxQuickReplyMatcher;
@@ -315,6 +316,32 @@ class InboxPriceNegotiateAutomationTest extends TestCase
 
         $this->assertNotNull($sent);
         $this->assertSame(InboxPriceNegotiateAutomationService::BODY_FIXED_PRICE, $sent->body);
+    }
+
+    #[Test]
+    public function product_availability_query_does_not_trigger_price_negotiate(): void
+    {
+        Http::fake();
+
+        $replies = app(InboxQuickReplyService::class)->save([
+            ['label' => 'দাম ফিক্সড', 'body' => 'দাম ফিক্সড'],
+        ]);
+        $chip = collect($replies)->first(fn (array $reply): bool => $reply['label'] === 'দাম ফিক্সড');
+        $this->assertNotNull($chip);
+
+        InboxQuickReplyExample::query()->create([
+            'quick_reply_id' => $chip['id'],
+            'example_text' => 'ডিসকাউন্ট আছে কি',
+            'example_normalized' => 'ডিসকাউন্ট আছে কি',
+        ]);
+
+        $conversation = $this->conversation('psid-komor-bicha');
+        $inbound = $this->inbound($conversation, 'কোমর বিছা আছে কি');
+
+        $sent = app(InboxPriceNegotiateAutomationService::class)->reply($conversation, $inbound);
+
+        $this->assertNull($sent);
+        Http::assertNothingSent();
     }
 
     private function conversation(string $psid): ChannelConversation

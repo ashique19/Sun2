@@ -83,11 +83,11 @@ class AdminProductEdit extends Component
 
     public string $price_unit = 'পিস';
 
-    public int $stock_quantity = 0;
+    public int $stock_quantity = 10;
 
     public int $display_order = 0;
 
-    public bool $is_published = false;
+    public bool $is_published = true;
 
     public bool $is_featured = false;
 

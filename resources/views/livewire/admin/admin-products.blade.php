@@ -1,4 +1,30 @@
-<div>
+<div x-data="{
+    selected: $wire.entangle('selected'),
+    isSelected(id) { return (this.selected || []).map(Number).includes(Number(id)); },
+    toggle(id) {
+        const n = Number(id);
+        const list = (this.selected || []).map(Number);
+        this.selected = list.includes(n) ? list.filter((i) => i !== n) : [...list, n];
+    },
+    allOnPage(ids) {
+        if (!ids || !ids.length) return false;
+        const set = new Set((this.selected || []).map(Number));
+        return ids.every((id) => set.has(Number(id)));
+    },
+    togglePage(ids) {
+        const page = (ids || []).map(Number);
+        const list = (this.selected || []).map(Number);
+        if (this.allOnPage(page)) {
+            const remove = new Set(page);
+            this.selected = list.filter((i) => !remove.has(i));
+        } else {
+            this.selected = Array.from(new Set([...list, ...page]));
+        }
+    },
+    clearAll() {
+        this.selected = [];
+    }
+}">
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
             <h1 class="font-serif text-2xl sm:text-3xl font-semibold text-[#1E1E1E]">Products</h1>
@@ -17,55 +43,45 @@
     </div>
 
     {{-- Bulk actions bar (horizontally scrollable on mobile) --}}
-    <div @class([
-        'mb-4 flex items-center gap-2 overflow-x-auto rounded-xl border px-3 py-2 transition',
-        'border-[#C9A227]/50 bg-[#FAF6EF]' => $selected !== [],
-        'border-[#EFE7D6] bg-white' => $selected === [],
-    ])>
-        <span class="shrink-0 text-xs font-semibold {{ $selected !== [] ? 'text-[#7A6114]' : 'text-[#8C8474]' }}">
-            {{ count($selected) }} selected:
+    <div
+        :class="selected.length > 0 ? 'border-[#C9A227]/50 bg-[#FAF6EF]' : 'border-[#EFE7D6] bg-white'"
+        class="mb-4 flex items-center gap-2 overflow-x-auto rounded-xl border px-3 py-2 transition">
+        <span
+            :class="selected.length > 0 ? 'text-[#7A6114]' : 'text-[#8C8474]'"
+            class="shrink-0 text-xs font-semibold">
+            <span x-text="selected.length">{{ count($selected) }}</span> selected:
         </span>
-        <button type="button" wire:click="openBulkCategory" @disabled($selected === [])
-            class="shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition border
-                {{ $selected === []
-                    ? 'border-[#E0D6C2] text-[#B0A898] cursor-not-allowed bg-white'
-                    : 'border-[#C9A227] text-[#C9A227] bg-white hover:bg-[#FAF6EF]' }}">
+        <button type="button" wire:click="openBulkCategory" :disabled="selected.length === 0"
+            :class="selected.length === 0 ? 'border-[#E0D6C2] text-[#B0A898] cursor-not-allowed bg-white' : 'border-[#C9A227] text-[#C9A227] bg-white hover:bg-[#FAF6EF]'"
+            class="shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition border">
             Change category
         </button>
-        <button type="button" wire:click="openBulkStock" @disabled($selected === [])
-            class="shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition border
-                {{ $selected === []
-                    ? 'border-[#E0D6C2] text-[#B0A898] cursor-not-allowed bg-white'
-                    : 'border-[#C9A227] text-[#C9A227] bg-white hover:bg-[#FAF6EF]' }}">
+        <button type="button" wire:click="openBulkStock" :disabled="selected.length === 0"
+            :class="selected.length === 0 ? 'border-[#E0D6C2] text-[#B0A898] cursor-not-allowed bg-white' : 'border-[#C9A227] text-[#C9A227] bg-white hover:bg-[#FAF6EF]'"
+            class="shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition border">
             Change stock
         </button>
-        <button type="button" wire:click="makePost" @disabled($selected === [])
-            class="shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold text-white transition
-                {{ $selected === [] ? 'bg-[#D8CDB6] cursor-not-allowed' : 'bg-[#C9A227] hover:bg-[#b8931f]' }}">
+        <button type="button" wire:click="makePost" :disabled="selected.length === 0"
+            :class="selected.length === 0 ? 'bg-[#D8CDB6] cursor-not-allowed' : 'bg-[#C9A227] hover:bg-[#b8931f]'"
+            class="shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold text-white transition">
             Make post
         </button>
-        <button type="button" wire:click="openShareCartModal" @disabled($selected === [])
+        <button type="button" wire:click="openShareCartModal" :disabled="selected.length === 0"
             wire:loading.attr="disabled"
             wire:target="openShareCartModal,confirmShareCart"
-            class="shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition border
-                {{ $selected === []
-                    ? 'border-[#E0D6C2] text-[#B0A898] cursor-not-allowed bg-white'
-                    : 'border-[#C9A227] text-[#C9A227] bg-white hover:bg-[#FAF6EF]' }}">
-            +Cart ({{ count($selected) }})
+            :class="selected.length === 0 ? 'border-[#E0D6C2] text-[#B0A898] cursor-not-allowed bg-white' : 'border-[#C9A227] text-[#C9A227] bg-white hover:bg-[#FAF6EF]'"
+            class="shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition border">
+            +Cart (<span x-text="selected.length">{{ count($selected) }}</span>)
         </button>
-        <button type="button" wire:click="openBulkAiGenerateModal" @disabled($selected === [])
-            class="shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition border
-                {{ $selected === []
-                    ? 'border-[#E0D6C2] text-[#B0A898] cursor-not-allowed bg-white'
-                    : 'border-[#C9A227] text-[#C9A227] bg-white hover:bg-[#FAF6EF]' }}">
-            Generate image with AI ({{ count($selected) }})
+        <button type="button" wire:click="openBulkAiGenerateModal" :disabled="selected.length === 0"
+            :class="selected.length === 0 ? 'border-[#E0D6C2] text-[#B0A898] cursor-not-allowed bg-white' : 'border-[#C9A227] text-[#C9A227] bg-white hover:bg-[#FAF6EF]'"
+            class="shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition border">
+            Generate image with AI (<span x-text="selected.length">{{ count($selected) }}</span>)
         </button>
-        <button type="button" wire:click="openBulkVideoModal" @disabled($selected === [])
-            class="shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition border
-                {{ $selected === []
-                    ? 'border-[#E0D6C2] text-[#B0A898] cursor-not-allowed bg-white'
-                    : 'border-[#C9A227] text-[#C9A227] bg-white hover:bg-[#FAF6EF]' }}">
-            Get Video ({{ count($selected) }})
+        <button type="button" wire:click="openBulkVideoModal" :disabled="selected.length === 0"
+            :class="selected.length === 0 ? 'border-[#E0D6C2] text-[#B0A898] cursor-not-allowed bg-white' : 'border-[#C9A227] text-[#C9A227] bg-white hover:bg-[#FAF6EF]'"
+            class="shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition border">
+            Get Video (<span x-text="selected.length">{{ count($selected) }}</span>)
         </button>
     </div>
 
@@ -222,20 +238,18 @@
         <div class="mb-3 flex items-center justify-between gap-3 rounded-xl border border-[#EFE7D6] bg-white px-3.5 py-2 text-xs text-[#6B6459]">
             <label class="inline-flex cursor-pointer items-center gap-2 select-none font-medium text-[#2E2922]">
                 <input type="checkbox"
-                    wire:click="toggleSelectPage(@js($pageProductIds))"
-                    @checked($allPageSelected)
+                    @change="togglePage(@js($pageProductIds))"
+                    :checked="allOnPage(@js($pageProductIds))"
                     aria-label="Select all products on this page"
                     class="h-4 w-4 rounded border-[#D8CEBC] text-[#C9A227] focus:ring-[#C9A227]">
-                <span>{{ $allPageSelected ? 'Deselect all' : 'Select all' }} ({{ count($pageProductIds) }})</span>
+                <span x-text="(allOnPage(@js($pageProductIds)) ? 'Deselect all' : 'Select all') + ' (' + {{ count($pageProductIds) }} + ')'">Select all ({{ count($pageProductIds) }})</span>
             </label>
-            @if ($selected !== [])
-                <div class="flex items-center gap-2">
-                    <span class="tabular-nums">{{ count($selected) }} selected</span>
-                    <button type="button" wire:click="clearSelected" class="font-medium text-[#C9A227] hover:underline">
-                        Clear
-                    </button>
-                </div>
-            @endif
+            <div x-show="selected.length > 0" x-cloak class="flex items-center gap-2">
+                <span class="tabular-nums"><span x-text="selected.length"></span> selected</span>
+                <button type="button" @click="clearAll()" class="font-medium text-[#C9A227] hover:underline">
+                    Clear
+                </button>
+            </div>
         </div>
     @endif
 
@@ -244,16 +258,13 @@
         @forelse ($products as $product)
             @php $thumb = $product->images->first()?->path; @endphp
             <div wire:key="product-card-{{ $product->id }}"
-                @class([
-                    'rounded-xl border bg-white p-3.5 transition',
-                    'border-[#C9A227] ring-1 ring-[#C9A227]/30' => in_array($product->id, $selected, true),
-                    'border-[#EFE7D6]' => ! in_array($product->id, $selected, true),
-                ])>
+                :class="isSelected({{ $product->id }}) ? 'border-[#C9A227] ring-1 ring-[#C9A227]/30' : 'border-[#EFE7D6]'"
+                class="rounded-xl border bg-white p-3.5 transition">
                 <div class="flex items-start gap-3">
                     <div class="flex flex-col items-center gap-2 shrink-0">
                         <input type="checkbox"
-                            wire:click="toggleSelected({{ $product->id }})"
-                            @checked(in_array($product->id, $selected, true))
+                            @change="toggle({{ $product->id }})"
+                            :checked="isSelected({{ $product->id }})"
                             aria-label="Select {{ $product->name }}"
                             class="h-4 w-4 rounded border-[#E0D6C2] text-[#C9A227] focus:ring-[#C9A227]/40">
                         @if ($thumb)
@@ -527,8 +538,8 @@
                         <tr wire:key="product-row-{{ $product->id }}" class="hover:bg-[#FAF6EF]/60">
                             <td class="px-4 py-3 text-center">
                                 <input type="checkbox"
-                                    wire:click="toggleSelected({{ $product->id }})"
-                                    @checked(in_array($product->id, $selected, true))
+                                    @change="toggle({{ $product->id }})"
+                                    :checked="isSelected({{ $product->id }})"
                                     class="h-4 w-4 rounded border-[#E0D6C2] text-[#C9A227] focus:ring-[#C9A227]/40">
                             </td>
                             <td class="px-4 py-3">
@@ -769,20 +780,18 @@
         <div class="mt-3 flex items-center justify-between gap-3 rounded-xl border border-[#EFE7D6] bg-white px-3.5 py-2 text-xs text-[#6B6459]">
             <label class="inline-flex cursor-pointer items-center gap-2 select-none font-medium text-[#2E2922]">
                 <input type="checkbox"
-                    wire:click="toggleSelectPage(@js($pageProductIds))"
-                    @checked($allPageSelected)
+                    @change="togglePage(@js($pageProductIds))"
+                    :checked="allOnPage(@js($pageProductIds))"
                     aria-label="Select all products on this page"
                     class="h-4 w-4 rounded border-[#D8CEBC] text-[#C9A227] focus:ring-[#C9A227]">
-                <span>{{ $allPageSelected ? 'Deselect all' : 'Select all' }} ({{ count($pageProductIds) }})</span>
+                <span x-text="(allOnPage(@js($pageProductIds)) ? 'Deselect all' : 'Select all') + ' (' + {{ count($pageProductIds) }} + ')'">Select all ({{ count($pageProductIds) }})</span>
             </label>
-            @if ($selected !== [])
-                <div class="flex items-center gap-2">
-                    <span class="tabular-nums">{{ count($selected) }} selected</span>
-                    <button type="button" wire:click="clearSelected" class="font-medium text-[#C9A227] hover:underline">
-                        Clear
-                    </button>
-                </div>
-            @endif
+            <div x-show="selected.length > 0" x-cloak class="flex items-center gap-2">
+                <span class="tabular-nums"><span x-text="selected.length"></span> selected</span>
+                <button type="button" @click="clearAll()" class="font-medium text-[#C9A227] hover:underline">
+                    Clear
+                </button>
+            </div>
         </div>
     @endif
 

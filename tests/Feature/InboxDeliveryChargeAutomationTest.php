@@ -708,6 +708,22 @@ class InboxDeliveryChargeAutomationTest extends TestCase
         Http::assertNothingSent();
     }
 
+    #[Test]
+    public function koydin_delivery_time_query_triggers_delivery_charge_automation(): void
+    {
+        Http::fake([
+            'graph.facebook.com/*' => Http::response(['message_id' => 'mid.koydin'], 200),
+        ]);
+
+        $conversation = $this->conversation('psid-koydin');
+        $inbound = $this->inbound($conversation, 'আপু কয়দিনের মধ্যে দিতে পারবেন,,যদি order kori');
+
+        $sent = app(InboxDeliveryChargeAutomationService::class)->reply($conversation, $inbound);
+
+        $this->assertNotNull($sent);
+        $this->assertSame(InboxDeliveryChargeAutomationService::BODY, $sent->body);
+    }
+
     private function conversation(string $psid): ChannelConversation
     {
         return ChannelConversation::query()->create([

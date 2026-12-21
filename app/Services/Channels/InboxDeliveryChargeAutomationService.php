@@ -109,10 +109,10 @@ class InboxDeliveryChargeAutomationService
      * @var list<string>
      */
     private const NON_PLACE_CUES = [
-        'kotodin', 'koto din', 'koto', 'din', 'days', 'day',
+        'kotodin', 'koto din', 'koydin', 'koy din', 'koedin', 'koto', 'din', 'days', 'day',
         'lagbe', 'lagben', 'hoben', 'hobe', 'hobena',
         'time', 'charge', 'cost',
-        'কতদিন', 'কত', 'কতো', 'দিন',
+        'কতদিন', 'কয়দিন', 'কয়দিন', 'কত', 'কতো', 'দিন',
         'লাগবে', 'হবেন', 'হবে',
         'সময়', 'সময়', 'চার্জ',
     ];

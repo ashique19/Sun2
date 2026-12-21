@@ -119,9 +119,9 @@ class InboxQuickReplyMatcher
         ],
         self::INTENT_DELIVERY => [
             'delivery', 'delivary', 'dilevary', 'dilevery', 'delivry', 'delevery',
-            'deliverytime', 'koto din', 'kotodin', 'kotosomoy', 'kobe pabo', 'kobepabo',
+            'deliverytime', 'koto din', 'kotodin', 'koy din', 'koydin', 'koedin', 'kotosomoy', 'kobe pabo', 'kobepabo',
             'kobe', 'pouchabe', 'reach',
-            'কবে', 'পাবো', 'পাব', 'কতদিন', 'কতদিনে', 'সময়', 'সময়',
+            'কবে', 'পাবো', 'পাব', 'কতদিন', 'কতদিনে', 'কয়দিন', 'কয়দিন', 'কয়দিনে', 'কয়দিনে', 'সময়', 'সময়',
             'পৌঁছাবে', 'পৌছাবে', 'ডেলিভারি', 'ডেলিভারী', 'ডেলিবারি', 'কবেপাবো', 'কবেপাব',
         ],
         self::INTENT_ORDER => [
@@ -1131,11 +1131,15 @@ class InboxQuickReplyMatcher
         $hasCharge = str_contains($compact, $this->compactYa('চার্জ'))
             || str_contains($compact, 'charge')
             || str_contains($compact, 'cost');
+        $hasDays = str_contains($compact, $this->compactYa('কতদিন'))
+            || str_contains($compact, $this->compactYa('কয়দিন'))
+            || str_contains($compact, 'kotodin')
+            || str_contains($compact, 'koydin')
+            || str_contains($compact, 'koedin');
         $hasTime = str_contains($compact, $this->compactYa('সময়'))
             || str_contains($compact, $this->compactYa('সময়'))
             || str_contains($compact, 'time')
-            || str_contains($compact, $this->compactYa('কতদিন'))
-            || str_contains($compact, 'kotodin');
+            || $hasDays;
         $asksHowMuch = str_contains($compact, $this->compactYa('কত'))
             || str_contains($compact, $this->compactYa('কতো'))
             || str_contains($compact, 'koto')
@@ -1157,7 +1161,7 @@ class InboxQuickReplyMatcher
             return true;
         }
 
-        return $hasTime && (str_contains($compact, $this->compactYa('কতদিন')) || str_contains($compact, 'kotodin'));
+        return $hasDays;
     }
 
     /**

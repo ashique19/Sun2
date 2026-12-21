@@ -14,7 +14,7 @@ class DeliveryIntentMatcher implements IntentMatcherInterface
         'delivery', 'delivary', 'dilevary', 'dilevery', 'delivry', 'delevery',
         'deliverytime', 'koto din', 'kotodin', 'kotosomoy', 'kobe pabo', 'kobepabo',
         'kobe', 'pouchabe', 'reach',
-        'কবে', 'পাবো', 'পাব', 'কতদিন', 'কতদিনে', 'সময়', 'সময়',
+        'কবে', 'পাবো', 'পাব', 'কতদিন', 'কতদিনে', 'কয়দিন', 'কয়দিন', 'কয়দিনে', 'কয়দিনে', 'সময়', 'সময়',
         'পৌঁছাবে', 'পৌছাবে', 'ডেলিভারি', 'ডেলিভারী', 'ডেলিবারি', 'কবেপাবো', 'কবেপাব',
     ];
 

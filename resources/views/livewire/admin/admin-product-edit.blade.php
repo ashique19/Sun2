@@ -3,45 +3,13 @@
         @vite(['resources/js/admin-product-images.js', 'resources/js/admin-rich-text-editor.js'])
     @endassets
 
-    <div @if ($product) x-data="{ filtersOpen: false }" @endif>
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between mb-4">
-            <div class="min-w-0">
-                <a href="{{ route('admin.products', ($listFilters ?? \App\Support\AdminProductListFilters::recall())->queryParameters()) }}" wire:navigate class="text-xs font-medium text-[#C9A227] hover:underline">&larr; Products</a>
-                <h1 class="font-serif text-xl sm:text-3xl font-semibold mt-0.5 line-clamp-2">{{ $product?->name ?? 'Create Product' }}</h1>
-            </div>
-            @if ($product)
-                <div class="flex flex-wrap items-center gap-2 shrink-0">
-                    <x-admin.product-neighbor-nav :product="$product" route-name="admin.products.edit" />
-                    <x-admin.product-list-filters-toggle :filters="$listFilters" />
-                    <a href="{{ route('product.show', $product) }}"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        data-storefront-product-link
-                        class="rounded-lg border border-[#C9A227] px-3 py-1.5 text-xs sm:text-sm font-medium text-[#C9A227] hover:bg-[#FAF6EF]"
-                        title="{{ $product->is_published ? 'Open this product on the storefront' : 'Storefront URL (unpublished products return 404)' }}">
-                        <span class="hidden sm:inline">View on store</span><span class="sm:hidden">Store</span> ↗
-                    </a>
-                    <button type="button"
-                        wire:click="duplicateProduct"
-                        wire:loading.attr="disabled"
-                        wire:target="duplicateProduct"
-                        class="rounded-lg border border-[#E0D6C2] bg-white px-3 py-1.5 text-xs sm:text-sm font-medium text-[#6B6459] hover:border-[#C9A227] hover:text-[#1E1E1E] disabled:opacity-60">
-                        <span wire:loading.remove wire:target="duplicateProduct">Duplicate</span>
-                        <span wire:loading wire:target="duplicateProduct">Duplicating…</span>
-                    </button>
-                </div>
-            @endif
-        </div>
-
-        @if ($product)
-            <x-admin.product-list-filters
-                :categories="$categories"
-                :filters="$listFilters"
-                collapsible
-                icon-toggle
-            />
-        @endif
-    </div>
+    @php
+        $primaryThumbPath = $product?->catalogImagesExcludingPriced()->first()?->path
+            ?? $product?->images->first()?->path;
+        $primaryThumbUrl = $primaryThumbPath
+            ? (\App\Support\StorefrontAssets::mediumUrl($primaryThumbPath) ?? \App\Support\StorefrontAssets::url($primaryThumbPath))
+            : null;
+    @endphp
 
     @if ($message)
         <x-admin.toast
@@ -66,39 +34,94 @@
 
     <form
         @submit.prevent="submitProduct()"
-        x-data="{ activeTab: 'basics' }"
-        class="flex flex-col gap-4 pb-24 md:pb-6"
+        x-data="{ activeTab: 'basics', filtersOpen: false }"
+        class="flex flex-col gap-3 pb-24 md:pb-6"
         data-product-edit-form>
 
-        {{-- 4-Tab Bar (4-col grid so it never scrolls horizontally or triggers swipe nav) --}}
-        <div class="rounded-xl border border-[#EFE7D6] bg-white p-1 shadow-xs">
-            <div class="grid grid-cols-4 gap-1 text-[11px] sm:text-sm font-medium">
-                <button type="button"
-                    @click="activeTab = 'basics'"
-                    :class="activeTab === 'basics' ? 'bg-[#C9A227] text-white shadow-xs' : 'text-[#6B6459] hover:bg-[#FAF6EF] hover:text-[#1E1E1E]'"
-                    class="truncate rounded-lg px-1.5 py-1.5 text-center transition">
-                    Basics
-                </button>
-                <button type="button"
-                    @click="activeTab = 'media'"
-                    :class="activeTab === 'media' ? 'bg-[#C9A227] text-white shadow-xs' : 'text-[#6B6459] hover:bg-[#FAF6EF] hover:text-[#1E1E1E]'"
-                    class="truncate rounded-lg px-1.5 py-1.5 text-center transition">
-                    Media ({{ $product?->images?->count() ?? 0 }})
-                </button>
-                <button type="button"
-                    @click="activeTab = 'tags'"
-                    :class="activeTab === 'tags' ? 'bg-[#C9A227] text-white shadow-xs' : 'text-[#6B6459] hover:bg-[#FAF6EF] hover:text-[#1E1E1E]'"
-                    class="truncate rounded-lg px-1.5 py-1.5 text-center transition">
-                    Tags ({{ count($selectedTagIds) }})
-                </button>
-                <button type="button"
-                    @click="activeTab = 'costs'"
-                    :class="activeTab === 'costs' ? 'bg-[#C9A227] text-white shadow-xs' : 'text-[#6B6459] hover:bg-[#FAF6EF] hover:text-[#1E1E1E]'"
-                    class="truncate rounded-lg px-1.5 py-1.5 text-center transition">
-                    Costs
-                </button>
+        {{-- Sticky Product Name + Thumb + 4-Tab Bar (floats cleanly below #admin-mobile-top-bar on mobile) --}}
+        <div class="sticky top-[65px] z-10 -mx-4 border-b border-[#EFE7D6] bg-[#FAF8F4]/95 px-4 py-2 backdrop-blur md:static md:mx-0 md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none space-y-2">
+            <div class="flex items-center justify-between gap-2.5">
+                <div class="flex min-w-0 flex-1 items-center gap-2">
+                    <a href="{{ route('admin.products', ($listFilters ?? \App\Support\AdminProductListFilters::recall())->queryParameters()) }}"
+                        wire:navigate
+                        title="Back to Products"
+                        aria-label="Back to Products"
+                        class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#E0D6C2] bg-white text-[#6B6459] hover:border-[#C9A227] hover:text-[#1E1E1E]">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4" aria-hidden="true">
+                            <path fill-rule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.612l4.158 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.612 9.25H16.25A.75.75 0 0 1 17 10Z" clip-rule="evenodd" />
+                        </svg>
+                    </a>
+                    <h1 class="font-serif text-lg sm:text-2xl font-semibold truncate text-[#1E1E1E]">
+                        {{ $product?->name ?? 'Create Product' }}
+                    </h1>
+                </div>
+                @if ($primaryThumbUrl)
+                    <img src="{{ $primaryThumbUrl }}"
+                        alt="{{ $product?->name }}"
+                        class="h-9 w-9 shrink-0 rounded-lg border border-[#E0D6C2] bg-[#FAF6EF] object-cover">
+                @endif
+            </div>
+
+            {{-- 4-Tab Bar (4-col grid so it never scrolls horizontally or triggers swipe nav) --}}
+            <div class="rounded-xl border border-[#EFE7D6] bg-white p-1 shadow-xs">
+                <div class="grid grid-cols-4 gap-1 text-[11px] sm:text-sm font-medium">
+                    <button type="button"
+                        @click="activeTab = 'basics'"
+                        :class="activeTab === 'basics' ? 'bg-[#C9A227] text-white shadow-xs' : 'text-[#6B6459] hover:bg-[#FAF6EF] hover:text-[#1E1E1E]'"
+                        class="truncate rounded-lg px-1.5 py-1.5 text-center transition">
+                        Basics
+                    </button>
+                    <button type="button"
+                        @click="activeTab = 'media'"
+                        :class="activeTab === 'media' ? 'bg-[#C9A227] text-white shadow-xs' : 'text-[#6B6459] hover:bg-[#FAF6EF] hover:text-[#1E1E1E]'"
+                        class="truncate rounded-lg px-1.5 py-1.5 text-center transition">
+                        Media ({{ $product?->images?->count() ?? 0 }})
+                    </button>
+                    <button type="button"
+                        @click="activeTab = 'tags'"
+                        :class="activeTab === 'tags' ? 'bg-[#C9A227] text-white shadow-xs' : 'text-[#6B6459] hover:bg-[#FAF6EF] hover:text-[#1E1E1E]'"
+                        class="truncate rounded-lg px-1.5 py-1.5 text-center transition">
+                        Tags ({{ count($selectedTagIds) }})
+                    </button>
+                    <button type="button"
+                        @click="activeTab = 'costs'"
+                        :class="activeTab === 'costs' ? 'bg-[#C9A227] text-white shadow-xs' : 'text-[#6B6459] hover:bg-[#FAF6EF] hover:text-[#1E1E1E]'"
+                        class="truncate rounded-lg px-1.5 py-1.5 text-center transition">
+                        Costs
+                    </button>
+                </div>
             </div>
         </div>
+
+        @if ($product)
+            <div class="flex flex-wrap items-center gap-2">
+                <x-admin.product-neighbor-nav :product="$product" route-name="admin.products.edit" />
+                <x-admin.product-list-filters-toggle :filters="$listFilters" />
+                <a href="{{ route('product.show', $product) }}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-storefront-product-link
+                    class="rounded-lg border border-[#C9A227] px-3 py-1.5 text-xs sm:text-sm font-medium text-[#C9A227] hover:bg-[#FAF6EF]"
+                    title="{{ $product->is_published ? 'Open this product on the storefront' : 'Storefront URL (unpublished products return 404)' }}">
+                    <span class="hidden sm:inline">View on store</span><span class="sm:hidden">Store</span> ↗
+                </a>
+                <button type="button"
+                    wire:click="duplicateProduct"
+                    wire:loading.attr="disabled"
+                    wire:target="duplicateProduct"
+                    class="rounded-lg border border-[#E0D6C2] bg-white px-3 py-1.5 text-xs sm:text-sm font-medium text-[#6B6459] hover:border-[#C9A227] hover:text-[#1E1E1E] disabled:opacity-60">
+                    <span wire:loading.remove wire:target="duplicateProduct">Duplicate</span>
+                    <span wire:loading wire:target="duplicateProduct">Duplicating…</span>
+                </button>
+            </div>
+
+            <x-admin.product-list-filters
+                :categories="$categories"
+                :filters="$listFilters"
+                collapsible
+                icon-toggle
+            />
+        @endif
 
         <div x-show="activeTab === 'basics'" class="rounded-xl border border-[#EFE7D6] bg-white p-4 sm:p-6 space-y-4" data-product-edit-details>
             <h2 class="font-semibold text-lg">Product details</h2>

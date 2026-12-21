@@ -4,12 +4,13 @@ namespace App\Services\Admin;
 
 use App\Models\Product;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 
 class ProductDuplicator
 {
     public function duplicate(Product $source): Product
     {
-        $source->loadMissing(['tags', 'materials', 'costHeads']);
+        $source->loadMissing(['tags', 'materials', 'costHeads', 'images']);
 
         return DB::transaction(function () use ($source): Product {
             $copy = $source->replicate([
@@ -50,6 +51,37 @@ class ProductDuplicator
                     'amount' => $head->amount,
                     'sort_order' => $head->sort_order,
                 ]);
+            }
+
+            if ($source->images->isNotEmpty()) {
+                $targetDir = public_path('img/products/'.$copy->id);
+                File::ensureDirectoryExists($targetDir);
+
+                foreach ($source->images as $index => $image) {
+                    $relative = ltrim(str_replace('\\', '/', (string) $image->path), '/');
+                    if ($relative === '' || str_contains($relative, '..')) {
+                        continue;
+                    }
+
+                    $sourceAbsolute = public_path($relative);
+                    $newPath = $image->path;
+
+                    if (is_file($sourceAbsolute)) {
+                        $ext = pathinfo($sourceAbsolute, PATHINFO_EXTENSION) ?: 'jpg';
+                        $filename = 'img'.$index.'_'.substr(md5($relative.$index), 0, 6).'.'.$ext;
+                        $targetAbsolute = $targetDir.DIRECTORY_SEPARATOR.$filename;
+                        File::copy($sourceAbsolute, $targetAbsolute);
+                        $newPath = '/img/products/'.$copy->id.'/'.$filename;
+                    }
+
+                    $copy->images()->create([
+                        'path' => $newPath,
+                        'alt' => $image->alt,
+                        'is_primary' => (bool) $image->is_primary,
+                        'is_admin_only' => (bool) $image->is_admin_only,
+                        'sort_order' => (int) $image->sort_order,
+                    ]);
+                }
             }
 
             return $copy;

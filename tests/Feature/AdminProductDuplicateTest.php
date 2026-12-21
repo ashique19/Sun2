@@ -10,6 +10,7 @@ use App\Models\Product;
 use App\Models\ProductTag;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
 use Spatie\Permission\Models\Role;
@@ -76,6 +77,16 @@ class AdminProductDuplicateTest extends TestCase
     public function duplicates_product_from_show_page_and_redirects_to_edit(): void
     {
         $source = $this->makeRichProduct();
+        $srcDir = public_path('img/products/'.$source->id);
+        File::ensureDirectoryExists($srcDir);
+        file_put_contents($srcDir.'/photo.jpg', 'fake-jpg-bytes');
+        $source->images()->create([
+            'path' => '/img/products/'.$source->id.'/photo.jpg',
+            'alt' => 'Jhumka front',
+            'is_primary' => true,
+            'is_admin_only' => false,
+            'sort_order' => 0,
+        ]);
 
         $component = Livewire::actingAs($this->adminUser())
             ->test(AdminProductShow::class, ['product' => $source])
@@ -93,6 +104,13 @@ class AdminProductDuplicateTest extends TestCase
         $this->assertSame($source->tags()->pluck('product_tags.id')->all(), $copy->tags()->pluck('product_tags.id')->all());
         $this->assertSame(1, $copy->materials()->count());
         $this->assertSame(1, $copy->costHeads()->count());
+        $this->assertSame(1, $copy->images()->count());
+        $copiedImg = $copy->images()->first();
+        $this->assertStringStartsWith('/img/products/'.$copy->id.'/', $copiedImg->path);
+        $this->assertFileExists(public_path(ltrim($copiedImg->path, '/')));
+
+        File::deleteDirectory($srcDir);
+        File::deleteDirectory(public_path('img/products/'.$copy->id));
 
         $component->assertRedirect(route('admin.products.edit', $copy));
     }

@@ -16,40 +16,63 @@ class AdminAiRecentPromptsTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function admin(): User
+    private function adminUser(): User
     {
-        Role::findOrCreate('admin');
+        $role = Role::findOrCreate('admin', 'web');
         $user = User::factory()->create();
-        $user->assignRole('admin');
+        $user->assignRole($role);
 
         return $user;
     }
 
     #[Test]
-    public function lists_ungrouped_recent_prompts_and_can_delete(): void
+    public function creates_prompt_group_in_selected_drag_order(): void
     {
-        $this->actingAs($this->admin());
-
-        $group = AiPromptGroup::query()->create(['name' => 'Grouped', 'sort_order' => 0]);
-        AiImagePrompt::query()->create([
-            'ai_prompt_group_id' => $group->id,
-            'prompt' => 'Grouped step',
-            'sort_order' => 0,
-            'last_used_at' => now(),
-        ]);
-        $recent = AiImagePrompt::query()->create([
-            'prompt' => 'Clean white background',
+        $first = AiImagePrompt::query()->create([
+            'prompt' => 'Remove background cleanly',
             'use_count' => 3,
+            'last_used_at' => now()->subHour(),
+        ]);
+
+        $second = AiImagePrompt::query()->create([
+            'prompt' => 'Add warm studio jewelry lighting',
+            'use_count' => 2,
             'last_used_at' => now(),
         ]);
 
-        Livewire::test(AdminAiRecentPrompts::class)
-            ->assertSee('Clean white background')
-            ->assertDontSee('Grouped step')
-            ->call('delete', $recent->id)
-            ->assertDontSee('Clean white background');
+        $component = Livewire::actingAs($this->adminUser())
+            ->test(AdminAiRecentPrompts::class)
+            ->set('groupName', 'Studio Polish')
+            ->set('groupDescription', '2-step jewelry polish')
+            ->call('createGroupFromOrderedPrompts', [$second->id, $first->id]);
 
-        $this->assertDatabaseMissing('ai_image_prompts', ['id' => $recent->id]);
-        $this->assertDatabaseHas('ai_image_prompts', ['prompt' => 'Grouped step']);
+        $group = AiPromptGroup::query()->where('name', 'Studio Polish')->first();
+        $this->assertNotNull($group);
+        $this->assertSame('2-step jewelry polish', $group->description);
+
+        $steps = AiImagePrompt::query()
+            ->where('ai_prompt_group_id', $group->id)
+            ->orderBy('sort_order')
+            ->pluck('prompt')
+            ->all();
+
+        $this->assertSame([
+            'Add warm studio jewelry lighting',
+            'Remove background cleanly',
+        ], $steps);
+
+        $component->assertRedirect(route('admin.ai-prompts.edit', $group));
+    }
+
+    #[Test]
+    public function validates_group_name_and_non_empty_selection(): void
+    {
+        Livewire::actingAs($this->adminUser())
+            ->test(AdminAiRecentPrompts::class)
+            ->set('groupName', '')
+            ->call('createGroupFromOrderedPrompts', [])
+            ->assertHasErrors(['groupName']);
+
+        $this->assertSame(0, AiPromptGroup::query()->count());
     }
 }

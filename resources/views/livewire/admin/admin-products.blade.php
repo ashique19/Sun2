@@ -25,6 +25,38 @@
     },
     clearAll() {
         this.selected = [];
+    },
+    dragId: null,
+    dragOverId: null,
+    startDrag(id, e) {
+        this.dragId = Number(id);
+        if (e && e.dataTransfer) {
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', String(id));
+        }
+    },
+    dropOn(targetId, pageIds) {
+        const fromId = Number(this.dragId);
+        const toId = Number(targetId);
+        this.dragId = null;
+        this.dragOverId = null;
+        if (!fromId || !toId || fromId === toId) return;
+        const list = (pageIds || []).map(Number);
+        const fromIdx = list.indexOf(fromId);
+        const toIdx = list.indexOf(toId);
+        if (fromIdx === -1 || toIdx === -1) return;
+        list.splice(fromIdx, 1);
+        list.splice(toIdx, 0, fromId);
+        $wire.reorderProducts(list);
+    },
+    moveProduct(id, delta, pageIds) {
+        const list = (pageIds || []).map(Number);
+        const idx = list.indexOf(Number(id));
+        const nextIdx = idx + delta;
+        if (idx === -1 || nextIdx < 0 || nextIdx >= list.length) return;
+        list.splice(idx, 1);
+        list.splice(nextIdx, 0, Number(id));
+        $wire.reorderProducts(list);
     }
 }">
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -264,15 +296,33 @@
         @forelse ($products as $product)
             @php $thumb = $product->images->first()?->path; @endphp
             <div wire:key="product-card-{{ $product->id }}"
-                :class="isSelected({{ $product->id }}) ? 'border-[#C9A227] ring-1 ring-[#C9A227]/30' : 'border-[#EFE7D6]'"
-                class="rounded-xl border bg-white p-3.5 transition">
+                draggable="true"
+                @dragstart="startDrag({{ $product->id }}, $event)"
+                @dragover.prevent="dragOverId = {{ $product->id }}"
+                @dragleave="if (dragOverId === {{ $product->id }}) dragOverId = null"
+                @drop.prevent="dropOn({{ $product->id }}, @js($pageProductIds))"
+                @dragend="dragId = null; dragOverId = null"
+                :class="[
+                    isSelected({{ $product->id }}) ? 'border-[#C9A227] ring-1 ring-[#C9A227]/30' : 'border-[#EFE7D6]',
+                    dragOverId === {{ $product->id }} && dragId !== {{ $product->id }} ? 'ring-2 ring-[#8F7218] bg-[#FAF6EF]/70' : 'bg-white',
+                    dragId === {{ $product->id }} ? 'opacity-50' : ''
+                ]"
+                class="rounded-xl border p-3.5 transition">
                 <div class="flex items-start gap-3">
-                    <div class="flex flex-col items-center gap-2 shrink-0">
-                        <input type="checkbox"
-                            @change="toggle({{ $product->id }})"
-                            :checked="isSelected({{ $product->id }})"
-                            aria-label="Select {{ $product->name }}"
-                            class="h-4 w-4 rounded border-[#E0D6C2] text-[#C9A227] focus:ring-[#C9A227]/40">
+                    <div class="flex flex-col items-center gap-1.5 shrink-0">
+                        <div class="flex items-center gap-1">
+                            <input type="checkbox"
+                                @change="toggle({{ $product->id }})"
+                                :checked="isSelected({{ $product->id }})"
+                                aria-label="Select {{ $product->name }}"
+                                class="h-4 w-4 rounded border-[#E0D6C2] text-[#C9A227] focus:ring-[#C9A227]/40">
+                            <button type="button" @click="moveProduct({{ $product->id }}, -1, @js($pageProductIds))"
+                                title="Move up" aria-label="Move {{ $product->name }} up"
+                                class="rounded border border-[#E7DFCF] bg-[#FAF6EF] px-1 py-0.5 text-[10px] leading-none text-[#5C564C] hover:border-[#C9A227] hover:text-[#7A6114]">↑</button>
+                            <button type="button" @click="moveProduct({{ $product->id }}, 1, @js($pageProductIds))"
+                                title="Move down" aria-label="Move {{ $product->name }} down"
+                                class="rounded border border-[#E7DFCF] bg-[#FAF6EF] px-1 py-0.5 text-[10px] leading-none text-[#5C564C] hover:border-[#C9A227] hover:text-[#7A6114]">↓</button>
+                        </div>
                         @if ($thumb)
                             <button type="button"
                                 x-on:click="$dispatch('open-product-image', { loading: true, imageUrl: {{ \Illuminate\Support\Js::from(\App\Support\StorefrontAssets::url($thumb)) }}, productName: {{ \Illuminate\Support\Js::from($product->name) }}, productUrl: {{ \Illuminate\Support\Js::from(route('admin.products.show', $product)) }}, linkLabel: 'View product details', linkTarget: '' })"
@@ -541,12 +591,26 @@
                 </thead>
                 <tbody class="divide-y divide-[#E7DFCF]">
                     @forelse ($products as $product)
-                        <tr wire:key="product-row-{{ $product->id }}" class="hover:bg-[#FAF6EF]/60">
+                        <tr wire:key="product-row-{{ $product->id }}"
+                            draggable="true"
+                            @dragstart="startDrag({{ $product->id }}, $event)"
+                            @dragover.prevent="dragOverId = {{ $product->id }}"
+                            @dragleave="if (dragOverId === {{ $product->id }}) dragOverId = null"
+                            @drop.prevent="dropOn({{ $product->id }}, @js($pageProductIds))"
+                            @dragend="dragId = null; dragOverId = null"
+                            :class="[
+                                dragOverId === {{ $product->id }} && dragId !== {{ $product->id }} ? 'bg-[#FAF6EF] ring-2 ring-inset ring-[#8F7218]' : 'hover:bg-[#FAF6EF]/60',
+                                dragId === {{ $product->id }} ? 'opacity-50' : ''
+                            ]"
+                            class="transition">
                             <td class="px-4 py-3 text-center">
-                                <input type="checkbox"
-                                    @change="toggle({{ $product->id }})"
-                                    :checked="isSelected({{ $product->id }})"
-                                    class="h-4 w-4 rounded border-[#E0D6C2] text-[#C9A227] focus:ring-[#C9A227]/40">
+                                <div class="flex items-center justify-center gap-2">
+                                    <span title="Drag to reorder" class="cursor-grab text-[#A09786] hover:text-[#7A6114] select-none" aria-hidden="true">⋮⋮</span>
+                                    <input type="checkbox"
+                                        @change="toggle({{ $product->id }})"
+                                        :checked="isSelected({{ $product->id }})"
+                                        class="h-4 w-4 rounded border-[#E0D6C2] text-[#C9A227] focus:ring-[#C9A227]/40">
+                                </div>
                             </td>
                             <td class="px-4 py-3">
                                 <div class="flex items-center gap-3">

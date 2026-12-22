@@ -1395,6 +1395,68 @@ class AdminProducts extends Component
         $product->tags()->toggle([$tagId]);
     }
 
+    /**
+     * Persist drag-and-drop ordering for the given product IDs on the current page.
+     *
+     * @param  list<int|string>  $orderedIds
+     */
+    public function reorderProducts(array $orderedIds): void
+    {
+        $ids = array_values(array_unique(array_filter(
+            array_map('intval', $orderedIds),
+            static fn (int $id): bool => $id > 0,
+        )));
+
+        if (count($ids) < 2) {
+            return;
+        }
+
+        $products = Product::query()
+            ->whereIn('id', $ids)
+            ->get(['id', 'display_order']);
+
+        if ($products->count() < 2) {
+            return;
+        }
+
+        $existingOrders = $products->pluck('display_order')->map(fn ($v): int => (int) $v)->sort()->values()->all();
+        $hasTies = count(array_unique($existingOrders)) < count($existingOrders);
+
+        if ($hasTies) {
+            // Normalize display_order across the current filtered scope so 0-ordered items on other pages don't jump ahead.
+            $scopeIds = $this->listFilters()
+                ->apply(Product::query())
+                ->when($this->tag !== '', fn ($q) => $q->whereHas('tags', fn ($t) => $t->where('product_tags.id', (int) $this->tag)))
+                ->orderBy('display_order')
+                ->orderByDesc('id')
+                ->pluck('id')
+                ->all();
+
+            foreach ($scopeIds as $idx => $scopeId) {
+                Product::query()->whereKey($scopeId)->update(['display_order' => ($idx + 1) * 10]);
+            }
+
+            $existingOrders = Product::query()
+                ->whereIn('id', $ids)
+                ->pluck('display_order')
+                ->map(fn ($v): int => (int) $v)
+                ->sort()
+                ->values()
+                ->all();
+        }
+
+        foreach ($ids as $index => $productId) {
+            if (! isset($existingOrders[$index])) {
+                continue;
+            }
+            Product::query()->whereKey($productId)->update([
+                'display_order' => $existingOrders[$index],
+            ]);
+        }
+
+        $this->message = 'Product order updated.';
+    }
+
     public function render()
     {
         $filters = $this->listFilters();

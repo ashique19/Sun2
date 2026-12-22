@@ -285,4 +285,33 @@
             @endforeach
         </div>
     </div>
+
+    {{-- Product Feeds (Google Merchant Center & Meta Catalog) --}}
+    <div class="rounded-xl border border-[#E7DFCF] bg-white p-4 sm:p-5">
+        <h2 class="text-sm font-semibold text-[#1E1E1E]">Product Feeds (Auto-Updating XML)</h2>
+        <p class="mt-0.5 text-xs text-[#6B6459]">Connect these feeds directly to Google Merchant Center (Free Listings) and Meta/Pinterest catalogs.</p>
+
+        <div class="mt-3 space-y-2.5 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#FAF6EF]/70 px-3 py-2">
+                <div class="min-w-0">
+                    <p class="font-medium text-[#1E1E1E]">Google Merchant Center</p>
+                    <p class="truncate font-mono text-[11px] text-[#5C564C]">{{ route('feeds.google-merchant') }}</p>
+                </div>
+                <a href="{{ route('feeds.google-merchant') }}" target="_blank" rel="noopener"
+                    class="shrink-0 rounded-lg border border-[#E0D6C2] bg-white px-2.5 py-1 text-xs font-medium text-[#7A6114] hover:border-[#8F7218]">
+                    Open XML
+                </a>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#FAF6EF]/70 px-3 py-2">
+                <div class="min-w-0">
+                    <p class="font-medium text-[#1E1E1E]">Meta / Pinterest Catalog</p>
+                    <p class="truncate font-mono text-[11px] text-[#5C564C]">{{ route('feeds.meta-catalog') }}</p>
+                </div>
+                <a href="{{ route('feeds.meta-catalog') }}" target="_blank" rel="noopener"
+                    class="shrink-0 rounded-lg border border-[#E0D6C2] bg-white px-2.5 py-1 text-xs font-medium text-[#7A6114] hover:border-[#8F7218]">
+                    Open XML
+                </a>
+            </div>
+        </div>
+    </div>
 </div>

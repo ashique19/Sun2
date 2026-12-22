@@ -16,6 +16,7 @@ use App\Http\Controllers\ProductFeedController;
 use App\Http\Controllers\ProductImageHashRebuildController;
 use App\Http\Controllers\RobotsController;
 use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\StorefrontSearchSuggestController;
 use App\Livewire\Admin\AdminAiPromptGroupEdit;
 use App\Livewire\Admin\AdminAiPromptGroups;
 use App\Livewire\Admin\AdminAiRecentPrompts;
@@ -153,6 +154,7 @@ Route::get('/category/{category:slug}', StorefrontCategory::class)->name('catego
 Route::get('/product/{product:slug}', StorefrontProduct::class)->name('product.show');
 Route::get('/shop', StorefrontShop::class)->name('shop');
 Route::get('/search', StorefrontSearch::class)->name('search');
+Route::get('/search/suggest', StorefrontSearchSuggestController::class)->name('search.suggest');
 Route::get('/cart', StorefrontCart::class)->name('cart');
 Route::get('/checkout', StorefrontCheckout::class)->name('checkout');
 Route::get('/checkout/confirmation/{order}', StorefrontOrderConfirmation::class)->name('checkout.confirmation');

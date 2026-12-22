@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\Bangla;
+use App\Support\StorefrontSearchExpander;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -198,18 +199,48 @@ class Product extends Model
             return $query;
         }
 
-        $like = '%'.$term.'%';
+        $tokenGroups = StorefrontSearchExpander::expandTokens($term);
         $priceDigits = preg_replace('/[^\d.]/', '', $term);
+        $isPureNumber = $includePrice && $priceDigits !== '' && is_numeric($priceDigits) && preg_match('/^[\d.,৳\s]+$/u', $term) === 1;
 
-        return $query->where(function (Builder $q) use ($like, $priceDigits, $includePrice) {
-            $q->where('name', 'like', $like)
-                ->orWhere('sku', 'like', $like);
+        if ($isPureNumber) {
+            $price = (float) $priceDigits;
+            $like = '%'.$term.'%';
 
-            if ($includePrice && $priceDigits !== '' && is_numeric($priceDigits)) {
-                $price = (float) $priceDigits;
-
-                $q->orWhere('price', $price)
+            return $query->where(function (Builder $q) use ($like, $price, $priceDigits): void {
+                $q->where('name', 'like', $like)
+                    ->orWhere('sku', 'like', $like)
+                    ->orWhere('price', $price)
                     ->orWhereRaw('CAST(price AS CHAR) LIKE ?', ['%'.$priceDigits.'%']);
+            });
+        }
+
+        return $query->where(function (Builder $outer) use ($tokenGroups): void {
+            foreach ($tokenGroups as $variants) {
+                $outer->where(function (Builder $q) use ($variants): void {
+                    foreach ($variants as $variant) {
+                        $like = '%'.$variant.'%';
+                        $q->orWhere('name', 'like', $like)
+                            ->orWhere('sku', 'like', $like)
+                            ->orWhere('slug', 'like', $like);
+                    }
+
+                    $q->orWhereHas('category', function (Builder $catQ) use ($variants): void {
+                        $catQ->where(function (Builder $inner) use ($variants): void {
+                            foreach ($variants as $variant) {
+                                $inner->orWhere('name', 'like', '%'.$variant.'%');
+                            }
+                        });
+                    })->orWhereHas('tags', function (Builder $tagQ) use ($variants): void {
+                        $tagQ->where(function (Builder $inner) use ($variants): void {
+                            foreach ($variants as $variant) {
+                                $like = '%'.$variant.'%';
+                                $inner->orWhere('name', 'like', $like)
+                                    ->orWhere('slug', 'like', $like);
+                            }
+                        });
+                    });
+                });
             }
         });
     }

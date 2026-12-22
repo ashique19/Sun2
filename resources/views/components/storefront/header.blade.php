@@ -18,10 +18,54 @@
                  decoding="async">
         </a>
 
-        <form action="{{ route('shop') }}" method="get" class="flex-1 flex justify-center min-w-0 max-w-sm sm:max-w-md">
-            <input type="search" name="q" value="{{ $query }}"
+        <form action="{{ route('shop') }}" method="get"
+            class="relative flex-1 flex justify-center min-w-0 max-w-sm sm:max-w-md"
+            x-data="{
+                q: @js((string) $query),
+                items: [],
+                open: false,
+                loading: false,
+                async fetchSuggestions() {
+                    const term = this.q.trim();
+                    if (term.length < 2) { this.items = []; this.open = false; return; }
+                    this.loading = true;
+                    try {
+                        const res = await fetch(@js(route('search.suggest')) + '?q=' + encodeURIComponent(term), { headers: { 'Accept': 'application/json' } });
+                        const data = await res.json();
+                        this.items = Array.isArray(data.items) ? data.items : [];
+                        this.open = this.items.length > 0;
+                    } catch (e) { this.items = []; this.open = false; }
+                    finally { this.loading = false; }
+                }
+            }"
+            @click.outside="open = false"
+            @keydown.escape.window="open = false">
+            <input type="search" name="q" x-model="q"
+                @input.debounce.250ms="fetchSuggestions()"
+                @focus="if (items.length) open = true"
+                autocomplete="off"
                 placeholder="{{ __('storefront.search_placeholder') }}"
                 class="w-full max-w-[14rem] sm:max-w-xs md:max-w-sm rounded-full border border-[#E0D6C2] bg-white px-3.5 py-1.5 text-sm focus:border-[#8F7218] focus:outline-none focus:ring-1 focus:ring-[#8F7218]">
+            <div x-show="open" x-cloak
+                class="absolute left-0 right-0 top-full z-50 mt-1.5 overflow-hidden rounded-xl border border-[#E7DFCF] bg-white shadow-xl">
+                <ul class="divide-y divide-[#EFE7D6]">
+                    <template x-for="item in items" :key="item.id">
+                        <li>
+                            <a :href="item.url" class="flex items-center gap-3 px-3 py-2 hover:bg-[#FAF6EF]">
+                                <img x-show="item.thumb" :src="item.thumb" alt="" class="h-10 w-10 shrink-0 rounded-lg border border-[#EFE7D6] object-cover bg-[#FAF6EF]">
+                                <div class="min-w-0 flex-1">
+                                    <p class="truncate text-xs font-medium text-[#1E1E1E]" x-text="item.name"></p>
+                                    <p class="truncate text-[11px] text-[#8C8474]" x-text="item.category"></p>
+                                </div>
+                                <span class="shrink-0 text-xs font-semibold tabular-nums text-[#7A6114]" x-text="item.price"></span>
+                            </a>
+                        </li>
+                    </template>
+                </ul>
+                <button type="submit" class="block w-full border-t border-[#EFE7D6] bg-[#FAF6EF]/60 px-3 py-2 text-center text-xs font-semibold text-[#7A6114] hover:bg-[#FAF6EF]">
+                    View all results →
+                </button>
+            </div>
         </form>
 
         <div class="flex items-center gap-2 sm:gap-3 text-[#1E1E1E] shrink-0 ml-auto">
@@ -160,19 +204,59 @@
         <form
             action="{{ route('shop') }}"
             method="get"
-            class="w-full"
+            class="relative w-full"
             x-show="searchOpen"
             x-cloak
             x-transition.opacity.duration.150ms
+            x-data="{
+                q: @js((string) $query),
+                items: [],
+                open: false,
+                async fetchSuggestions() {
+                    const term = this.q.trim();
+                    if (term.length < 2) { this.items = []; this.open = false; return; }
+                    try {
+                        const res = await fetch(@js(route('search.suggest')) + '?q=' + encodeURIComponent(term), { headers: { 'Accept': 'application/json' } });
+                        const data = await res.json();
+                        this.items = Array.isArray(data.items) ? data.items : [];
+                        this.open = this.items.length > 0;
+                    } catch (e) { this.items = []; this.open = false; }
+                }
+            }"
+            @click.outside="open = false"
+            @keydown.escape.window="open = false"
         >
             <input
                 type="search"
                 name="q"
-                value="{{ $query }}"
+                x-model="q"
+                @input.debounce.250ms="fetchSuggestions()"
+                @focus="if (items.length) open = true"
+                autocomplete="off"
                 x-ref="mobileSearch"
                 placeholder="{{ __('storefront.search_placeholder') }}"
                 class="w-full rounded-full border border-[#E0D6C2] bg-white px-3.5 py-1 text-sm leading-tight focus:border-[#8F7218] focus:outline-none focus:ring-1 focus:ring-[#8F7218]"
             >
+            <div x-show="open" x-cloak
+                class="absolute left-0 right-0 top-full z-50 mt-1.5 overflow-hidden rounded-xl border border-[#E7DFCF] bg-white shadow-xl">
+                <ul class="divide-y divide-[#EFE7D6]">
+                    <template x-for="item in items" :key="'m-' + item.id">
+                        <li>
+                            <a :href="item.url" class="flex items-center gap-2.5 px-3 py-2 hover:bg-[#FAF6EF]">
+                                <img x-show="item.thumb" :src="item.thumb" alt="" class="h-9 w-9 shrink-0 rounded-lg border border-[#EFE7D6] object-cover bg-[#FAF6EF]">
+                                <div class="min-w-0 flex-1">
+                                    <p class="truncate text-xs font-medium text-[#1E1E1E]" x-text="item.name"></p>
+                                    <p class="truncate text-[11px] text-[#8C8474]" x-text="item.category"></p>
+                                </div>
+                                <span class="shrink-0 text-xs font-semibold tabular-nums text-[#7A6114]" x-text="item.price"></span>
+                            </a>
+                        </li>
+                    </template>
+                </ul>
+                <button type="submit" class="block w-full border-t border-[#EFE7D6] bg-[#FAF6EF]/60 px-3 py-2 text-center text-xs font-semibold text-[#7A6114]">
+                    View all results →
+                </button>
+            </div>
         </form>
     </div>
 </header>

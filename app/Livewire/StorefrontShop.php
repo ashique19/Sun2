@@ -30,6 +30,12 @@ class StorefrontShop extends Component
     #[Url(as: 'tags')]
     public array $selectedTags = [];
 
+    #[Url(as: 'min')]
+    public string $minPrice = '';
+
+    #[Url(as: 'max')]
+    public string $maxPrice = '';
+
     public function updatedQ(): void
     {
         $this->resetPage();
@@ -41,6 +47,16 @@ class StorefrontShop extends Component
     }
 
     public function updatedInStockOnly(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedMinPrice(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedMaxPrice(): void
     {
         $this->resetPage();
     }
@@ -69,6 +85,8 @@ class StorefrontShop extends Component
         $this->q = '';
         $this->inStockOnly = false;
         $this->selectedTags = [];
+        $this->minPrice = '';
+        $this->maxPrice = '';
         $this->sort = 'featured';
         $this->resetPage();
     }
@@ -91,7 +109,9 @@ class StorefrontShop extends Component
             ])
             ->published()
             ->when($this->q !== '', fn ($q) => $q->searchTerm($this->q))
-            ->when($this->inStockOnly, fn ($q) => $q->where('stock_quantity', '>', 0));
+            ->when($this->inStockOnly, fn ($q) => $q->where('stock_quantity', '>', 0))
+            ->when(is_numeric($this->minPrice) && (float) $this->minPrice >= 0, fn ($q) => $q->where('price', '>=', (float) $this->minPrice))
+            ->when(is_numeric($this->maxPrice) && (float) $this->maxPrice >= 0, fn ($q) => $q->where('price', '<=', (float) $this->maxPrice));
 
         if ($this->selectedTags !== []) {
             $selectedByGroup = ProductTag::query()
@@ -122,7 +142,7 @@ class StorefrontShop extends Component
             ->get(['id', 'group', 'name', 'slug'])
             ->groupBy('group');
 
-        $isFaceted = $this->q !== '' || $this->sort !== 'featured' || $this->inStockOnly || $this->selectedTags !== [];
+        $isFaceted = $this->q !== '' || $this->sort !== 'featured' || $this->inStockOnly || $this->selectedTags !== [] || $this->minPrice !== '' || $this->maxPrice !== '';
 
         return view('livewire.storefront-shop', [
             'products' => $products,

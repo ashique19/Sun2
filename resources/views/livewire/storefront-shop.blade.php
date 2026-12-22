@@ -17,13 +17,26 @@
                 </h1>
                 <p class="mt-1 text-sm text-[#5C564C]">{{ __('storefront.products_count', ['count' => $products->total()]) }}</p>
             </div>
-            <div class="flex flex-wrap items-center gap-3">
+            <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
+                <div class="flex items-center gap-1.5">
+                    <input type="number" min="0" step="50" inputmode="numeric"
+                        wire:model.live.debounce.400ms="minPrice"
+                        placeholder="Min ৳"
+                        aria-label="Minimum price"
+                        class="w-24 rounded-full border border-[#E0D6C2] bg-white px-3 py-1.5 text-xs sm:text-sm tabular-nums focus:border-[#8F7218] focus:outline-none focus:ring-1 focus:ring-[#8F7218]">
+                    <span class="text-xs text-[#8C8474]">–</span>
+                    <input type="number" min="0" step="50" inputmode="numeric"
+                        wire:model.live.debounce.400ms="maxPrice"
+                        placeholder="Max ৳"
+                        aria-label="Maximum price"
+                        class="w-24 rounded-full border border-[#E0D6C2] bg-white px-3 py-1.5 text-xs sm:text-sm tabular-nums focus:border-[#8F7218] focus:outline-none focus:ring-1 focus:ring-[#8F7218]">
+                </div>
                 <label class="inline-flex items-center gap-2 text-sm text-[#6B6459] cursor-pointer select-none">
                     <input type="checkbox" wire:model.live="inStockOnly"
                         class="rounded border-[#E0D6C2] text-[#7A6114] focus:ring-[#8F7218]">
                     {{ __('storefront.in_stock_only') }}
                 </label>
-                @if (! empty($inStockOnly) || ! empty($selectedTags) || $q !== '' || $sort !== 'featured')
+                @if (! empty($inStockOnly) || ! empty($selectedTags) || $q !== '' || $sort !== 'featured' || $minPrice !== '' || $maxPrice !== '')
                     <button type="button" wire:click="clearFilters"
                         class="text-sm text-[#7A6114] hover:underline">
                         {{ __('storefront.clear_filters') }}

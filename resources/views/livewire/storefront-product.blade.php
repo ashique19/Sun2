@@ -109,21 +109,21 @@
                 @endif
 
                 {{-- Buy controls sit above the description so they are visible on small screens --}}
-                <div class="mt-6 flex flex-wrap items-center gap-3">
-                    <div class="flex items-center rounded-full border border-[#E0D6C2] overflow-hidden bg-white">
+                <div class="mt-6 flex flex-nowrap items-center gap-2 sm:gap-3">
+                    <div class="flex shrink-0 items-center rounded-full border border-[#E0D6C2] overflow-hidden bg-white">
                         <button type="button" wire:click="$set('quantity', max(1, quantity - 1))"
-                            class="px-3 py-2.5 hover:bg-[#F1EADB]" aria-label="-">−</button>
-                        <span class="px-4 py-2.5 text-sm font-medium min-w-[2.5rem] text-center">{{ $quantity }}</span>
+                            class="px-2.5 sm:px-3 py-2.5 hover:bg-[#F1EADB]" aria-label="-">−</button>
+                        <span class="px-2 sm:px-4 py-2.5 text-sm font-medium min-w-[1.75rem] sm:min-w-[2.5rem] text-center tabular-nums">{{ $quantity }}</span>
                         <button type="button" wire:click="$set('quantity', quantity + 1)"
-                            class="px-3 py-2.5 hover:bg-[#F1EADB]" aria-label="+">+</button>
+                            class="px-2.5 sm:px-3 py-2.5 hover:bg-[#F1EADB]" aria-label="+">+</button>
                     </div>
                     <button type="button" wire:click="addToCart"
                         @disabled(! $product->isInStock())
-                        class="flex-1 min-w-[10rem] rounded-full bg-[#8F7218] px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#7A6114] transition disabled:opacity-50 disabled:cursor-not-allowed">
+                        class="min-w-0 flex-1 rounded-full bg-[#8F7218] px-4 sm:px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#7A6114] transition disabled:opacity-50 disabled:cursor-not-allowed truncate">
                         {{ __('storefront.add_to_cart') }}
                     </button>
                     <button type="button" wire:click="toggleWishlist"
-                        class="inline-flex items-center gap-2 rounded-full border border-[#E0D6C2] bg-white px-4 py-3 text-sm hover:bg-[#FAF6EF] transition"
+                        class="inline-flex h-11 w-11 shrink-0 items-center justify-center gap-2 rounded-full border border-[#E0D6C2] bg-white text-sm hover:bg-[#FAF6EF] transition sm:h-auto sm:w-auto sm:px-4 sm:py-3"
                         title="{{ $isWishlisted ? __('storefront.saved') : __('storefront.save') }}">
                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="{{ $isWishlisted ? 'currentColor' : 'none' }}" aria-hidden="true" class="{{ $isWishlisted ? 'text-[#7A6114]' : 'text-[#6B6459]' }}">
                             <path stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M12 20s-7-4.35-7-9.2A3.8 3.8 0 0 1 12 7.5a3.8 3.8 0 0 1 7 3.3C19 15.65 12 20 12 20Z"/>

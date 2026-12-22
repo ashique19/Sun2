@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin;
 
+use App\Services\Seo\GoogleSearchConsoleService;
 use App\Services\Seo\SeoAuditService;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -16,6 +17,10 @@ class AdminSeo extends Component
     public ?string $pageSpeedError = null;
 
     public ?string $pageSpeedMessage = null;
+
+    public ?string $gscError = null;
+
+    public ?string $gscMessage = null;
 
     public function mount(): void
     {
@@ -68,7 +73,20 @@ class AdminSeo extends Component
         }
     }
 
-    public function render(SeoAuditService $audit)
+    public function syncSearchConsole(GoogleSearchConsoleService $gsc): void
+    {
+        $this->gscError = null;
+        $this->gscMessage = null;
+
+        try {
+            $gsc->sync(28);
+            $this->gscMessage = 'Google Search Console data synced (last 28 days).';
+        } catch (\Throwable $e) {
+            $this->gscError = $e->getMessage();
+        }
+    }
+
+    public function render(SeoAuditService $audit, GoogleSearchConsoleService $gsc)
     {
         $summary = $audit->summary();
         $issues = $audit->issues($this->issueFilter, 40);
@@ -78,6 +96,9 @@ class AdminSeo extends Component
             'summary' => $summary,
             'issues' => $issues,
             'pageSpeed' => $pageSpeed,
+            'gscConfigured' => $gsc->isConfigured(),
+            'gscData' => $gsc->cached(),
+            'gscCredentialsPath' => $gsc->credentialsPath(),
         ])->title('SEO Analysis — Admin');
     }
 }

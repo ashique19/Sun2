@@ -106,4 +106,56 @@ class AdminSeoPageTest extends TestCase
             ->assertSee('98')
             ->assertSee('1.8 s');
     }
+
+    public function test_admin_can_sync_google_search_console_data(): void
+    {
+        $admin = $this->adminUser();
+
+        $keyResource = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
+        openssl_pkey_export($keyResource, $privateKeyPem);
+
+        $credsPath = storage_path('app/test-gsc-creds.json');
+        file_put_contents($credsPath, json_encode([
+            'client_email' => 'seo-bot@test-project.iam.gserviceaccount.com',
+            'private_key' => $privateKeyPem,
+        ], JSON_THROW_ON_ERROR));
+
+        config()->set('services.google.search_console_site_url', 'sc-domain:sundoritoma.com');
+        config()->set('services.google.search_console_credentials', $credsPath);
+
+        Http::fake([
+            'https://oauth2.googleapis.com/token' => Http::response([
+                'access_token' => 'fake-gsc-token',
+            ], 200),
+            'https://www.googleapis.com/webmasters/v3/sites/*/searchAnalytics/query' => Http::sequence()
+                ->push([
+                    'rows' => [
+                        ['clicks' => 420, 'impressions' => 12500, 'ctr' => 0.0336, 'position' => 11.4],
+                    ],
+                ], 200)
+                ->push([
+                    'rows' => [
+                        ['keys' => ['handmade jhumka bd'], 'clicks' => 85, 'impressions' => 1400, 'ctr' => 0.0607, 'position' => 6.2],
+                    ],
+                ], 200)
+                ->push([
+                    'rows' => [
+                        ['keys' => ['https://sundoritoma.com/product/brass-jhumka'], 'clicks' => 70, 'impressions' => 980, 'ctr' => 0.0714, 'position' => 5.1],
+                    ],
+                ], 200),
+        ]);
+
+        try {
+            Livewire::actingAs($admin)
+                ->test(AdminSeo::class)
+                ->call('syncSearchConsole')
+                ->assertSee('Google Search Console data synced (last 28 days).')
+                ->assertSee('420')
+                ->assertSee('12,500')
+                ->assertSee('handmade jhumka bd')
+                ->assertSee('https://sundoritoma.com/product/brass-jhumka');
+        } finally {
+            @unlink($credsPath);
+        }
+    }
 }

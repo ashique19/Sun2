@@ -124,6 +124,100 @@
         @endif
     </div>
 
+    {{-- Google Search Console (Last 28 Days) --}}
+    <div class="rounded-xl border border-[#E7DFCF] bg-white p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h2 class="text-sm font-semibold text-[#1E1E1E]">Google Search Console (Last 28 Days)</h2>
+                <p class="text-xs text-[#6B6459]">
+                    Real Google Search clicks, impressions, CTR, average position, top queries &amp; landing pages.
+                </p>
+            </div>
+            @if ($gscConfigured)
+                <button type="button" wire:click="syncSearchConsole" wire:loading.attr="disabled" wire:target="syncSearchConsole"
+                    class="inline-flex items-center gap-1.5 rounded-lg bg-[#8F7218] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#7A6114] disabled:opacity-50">
+                    <span wire:loading.remove wire:target="syncSearchConsole">Sync Now</span>
+                    <span wire:loading wire:target="syncSearchConsole">Syncing…</span>
+                </button>
+            @endif
+        </div>
+
+        @if ($gscError)
+            <p class="mt-2 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">{{ $gscError }}</p>
+        @endif
+        @if ($gscMessage)
+            <p class="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-700">{{ $gscMessage }}</p>
+        @endif
+
+        @if (! $gscConfigured)
+            <div class="mt-3 rounded-lg border border-dashed border-[#DFD5C2] bg-[#FAF6EF]/50 p-3 text-xs text-[#5C564C]">
+                <p class="font-medium text-[#1E1E1E]">Connect Google Search Console (3-minute setup):</p>
+                <ol class="mt-1.5 list-decimal space-y-1 pl-4">
+                    <li>Create a Google Cloud Service Account with the <strong>Google Search Console API</strong> enabled and download its JSON key.</li>
+                    <li>Upload the JSON file to <code class="rounded bg-white px-1 py-0.5 text-[11px]">storage/app/google-search-console.json</code> and set <code class="rounded bg-white px-1 py-0.5 text-[11px]">GOOGLE_SEARCH_CONSOLE_SITE_URL=sc-domain:sundoritoma.com</code> in <code class="rounded bg-white px-1 py-0.5 text-[11px]">.env</code>.</li>
+                    <li>In Google Search Console → Settings → Users and permissions, add the service account email as a <strong>Restricted (Read-only)</strong> user.</li>
+                </ol>
+            </div>
+        @elseif ($gscData)
+            <div class="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                <div class="rounded-lg border border-[#ECE4D4] bg-[#FAF6EF]/40 p-3">
+                    <p class="text-[10px] uppercase tracking-wider text-[#6B6459]">Clicks</p>
+                    <p class="mt-0.5 text-xl font-bold text-[#1E1E1E]">{{ number_format($gscData['totals']['clicks'] ?? 0) }}</p>
+                </div>
+                <div class="rounded-lg border border-[#ECE4D4] bg-[#FAF6EF]/40 p-3">
+                    <p class="text-[10px] uppercase tracking-wider text-[#6B6459]">Impressions</p>
+                    <p class="mt-0.5 text-xl font-bold text-[#1E1E1E]">{{ number_format($gscData['totals']['impressions'] ?? 0) }}</p>
+                </div>
+                <div class="rounded-lg border border-[#ECE4D4] bg-[#FAF6EF]/40 p-3">
+                    <p class="text-[10px] uppercase tracking-wider text-[#6B6459]">Avg CTR</p>
+                    <p class="mt-0.5 text-xl font-bold text-[#1E1E1E]">{{ $gscData['totals']['ctr'] ?? 0 }}%</p>
+                </div>
+                <div class="rounded-lg border border-[#ECE4D4] bg-[#FAF6EF]/40 p-3">
+                    <p class="text-[10px] uppercase tracking-wider text-[#6B6459]">Avg Position</p>
+                    <p class="mt-0.5 text-xl font-bold text-[#1E1E1E]">{{ $gscData['totals']['position'] ?? 0 }}</p>
+                </div>
+            </div>
+
+            <div class="mt-4 grid gap-4 md:grid-cols-2">
+                <div>
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-[#6B6459]">Top Search Queries</h3>
+                    <div class="mt-2 divide-y divide-[#ECE4D4] text-xs">
+                        @forelse ($gscData['queries'] ?? [] as $row)
+                            <div class="flex items-center justify-between gap-2 py-1.5">
+                                <span class="min-w-0 truncate text-[#1E1E1E]">{{ $row['query'] }}</span>
+                                <span class="shrink-0 text-[11px] text-[#6B6459]">
+                                    <strong class="text-[#1E1E1E]">{{ $row['clicks'] }}</strong> clicks · {{ $row['impressions'] }} imp · #{{ $row['position'] }}
+                                </span>
+                            </div>
+                        @empty
+                            <p class="py-3 text-[#6B6459]">No query data yet.</p>
+                        @endforelse
+                    </div>
+                </div>
+                <div>
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-[#6B6459]">Top Landing Pages</h3>
+                    <div class="mt-2 divide-y divide-[#ECE4D4] text-xs">
+                        @forelse ($gscData['pages'] ?? [] as $row)
+                            <div class="flex items-center justify-between gap-2 py-1.5">
+                                <span class="min-w-0 truncate text-[#1E1E1E]">{{ $row['page'] }}</span>
+                                <span class="shrink-0 text-[11px] text-[#6B6459]">
+                                    <strong class="text-[#1E1E1E]">{{ $row['clicks'] }}</strong> clicks · {{ $row['impressions'] }} imp
+                                </span>
+                            </div>
+                        @empty
+                            <p class="py-3 text-[#6B6459]">No page data yet.</p>
+                        @endforelse
+                    </div>
+                </div>
+            </div>
+            <p class="mt-2 text-[11px] text-[#6B6459]">
+                Window: {{ $gscData['start_date'] ?? '' }} to {{ $gscData['end_date'] ?? '' }} · Synced {{ $gscData['synced_at'] ?? '' }}
+            </p>
+        @else
+            <p class="mt-3 text-xs text-[#6B6459]">Connected! Click <strong>Sync Now</strong> to pull the last 28 days of Google Search data.</p>
+        @endif
+    </div>
+
     {{-- Actionable Issues List --}}
     <div class="rounded-xl border border-[#E7DFCF] bg-white p-4 sm:p-5">
         <h2 class="text-sm font-semibold text-[#1E1E1E]">Actionable SEO Issues</h2>

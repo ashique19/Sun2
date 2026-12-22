@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\Seo\GoogleSearchConsoleService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -40,3 +41,10 @@ Schedule::command('inbox:poll-delivery-failures')
 Schedule::command('products:generate-seo --limit=5')
     ->everyMinute()
     ->withoutOverlapping();
+
+Schedule::call(function (): void {
+    $gsc = app(GoogleSearchConsoleService::class);
+    if ($gsc->isConfigured()) {
+        $gsc->sync(28);
+    }
+})->dailyAt('04:15')->name('seo:sync-search-console')->withoutOverlapping();

@@ -41,6 +41,7 @@ use App\Livewire\Admin\AdminCourierEdit;
 use App\Livewire\Admin\AdminCouriers;
 use App\Livewire\Admin\AdminCustomerShow;
 use App\Livewire\Admin\AdminDashboard;
+use App\Livewire\Admin\AdminDesignStudio;
 use App\Livewire\Admin\AdminExpenses;
 use App\Livewire\Admin\AdminHeroSlideEdit;
 use App\Livewire\Admin\AdminHeroSlides;
@@ -305,6 +306,7 @@ Route::middleware(['auth', 'role:admin|dev|moderator'])->prefix('admin')->name('
         Route::get('/categories/create', AdminCategoryEdit::class)->name('categories.create');
         Route::get('/categories/{category}/edit', AdminCategoryEdit::class)->name('categories.edit');
         Route::get('/materials', AdminMaterials::class)->name('materials');
+        Route::get('/design-studio', AdminDesignStudio::class)->name('design-studio');
         Route::get('/tags', AdminProductTags::class)->name('tags');
         Route::get('/materials/create', AdminMaterialEdit::class)->name('materials.create');
         Route::get('/materials/{material}/edit', AdminMaterialEdit::class)->name('materials.edit');

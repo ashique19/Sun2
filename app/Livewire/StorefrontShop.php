@@ -143,6 +143,9 @@ class StorefrontShop extends Component
             ->groupBy('group');
 
         $isFaceted = $this->q !== '' || $this->sort !== 'featured' || $this->inStockOnly || $this->selectedTags !== [] || $this->minPrice !== '' || $this->maxPrice !== '';
+        $seoCanonical = (! $isFaceted && $products->currentPage() > 1)
+            ? route('shop', ['page' => $products->currentPage()])
+            : route('shop');
 
         return view('livewire.storefront-shop', [
             'products' => $products,
@@ -156,7 +159,7 @@ class StorefrontShop extends Component
                         ? 'Search results for “'.$this->q.'” at Sundoritoma.'
                         : 'Browse high-quality handmade jewellery from Sundoritoma. Cash on delivery and home delivery all over Bangladesh.',
                 ),
-                'seoCanonical' => route('shop'),
+                'seoCanonical' => $seoCanonical,
                 'seoType' => 'website',
                 'seoRobots' => $isFaceted ? 'noindex, follow' : null,
             ]);

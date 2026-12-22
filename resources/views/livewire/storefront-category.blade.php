@@ -1,6 +1,4 @@
 <x-storefront.shell>
-    <x-seo.json-ld :data="\App\Support\JsonLd::categoryBreadcrumb($category)" />
-
     <div class="mx-auto max-w-6xl px-4 py-4">
         <div class="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <nav class="min-w-0 text-xs text-[#5C564C]" aria-label="Breadcrumb">

@@ -13,9 +13,6 @@
         $descriptionHtml = \App\Support\ProductDescriptionHtml::forStorefront($product);
     @endphp
 
-    <x-seo.json-ld :data="\App\Support\JsonLd::product($product)" />
-    <x-seo.json-ld :data="\App\Support\JsonLd::productBreadcrumb($product)" />
-
     <div class="mx-auto max-w-6xl px-4 py-4 pb-24 lg:pb-0">
         <div class="mb-2 flex items-center gap-2 md:mb-4 md:block">
             <nav class="min-w-0 flex-1 text-xs text-[#5C564C] md:mb-4" aria-label="Breadcrumb">

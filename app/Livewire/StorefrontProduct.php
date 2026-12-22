@@ -6,6 +6,7 @@ use App\Models\Product;
 use App\Models\ProductReview;
 use App\Services\Storefront\CartService;
 use App\Services\Storefront\WishlistService;
+use App\Support\JsonLd;
 use App\Support\ProductDescriptionHtml;
 use App\Support\Seo;
 use App\Support\StorefrontAssets;
@@ -166,6 +167,18 @@ class StorefrontProduct extends Component
                 ->get();
         }
 
+        $primaryPath = $this->product->primaryImagePath();
+        $preloadImage = $primaryPath
+            ? (StorefrontAssets::mediumUrl($primaryPath) ?? StorefrontAssets::url($primaryPath))
+            : null;
+        $preloadSrcset = $primaryPath
+            ? StorefrontAssets::srcset($primaryPath, [
+                'xs' => 480,
+                'sm' => 800,
+                'md' => 1200,
+            ])
+            : null;
+
         return view('livewire.storefront-product', [
             'relatedProducts' => $relatedProducts,
         ])
@@ -183,6 +196,12 @@ class StorefrontProduct extends Component
                 'seoType' => 'product',
                 'seoPriceAmount' => number_format((float) $this->product->price, 2, '.', ''),
                 'seoPriceCurrency' => 'BDT',
+                'seoJsonLd' => [
+                    JsonLd::product($this->product),
+                    JsonLd::productBreadcrumb($this->product),
+                ],
+                'seoPreloadImage' => $preloadImage,
+                'seoPreloadImageSrcset' => $preloadSrcset,
             ]);
     }
 }

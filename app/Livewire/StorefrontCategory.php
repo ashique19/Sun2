@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductTag;
+use App\Support\JsonLd;
 use App\Support\ProductTagGroups;
 use App\Support\Seo;
 use App\Support\StorefrontAssets;
@@ -120,6 +121,7 @@ class StorefrontCategory extends Component
                 'seoRobots' => ($this->sort !== 'featured' || $this->inStockOnly || $this->selectedTags !== [])
                     ? 'noindex, follow'
                     : null,
+                'seoJsonLd' => [JsonLd::categoryBreadcrumb($this->category)],
             ]);
     }
 

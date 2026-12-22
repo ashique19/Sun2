@@ -25,6 +25,16 @@ return [
     'whatsapp_url' => 'https://wa.me/8801880001255',
     'whatsapp_display' => '01880001255',
 
+    'same_as' => array_values(array_filter([
+        'https://www.facebook.com/sundoritoma.com.bd',
+        env('SEO_INSTAGRAM_URL'),
+        env('SEO_PINTEREST_URL'),
+        env('SEO_YOUTUBE_URL'),
+        env('SEO_TIKTOK_URL'),
+    ])),
+
+    'pinterest_domain_verify' => env('PINTEREST_DOMAIN_VERIFY', ''),
+
     /*
     |--------------------------------------------------------------------------
     | Routes that should not be indexed

@@ -22,9 +22,17 @@ class JsonLd
                 'addressLocality' => config('seo.organization.address_locality'),
                 'addressCountry' => config('seo.organization.address_country'),
             ],
-            'sameAs' => [
-                'https://www.facebook.com/sundoritoma.com.bd',
+            'areaServed' => 'BD',
+            'contactPoint' => [
+                '@type' => 'ContactPoint',
+                'telephone' => config('seo.organization.telephone'),
+                'contactType' => 'customer service',
+                'areaServed' => 'BD',
+                'availableLanguage' => ['bn', 'en'],
             ],
+            'sameAs' => config('seo.same_as', [
+                'https://www.facebook.com/sundoritoma.com.bd',
+            ]),
             'description' => config('seo.default_description'),
         ];
     }

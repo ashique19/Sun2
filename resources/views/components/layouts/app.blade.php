@@ -34,6 +34,12 @@
     @if ($seoPriceAmount !== null)
         <meta property="product:price:amount" content="{{ $seoPriceAmount }}">
         <meta property="product:price:currency" content="{{ $seoPriceCurrency }}">
+        @if (! empty($seoAvailability))
+            <meta property="product:availability" content="{{ $seoAvailability }}">
+        @endif
+    @endif
+    @if (filled(config('seo.pinterest_domain_verify')))
+        <meta name="p:domain_verify" content="{{ config('seo.pinterest_domain_verify') }}">
     @endif
 
     <meta name="twitter:card" content="{{ config('seo.twitter_card') }}">

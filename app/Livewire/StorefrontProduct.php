@@ -196,6 +196,7 @@ class StorefrontProduct extends Component
                 'seoType' => 'product',
                 'seoPriceAmount' => number_format((float) $this->product->price, 2, '.', ''),
                 'seoPriceCurrency' => 'BDT',
+                'seoAvailability' => $this->product->isInStock() ? 'instock' : 'oos',
                 'seoJsonLd' => [
                     JsonLd::product($this->product),
                     JsonLd::productBreadcrumb($this->product),

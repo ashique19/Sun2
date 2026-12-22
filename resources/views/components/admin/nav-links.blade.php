@@ -216,6 +216,10 @@
                 class="{{ $linkBase }} {{ $linkPadSm }} {{ request()->routeIs('admin.reports.sales-by-month') ? $active : $inactive }}">
                 Sales by Month
             </a>
+            <a href="{{ route('admin.seo') }}" wire:navigate {!! $click !!}
+                class="{{ $linkBase }} {{ $linkPadSm }} {{ request()->routeIs('admin.seo') ? $active : $inactive }}">
+                SEO Analysis
+            </a>
             <a href="{{ route('admin.sitemap') }}" wire:navigate {!! $click !!}
                 class="{{ $linkBase }} {{ $linkPadSm }} {{ request()->routeIs('admin.sitemap') ? $active : $inactive }}">
                 Sitemap
@@ -257,6 +261,10 @@
                 <a href="{{ route('admin.reports.sales-by-month') }}" wire:navigate
                     class="block rounded-lg px-3 {{ $linkPadSm }} {{ request()->routeIs('admin.reports.sales-by-month') ? $active : $inactive }}">
                     Sales by Month
+                </a>
+                <a href="{{ route('admin.seo') }}" wire:navigate
+                    class="block rounded-lg px-3 {{ $linkPadSm }} {{ request()->routeIs('admin.seo') ? $active : $inactive }}">
+                    SEO Analysis
                 </a>
                 <a href="{{ route('admin.sitemap') }}" wire:navigate
                     class="block rounded-lg px-3 {{ $linkPadSm }} {{ request()->routeIs('admin.sitemap') ? $active : $inactive }}">

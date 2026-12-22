@@ -61,6 +61,7 @@ use App\Livewire\Admin\AdminProductTags;
 use App\Livewire\Admin\AdminResellers;
 use App\Livewire\Admin\AdminReviews;
 use App\Livewire\Admin\AdminSalesByMonth;
+use App\Livewire\Admin\AdminSeo;
 use App\Livewire\Admin\AdminSitemap;
 use App\Livewire\Admin\AdminSocialPosts;
 use App\Livewire\Admin\AdminSocialPostsCreate;
@@ -354,6 +355,7 @@ Route::middleware(['auth', 'role:admin|dev|moderator'])->prefix('admin')->name('
             ->name('analytics.detail');
         Route::get('/expenses', AdminExpenses::class)->name('expenses');
         Route::get('/reports/sales-by-month', AdminSalesByMonth::class)->name('reports.sales-by-month');
+        Route::get('/seo', AdminSeo::class)->name('seo');
         Route::get('/sitemap', AdminSitemap::class)->name('sitemap');
         Route::get('/backups', AdminBackups::class)->name('backups');
         Route::get('/backups/download/{filename}', function (string $filename, DatabaseDumperService $dumper) {

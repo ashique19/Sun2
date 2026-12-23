@@ -54,7 +54,13 @@
     },
     moveProduct(id, delta, pageIds, cardEl) {
         if (this.movingId !== null) return;
-        const list = (pageIds || []).map(Number);
+
+        const container = cardEl ? cardEl.parentElement : null;
+        const domCards = container ? Array.from(container.querySelectorAll('[data-product-card]')) : [];
+        const list = domCards.length
+            ? domCards.map((el) => Number(el.getAttribute('data-product-id')))
+            : (pageIds || []).map(Number);
+
         const idx = list.indexOf(Number(id));
         const nextIdx = idx + delta;
         if (idx === -1 || nextIdx < 0 || nextIdx >= list.length) return;
@@ -100,7 +106,7 @@
 
         requestAnimationFrame(() => {
             const targetRect = placeholder.getBoundingClientRect();
-            cardEl.style.transition = 'top 320ms cubic-bezier(0.22, 1, 0.36, 1), transform 320ms ease';
+            cardEl.style.transition = 'top 280ms cubic-bezier(0.22, 1, 0.36, 1), transform 280ms ease';
             cardEl.style.top = targetRect.top + 'px';
             cardEl.style.transform = 'scale(1)';
 
@@ -116,11 +122,11 @@
                 cardEl.style.transform = '';
                 cardEl.style.transition = '';
 
-                Promise.resolve($wire.reorderProducts(list)).finally(() => {
-                    this.movingId = null;
-                    this.movingDir = null;
-                });
-            }, 340);
+                // Unlock UI immediately; Renderless save runs silently in the background
+                this.movingId = null;
+                this.movingDir = null;
+                $wire.reorderProducts(list);
+            }, 300);
         });
     }
 }">
@@ -362,6 +368,7 @@
             @php $thumb = $product->images->first()?->path; @endphp
             <div wire:key="product-card-{{ $product->id }}"
                 data-product-card
+                data-product-id="{{ $product->id }}"
                 draggable="true"
                 @dragstart="startDrag({{ $product->id }}, $event)"
                 @dragover.prevent="dragOverId = {{ $product->id }}"

@@ -34,7 +34,7 @@ class AdminProductsReorderTest extends TestCase
         Livewire::actingAs($admin)
             ->test(AdminProducts::class)
             ->call('reorderProducts', [$p1->id, $p3->id, $p2->id])
-            ->assertSee('Product order updated.');
+            ->assertSet('message', 'Product order updated.');
 
         $orderedIds = Product::query()
             ->orderBy('display_order')

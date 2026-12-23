@@ -21,6 +21,7 @@ use App\Support\AdminProductListFilters;
 use App\Support\ProductTagGroups;
 use App\Support\StorefrontAssets;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Renderless;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -1400,6 +1401,7 @@ class AdminProducts extends Component
      *
      * @param  list<int|string>  $orderedIds
      */
+    #[Renderless]
     public function reorderProducts(array $orderedIds): void
     {
         $ids = array_values(array_unique(array_filter(

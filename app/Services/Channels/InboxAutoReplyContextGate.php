@@ -65,8 +65,33 @@ class InboxAutoReplyContextGate
         ];
     }
 
+    public const HUMAN_TAKEOVER_MINUTES = 15;
+
+    public static function markHumanReplied(int $conversationId): void
+    {
+        if ($conversationId > 0) {
+            Cache::put('inbox:human-takeover:'.$conversationId, true, now()->addMinutes(self::HUMAN_TAKEOVER_MINUTES));
+        }
+    }
+
+    public static function isHumanActive(int $conversationId): bool
+    {
+        return $conversationId > 0 && Cache::has('inbox:human-takeover:'.$conversationId);
+    }
+
+    public static function claimInboundMessage(int $inboundMessageId): bool
+    {
+        if ($inboundMessageId <= 0) {
+            return true;
+        }
+
+        return Cache::add('inbox:auto-replied-msg:'.$inboundMessageId, true, now()->addMinutes(5));
+    }
+
     /**
      * 3-Gate auto-reply context check:
+     * - Human takeover guard: pauses auto-replies for 15 minutes after a human moderator replies.
+     * - Single-winner lock: guarantees at most ONE automation replies to a given inbound message.
      * - Gate 1: Short, unambiguous messages without an active/dispatched order pass immediately (0 API cost).
      * - Gate 2: Longer, multi-sentence, or active-order messages are cross-checked by Gemini in context.
      * - Gate 3: If Gemini rejects the reply and flags manual check needed, sends a polite hold message
@@ -78,18 +103,22 @@ class InboxAutoReplyContextGate
         string $proposedReply,
         string $automationName,
     ): bool {
+        if (self::isHumanActive((int) $conversation->id)) {
+            return false;
+        }
+
         if (! $this->settings->enabled(InboxAutomationSettings::GEMINI_CROSSCHECK)) {
-            return true;
+            return self::claimInboundMessage((int) $inbound->id);
         }
 
         $body = trim((string) ($inbound->body ?? ''));
         if ($body === '') {
-            return true;
+            return self::claimInboundMessage((int) $inbound->id);
         }
 
         // Gate 1: High-confidence fast path (short single-sentence message, no active dispatched order).
         if ($this->isHighConfidenceLocal($conversation, $body)) {
-            return true;
+            return self::claimInboundMessage((int) $inbound->id);
         }
 
         // Gate 2: Gemini context cross-check.
@@ -99,6 +128,10 @@ class InboxAutoReplyContextGate
 
         $verdict = $this->askGemini($conversation, $inbound, $proposedReply, $automationName);
         if ($verdict['appropriate'] === true) {
+            if (! self::claimInboundMessage((int) $inbound->id)) {
+                return false;
+            }
+
             $this->recordStat('approved', $this->buildAuditEntry('approved', $conversation, $body, $proposedReply, $automationName));
 
             return true;

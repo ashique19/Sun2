@@ -95,6 +95,14 @@ class InboxPricePhotoRequestService
                     return null;
                 }
 
+                if (InboxAutoReplyContextGate::isHumanActive((int) $conversation->id)) {
+                    return null;
+                }
+
+                if (! InboxAutoReplyContextGate::claimInboundMessage((int) $message->id)) {
+                    return null;
+                }
+
                 $result = $this->replies->sendText(
                     $conversation,
                     $this->photoRequestBody(),

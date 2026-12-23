@@ -7,6 +7,7 @@ use App\Models\ChannelMessage;
 use App\Models\Order;
 use App\Services\Channels\ChannelReplyService;
 use App\Services\Channels\DeliveryFailureFollowUpService;
+use App\Services\Channels\InboxAutoReplyContextGate;
 use App\Services\Couriers\CourierTrackingService;
 use App\Support\AdminAccess;
 use App\Support\Fileinfo;
@@ -276,6 +277,7 @@ trait ManagesInboxComposer
             }
         }
 
+        InboxAutoReplyContextGate::markHumanReplied((int) $conversation->id);
         $this->sendAsOrderUpdate = false;
         $this->clearPendingOutbound();
         $this->markConversationRead($conversation, $replies);

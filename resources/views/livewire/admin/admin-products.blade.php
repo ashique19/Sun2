@@ -28,6 +28,9 @@
     },
     dragId: null,
     dragOverId: null,
+    openOrderId: null,
+    movingId: null,
+    movingDir: null,
     startDrag(id, e) {
         this.dragId = Number(id);
         if (e && e.dataTransfer) {
@@ -50,13 +53,19 @@
         $wire.reorderProducts(list);
     },
     moveProduct(id, delta, pageIds) {
+        if (this.movingId !== null) return;
         const list = (pageIds || []).map(Number);
         const idx = list.indexOf(Number(id));
         const nextIdx = idx + delta;
         if (idx === -1 || nextIdx < 0 || nextIdx >= list.length) return;
+        this.movingId = Number(id);
+        this.movingDir = delta;
         list.splice(idx, 1);
         list.splice(nextIdx, 0, Number(id));
-        $wire.reorderProducts(list);
+        Promise.resolve($wire.reorderProducts(list)).finally(() => {
+            this.movingId = null;
+            this.movingDir = null;
+        });
     }
 }">
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -305,9 +314,11 @@
                 :class="[
                     isSelected({{ $product->id }}) ? 'border-[#C9A227] ring-1 ring-[#C9A227]/30' : 'border-[#EFE7D6]',
                     dragOverId === {{ $product->id }} && dragId !== {{ $product->id }} ? 'ring-2 ring-[#8F7218] bg-[#FAF6EF]/70' : 'bg-white',
-                    dragId === {{ $product->id }} ? 'opacity-50' : ''
+                    dragId === {{ $product->id }} ? 'opacity-50' : '',
+                    movingId === {{ $product->id }} && movingDir === -1 ? '-translate-y-3 ring-2 ring-[#C9A227] shadow-md' : '',
+                    movingId === {{ $product->id }} && movingDir === 1 ? 'translate-y-3 ring-2 ring-[#C9A227] shadow-md' : ''
                 ]"
-                class="rounded-xl border p-3 transition">
+                class="relative rounded-xl border p-3 transition-all duration-200">
                 <div class="flex items-start gap-2.5">
                     <div class="flex flex-col items-center gap-1.5 shrink-0">
                         <input type="checkbox"
@@ -337,13 +348,37 @@
                                 class="min-w-0 flex-1 text-sm font-semibold text-[#1E1E1E] hover:text-[#C9A227] line-clamp-2">
                                 {{ $product->name }}
                             </a>
-                            <div class="flex shrink-0 items-center gap-1">
-                                <button type="button" @click="moveProduct({{ $product->id }}, -1, @js($pageProductIds))"
-                                    title="Move up" aria-label="Move {{ $product->name }} up"
-                                    class="rounded-md border border-[#C9A227]/70 bg-[#FAF6EF] px-2 py-1 text-xs font-bold leading-none text-[#1E1E1E] shadow-xs hover:bg-[#C9A227] hover:text-white active:scale-95">↑</button>
-                                <button type="button" @click="moveProduct({{ $product->id }}, 1, @js($pageProductIds))"
-                                    title="Move down" aria-label="Move {{ $product->name }} down"
-                                    class="rounded-md border border-[#C9A227]/70 bg-[#FAF6EF] px-2 py-1 text-xs font-bold leading-none text-[#1E1E1E] shadow-xs hover:bg-[#C9A227] hover:text-white active:scale-95">↓</button>
+                            <div class="relative shrink-0" @click.outside="if (openOrderId === {{ $product->id }}) openOrderId = null">
+                                <button type="button"
+                                    @click="openOrderId = (openOrderId === {{ $product->id }} ? null : {{ $product->id }})"
+                                    title="Reorder product"
+                                    aria-label="Reorder {{ $product->name }}"
+                                    :class="openOrderId === {{ $product->id }} ? 'border-[#8F7218] bg-[#8F7218] text-white' : 'border-[#E0D6C2] bg-[#FAF6EF] text-[#5C564C]'"
+                                    class="inline-flex h-8 w-8 items-center justify-center rounded-lg border text-sm font-bold transition hover:border-[#8F7218]">
+                                    ⇅
+                                </button>
+                                <div x-show="openOrderId === {{ $product->id }}" x-cloak
+                                    x-transition.opacity.duration.150ms
+                                    class="absolute right-0 top-9 z-20 flex flex-col gap-1.5 rounded-xl border border-[#E0D6C2] bg-white p-1.5 shadow-lg">
+                                    <button type="button"
+                                        @click="moveProduct({{ $product->id }}, -1, @js($pageProductIds))"
+                                        :disabled="movingId !== null"
+                                        title="Move up"
+                                        aria-label="Move {{ $product->name }} up"
+                                        :class="movingId === {{ $product->id }} && movingDir === -1 ? 'bg-[#C9A227] text-white border-[#C9A227] scale-95 animate-pulse' : 'bg-[#FAF6EF] text-[#1E1E1E] border-[#C9A227]/70 hover:bg-[#C9A227] hover:text-white'"
+                                        class="flex h-10 w-10 items-center justify-center rounded-lg border text-base font-bold transition active:scale-95 disabled:opacity-60">
+                                        ↑
+                                    </button>
+                                    <button type="button"
+                                        @click="moveProduct({{ $product->id }}, 1, @js($pageProductIds))"
+                                        :disabled="movingId !== null"
+                                        title="Move down"
+                                        aria-label="Move {{ $product->name }} down"
+                                        :class="movingId === {{ $product->id }} && movingDir === 1 ? 'bg-[#C9A227] text-white border-[#C9A227] scale-95 animate-pulse' : 'bg-[#FAF6EF] text-[#1E1E1E] border-[#C9A227]/70 hover:bg-[#C9A227] hover:text-white'"
+                                        class="flex h-10 w-10 items-center justify-center rounded-lg border text-base font-bold transition active:scale-95 disabled:opacity-60">
+                                        ↓
+                                    </button>
+                                </div>
                             </div>
                         </div>
                         <div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-[#8C8474]">

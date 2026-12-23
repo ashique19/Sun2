@@ -271,11 +271,38 @@ class InboxPriceQueryAutomationService
             $this->matcher->isPriceNegotiateAsk($message)
             || $this->matcher->looksLikePriceNegotiate($text)
             || $this->matcher->looksLikeFixedPriceAsk($text)
+            || $this->looksLikeCombinedTotalAsk($text)
         ) {
             return false;
         }
 
         return $this->matcher->isWhichProductPriceAsk($message);
+    }
+
+    public function looksLikeCombinedTotalAsk(string $text): bool
+    {
+        $normalized = mb_strtolower(trim($text), 'UTF-8');
+        if ($normalized === '') {
+            return false;
+        }
+
+        $compact = preg_replace('/[\s\p{P}]+/u', '', $normalized) ?? '';
+        if ($compact === '') {
+            return false;
+        }
+
+        foreach ([
+            'দোনোটামিলে', 'দুনোটামিলে', 'দুইটামিলে', 'দুটোমিলে', 'দুটিমিলে',
+            'তিনটামিলে', 'সবগুলোমিলে', 'সবগুলমিলে', 'সবমিলে', 'সর্বমোট',
+            'একসাথেকত', 'একসাথেদাম', 'মোটকত', 'মোটদাম', 'টোটাল',
+            'donotamile', 'duitamile', 'sobmile', 'shobmile', 'motkoto', 'total', 'alltogether',
+        ] as $cue) {
+            if (str_contains($compact, $cue)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

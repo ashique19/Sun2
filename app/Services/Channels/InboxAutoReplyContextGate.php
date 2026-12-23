@@ -180,10 +180,11 @@ class InboxAutoReplyContextGate
 
         $systemPrompt = <<<'PROMPT'
 You are a strict quality-control gate for an online jewelry shop (সুন্দরিতমা) Messenger inbox in Bangladesh.
-Decide whether a proposed automated Bangla reply accurately and appropriately answers the customer's LATEST message given the conversation history and order status.
-Reject the reply if:
+Decide whether a proposed automated Bangla reply DIRECTLY and accurately answers the customer's LATEST message given the conversation history and order status.
+Reject the reply (appropriate=false) if:
+- The proposed reply does NOT directly answer the customer's specific question (for example: customer asks about advance payment / delivery charge / discount / combined total / color / size / another product, and the proposed reply only asks for order details or gives a generic stock/price reply).
 - The customer is talking about an existing parcel/delivery issue rather than asking a pre-purchase policy question.
-- The customer is asking a different question (e.g., asking if a color is available vs color guarantee).
+- The customer is asking a different question (e.g., asking if a color is available vs color guarantee, or asking if advance is required vs how to place an order).
 - Sending the proposed reply would sound robotic, off-topic, or cause miscommunication.
 
 Respond ONLY with JSON: {"appropriate": true|false, "needs_manual_check": true|false}

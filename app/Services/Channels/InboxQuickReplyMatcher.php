@@ -857,6 +857,8 @@ class InboxQuickReplyMatcher
             'return', 'রিটার্ন', 'ফেরত', 'cancel', 'ক্যান্সেল',
             'chachilona', 'chachina', 'chaina', 'চাইনা', 'চাচ্ছিনা',
             'pochondohoinai', 'পছন্দহয়নি', 'পছন্দহয়নি', 'মিলপাচ্ছিনা', 'milpachina',
+            'এডভান্স', 'অ্যাডভান্স', 'advance', 'অগ্রিম', 'ogrim',
+            'বিকাশ', 'নগদ', 'bkash', 'nagad',
         ])) {
             return false;
         }

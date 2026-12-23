@@ -307,8 +307,8 @@
                     dragOverId === {{ $product->id }} && dragId !== {{ $product->id }} ? 'ring-2 ring-[#8F7218] bg-[#FAF6EF]/70' : 'bg-white',
                     dragId === {{ $product->id }} ? 'opacity-50' : ''
                 ]"
-                class="rounded-xl border p-3.5 transition">
-                <div class="flex items-start gap-3">
+                class="rounded-xl border p-3 transition">
+                <div class="flex items-start gap-2.5">
                     <div class="flex flex-col items-center gap-1.5 shrink-0">
                         <div class="flex items-center gap-1">
                             <input type="checkbox"
@@ -328,14 +328,14 @@
                                 x-on:click="$dispatch('open-product-image', { loading: true, imageUrl: {{ \Illuminate\Support\Js::from(\App\Support\StorefrontAssets::url($thumb)) }}, productName: {{ \Illuminate\Support\Js::from($product->name) }}, productUrl: {{ \Illuminate\Support\Js::from(route('admin.products.show', $product)) }}, linkLabel: 'View product details', linkTarget: '' })"
                                 wire:click="openProductGallery({{ $product->id }})"
                                 title="{{ $product->name }} — click to view images"
-                                class="h-28 w-28 overflow-hidden rounded-lg border border-[#E7DFCF] bg-[#FAF6EF] p-0">
+                                class="h-36 w-36 overflow-hidden rounded-lg border border-[#E7DFCF] bg-[#FAF6EF] p-0">
                                 <img src="{{ \App\Support\StorefrontAssets::url($thumb) }}"
                                     alt=""
                                     class="h-full w-full object-cover"
                                     loading="lazy">
                             </button>
                         @else
-                            <div class="flex h-28 w-28 items-center justify-center rounded-lg border border-[#E7DFCF] bg-[#FAF6EF] text-xs text-[#8C8474]">No img</div>
+                            <div class="flex h-36 w-36 items-center justify-center rounded-lg border border-[#E7DFCF] bg-[#FAF6EF] text-xs text-[#8C8474]">No img</div>
                         @endif
                     </div>
 

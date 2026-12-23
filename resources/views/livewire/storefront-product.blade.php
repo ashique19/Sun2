@@ -1,6 +1,6 @@
 <x-storefront.shell>
     @php
-        $images = $product->images;
+        $images = $product->images->where('is_admin_only', false)->values();
         $active = $images[$activeImage] ?? $images->first();
         $activeUrl = $active
             ? (\App\Support\StorefrontAssets::mediumUrl($active->path)

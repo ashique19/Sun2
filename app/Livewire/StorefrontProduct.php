@@ -145,6 +145,10 @@ class StorefrontProduct extends Component
 
     public function render()
     {
+        $this->product->load([
+            'images' => fn ($q) => $q->where('is_admin_only', false)->orderBy('sort_order'),
+        ]);
+
         // Prefer largest image for Messenger / WhatsApp link previews.
         $image = StorefrontAssets::largestAvailableUrl($this->product->primaryImagePath())
             ?? StorefrontAssets::url($this->product->primaryImagePath());

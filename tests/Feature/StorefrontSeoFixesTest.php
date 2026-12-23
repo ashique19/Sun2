@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Livewire\StorefrontProduct;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductImage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class StorefrontSeoFixesTest extends TestCase
@@ -92,5 +94,46 @@ class StorefrontSeoFixesTest extends TestCase
         $head = explode('</head>', $html, 2)[0] ?? '';
 
         $this->assertStringContainsString('"@type":"BreadcrumbList"', str_replace(' ', '', $head));
+    }
+
+    public function test_storefront_product_never_leaks_admin_only_images_after_livewire_interaction(): void
+    {
+        $category = Category::create([
+            'name' => 'Necklaces',
+            'slug' => 'necklaces-admin-only-test',
+            'is_active' => true,
+        ]);
+
+        $product = Product::create([
+            'category_id' => $category->id,
+            'name' => 'Oxidized Silver Set',
+            'slug' => 'oxidized-silver-set',
+            'price' => 850,
+            'stock_quantity' => 5,
+            'is_published' => true,
+        ]);
+
+        ProductImage::create([
+            'product_id' => $product->id,
+            'path' => 'products/public-photo.jpg',
+            'is_primary' => true,
+            'is_admin_only' => false,
+            'sort_order' => 1,
+        ]);
+
+        ProductImage::create([
+            'product_id' => $product->id,
+            'path' => 'products/inbox-secret-screenshot.jpg',
+            'is_primary' => false,
+            'is_admin_only' => true,
+            'sort_order' => 2,
+        ]);
+
+        $component = Livewire::test(StorefrontProduct::class, ['product' => $product]);
+        $this->assertSame(['products/public-photo.jpg'], $component->instance()->product->images->pluck('path')->all());
+
+        $component->call('selectImage', 0);
+        $this->assertSame(['products/public-photo.jpg'], $component->instance()->product->images->pluck('path')->all());
+        $component->assertDontSee('inbox-secret-screenshot.jpg');
     }
 }

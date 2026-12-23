@@ -52,19 +52,75 @@
         list.splice(toIdx, 0, fromId);
         $wire.reorderProducts(list);
     },
-    moveProduct(id, delta, pageIds) {
+    moveProduct(id, delta, pageIds, cardEl) {
         if (this.movingId !== null) return;
         const list = (pageIds || []).map(Number);
         const idx = list.indexOf(Number(id));
         const nextIdx = idx + delta;
         if (idx === -1 || nextIdx < 0 || nextIdx >= list.length) return;
+
         this.movingId = Number(id);
         this.movingDir = delta;
         list.splice(idx, 1);
         list.splice(nextIdx, 0, Number(id));
-        Promise.resolve($wire.reorderProducts(list)).finally(() => {
-            this.movingId = null;
-            this.movingDir = null;
+
+        const neighbor = cardEl
+            ? (delta === 1 ? cardEl.nextElementSibling : cardEl.previousElementSibling)
+            : null;
+
+        if (!cardEl || !neighbor || !neighbor.hasAttribute('data-product-card')) {
+            Promise.resolve($wire.reorderProducts(list)).finally(() => {
+                this.movingId = null;
+                this.movingDir = null;
+            });
+            return;
+        }
+
+        const cardRect = cardEl.getBoundingClientRect();
+        const placeholder = document.createElement('div');
+        placeholder.className = 'rounded-xl border-2 border-dashed border-[#C9A227]/70 bg-[#FAF6EF]/70';
+        placeholder.style.height = cardRect.height + 'px';
+
+        // Pop card out of flow at its exact screen position
+        cardEl.style.position = 'fixed';
+        cardEl.style.top = cardRect.top + 'px';
+        cardEl.style.left = cardRect.left + 'px';
+        cardEl.style.width = cardRect.width + 'px';
+        cardEl.style.zIndex = '40';
+        cardEl.style.boxShadow = '0 18px 36px rgba(30,30,30,0.16)';
+        cardEl.style.borderColor = '#C9A227';
+        cardEl.style.transform = 'scale(1.02)';
+
+        // Neighbor fills old spot; placeholder opens at target spot
+        if (delta === 1) {
+            neighbor.after(placeholder);
+        } else {
+            neighbor.before(placeholder);
+        }
+
+        requestAnimationFrame(() => {
+            const targetRect = placeholder.getBoundingClientRect();
+            cardEl.style.transition = 'top 320ms cubic-bezier(0.22, 1, 0.36, 1), transform 320ms ease';
+            cardEl.style.top = targetRect.top + 'px';
+            cardEl.style.transform = 'scale(1)';
+
+            setTimeout(() => {
+                placeholder.replaceWith(cardEl);
+                cardEl.style.position = '';
+                cardEl.style.top = '';
+                cardEl.style.left = '';
+                cardEl.style.width = '';
+                cardEl.style.zIndex = '';
+                cardEl.style.boxShadow = '';
+                cardEl.style.borderColor = '';
+                cardEl.style.transform = '';
+                cardEl.style.transition = '';
+
+                Promise.resolve($wire.reorderProducts(list)).finally(() => {
+                    this.movingId = null;
+                    this.movingDir = null;
+                });
+            }, 340);
         });
     }
 }">
@@ -305,6 +361,7 @@
         @forelse ($products as $product)
             @php $thumb = $product->images->first()?->path; @endphp
             <div wire:key="product-card-{{ $product->id }}"
+                data-product-card
                 draggable="true"
                 @dragstart="startDrag({{ $product->id }}, $event)"
                 @dragover.prevent="dragOverId = {{ $product->id }}"
@@ -314,11 +371,9 @@
                 :class="[
                     isSelected({{ $product->id }}) ? 'border-[#C9A227] ring-1 ring-[#C9A227]/30' : 'border-[#EFE7D6]',
                     dragOverId === {{ $product->id }} && dragId !== {{ $product->id }} ? 'ring-2 ring-[#8F7218] bg-[#FAF6EF]/70' : 'bg-white',
-                    dragId === {{ $product->id }} ? 'opacity-50' : '',
-                    movingId === {{ $product->id }} && movingDir === -1 ? '-translate-y-3 ring-2 ring-[#C9A227] shadow-md' : '',
-                    movingId === {{ $product->id }} && movingDir === 1 ? 'translate-y-3 ring-2 ring-[#C9A227] shadow-md' : ''
+                    dragId === {{ $product->id }} ? 'opacity-50' : ''
                 ]"
-                class="relative rounded-xl border p-3 transition-all duration-200">
+                class="relative rounded-xl border p-3 transition">
                 <div class="flex items-start gap-2.5">
                     <div class="flex flex-col items-center gap-1.5 shrink-0">
                         <input type="checkbox"
@@ -361,7 +416,7 @@
                                     x-transition.opacity.duration.150ms
                                     class="absolute right-0 top-9 z-20 flex flex-col gap-1.5 rounded-xl border border-[#E0D6C2] bg-white p-1.5 shadow-lg">
                                     <button type="button"
-                                        @click="moveProduct({{ $product->id }}, -1, @js($pageProductIds))"
+                                        @click="moveProduct({{ $product->id }}, -1, @js($pageProductIds), $el.closest('[data-product-card]'))"
                                         :disabled="movingId !== null"
                                         title="Move up"
                                         aria-label="Move {{ $product->name }} up"
@@ -370,7 +425,7 @@
                                         ↑
                                     </button>
                                     <button type="button"
-                                        @click="moveProduct({{ $product->id }}, 1, @js($pageProductIds))"
+                                        @click="moveProduct({{ $product->id }}, 1, @js($pageProductIds), $el.closest('[data-product-card]'))"
                                         :disabled="movingId !== null"
                                         title="Move down"
                                         aria-label="Move {{ $product->name }} down"

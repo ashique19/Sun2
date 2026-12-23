@@ -3,7 +3,8 @@
         $images = $product->images->where('is_admin_only', false)->values();
         $active = $images[$activeImage] ?? $images->first();
         $activeUrl = $active
-            ? (\App\Support\StorefrontAssets::mediumUrl($active->path)
+            ? (\App\Support\StorefrontAssets::largestAvailableUrl($active->path)
+                ?? \App\Support\StorefrontAssets::mediumUrl($active->path)
                 ?? \App\Support\StorefrontAssets::url($active->path))
             : null;
         $descriptionBn = \App\Support\ProductDescriptionHtml::bangla($product);

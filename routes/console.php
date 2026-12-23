@@ -3,6 +3,7 @@
 use App\Services\Seo\GoogleSearchConsoleService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
@@ -48,3 +49,12 @@ Schedule::call(function (): void {
         $gsc->sync(28);
     }
 })->dailyAt('04:15')->name('seo:sync-search-console')->withoutOverlapping();
+
+Schedule::call(function (): void {
+    if (config('cache.default') === 'database') {
+        $table = (string) config('cache.stores.database.table', 'cache');
+        DB::table($table)
+            ->where('expiration', '<', time())
+            ->delete();
+    }
+})->dailyAt('03:30')->name('cache:prune-expired-db')->withoutOverlapping();

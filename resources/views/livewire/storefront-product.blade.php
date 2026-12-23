@@ -44,11 +44,10 @@
                             data-image-retry-wrap
                             data-image-loading
                             x-on:click="$dispatch('open-product-image', {
-                                images: {{ \Illuminate\Support\Js::from($galleryUrls) }},
-                                activeIndex: {{ (int) $activeImage }},
+                                imageUrls: {{ \Illuminate\Support\Js::from($galleryUrls) }},
+                                imageIndex: {{ (int) $activeImage }},
                                 imageUrl: {{ \Illuminate\Support\Js::from($galleryUrls[$activeImage] ?? $activeUrl) }},
-                                productName: {{ \Illuminate\Support\Js::from($product->name) }},
-                                priceLabel: {{ \Illuminate\Support\Js::from('৳ '.number_format((float) $product->price, 0)) }}
+                                productName: {{ \Illuminate\Support\Js::from($product->name.' — ৳ '.number_format((float) $product->price, 0)) }}
                             })">
                             <img src="{{ $activeUrl }}"
                                 data-image-retry

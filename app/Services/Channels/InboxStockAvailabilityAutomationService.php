@@ -110,10 +110,26 @@ class InboxStockAvailabilityAutomationService
         foreach ([
             'স্টকেআছে', 'স্টকআছে', 'স্টকআউট', 'স্টকেকিআছে',
             'এভেইলেবল', 'এভেলেবল', 'অ্যাভেইলেবল', 'available', 'instock', 'stockache', 'stockout',
-            'এটাকিআছে', 'এইটাকিআছে', 'প্রোডাক্টটিকিআছে', 'প্রডাক্টটিকিআছে', 'পাওয়াযাবে', 'পাওয়াযাবে',
+            'এটাকিআছে', 'এইটাকিআছে', 'প্রোডাক্টটিকিআছে', 'প্রডাক্টটিকিআছে',
         ] as $cue) {
             if (str_contains($compact, $cue)) {
                 return true;
+            }
+        }
+
+        // "পাওয়া যাবে" / "পাওয়া যাবে" only means stock check for the current product when not preceded by another product name (e.g. "কমলের ভিসা পাওয়া যাবে").
+        foreach (['পাওয়াযাবে', 'পাওয়াযাবে'] as $pawaCue) {
+            $pos = mb_strpos($compact, $pawaCue, 0, 'UTF-8');
+            if ($pos !== false) {
+                $prefix = mb_substr($compact, 0, $pos, 'UTF-8');
+                $stripped = str_replace([
+                    'প্রোডাক্টটি', 'প্রডাক্টটি', 'প্রোডাক্ট', 'প্রডাক্ট',
+                    'এইগুলো', 'এগুলো', 'এইটা', 'এটা',
+                    'এখন', 'আপু', 'ভাইয়া', 'ভাইয়া', 'প্লিজ', 'please', 'pls',
+                    'eita', 'eta', 'কি', 'কী', 'ki',
+                ], '', $prefix);
+
+                return $stripped === '';
             }
         }
 

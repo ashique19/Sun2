@@ -310,19 +310,11 @@
                 class="rounded-xl border p-3 transition">
                 <div class="flex items-start gap-2.5">
                     <div class="flex flex-col items-center gap-1.5 shrink-0">
-                        <div class="flex items-center gap-1">
-                            <input type="checkbox"
-                                @change="toggle({{ $product->id }})"
-                                :checked="isSelected({{ $product->id }})"
-                                aria-label="Select {{ $product->name }}"
-                                class="h-4 w-4 rounded border-[#E0D6C2] text-[#C9A227] focus:ring-[#C9A227]/40">
-                            <button type="button" @click="moveProduct({{ $product->id }}, -1, @js($pageProductIds))"
-                                title="Move up" aria-label="Move {{ $product->name }} up"
-                                class="rounded-md border border-[#C9A227]/70 bg-[#FAF6EF] px-2 py-1 text-xs font-bold leading-none text-[#1E1E1E] shadow-xs hover:bg-[#C9A227] hover:text-white active:scale-95">↑</button>
-                            <button type="button" @click="moveProduct({{ $product->id }}, 1, @js($pageProductIds))"
-                                title="Move down" aria-label="Move {{ $product->name }} down"
-                                class="rounded-md border border-[#C9A227]/70 bg-[#FAF6EF] px-2 py-1 text-xs font-bold leading-none text-[#1E1E1E] shadow-xs hover:bg-[#C9A227] hover:text-white active:scale-95">↓</button>
-                        </div>
+                        <input type="checkbox"
+                            @change="toggle({{ $product->id }})"
+                            :checked="isSelected({{ $product->id }})"
+                            aria-label="Select {{ $product->name }}"
+                            class="h-4 w-4 rounded border-[#E0D6C2] text-[#C9A227] focus:ring-[#C9A227]/40">
                         @if ($thumb)
                             <button type="button"
                                 x-on:click="$dispatch('open-product-image', { loading: true, imageUrl: {{ \Illuminate\Support\Js::from(\App\Support\StorefrontAssets::url($thumb)) }}, productName: {{ \Illuminate\Support\Js::from($product->name) }}, productUrl: {{ \Illuminate\Support\Js::from(route('admin.products.show', $product)) }}, linkLabel: 'View product details', linkTarget: '' })"
@@ -340,10 +332,20 @@
                     </div>
 
                     <div class="min-w-0 flex-1">
-                        <a href="{{ route('admin.products.show', $product) }}" wire:navigate
-                            class="text-sm font-semibold text-[#1E1E1E] hover:text-[#C9A227] line-clamp-2">
-                            {{ $product->name }}
-                        </a>
+                        <div class="flex items-start justify-between gap-2">
+                            <a href="{{ route('admin.products.show', $product) }}" wire:navigate
+                                class="min-w-0 flex-1 text-sm font-semibold text-[#1E1E1E] hover:text-[#C9A227] line-clamp-2">
+                                {{ $product->name }}
+                            </a>
+                            <div class="flex shrink-0 items-center gap-1">
+                                <button type="button" @click="moveProduct({{ $product->id }}, -1, @js($pageProductIds))"
+                                    title="Move up" aria-label="Move {{ $product->name }} up"
+                                    class="rounded-md border border-[#C9A227]/70 bg-[#FAF6EF] px-2 py-1 text-xs font-bold leading-none text-[#1E1E1E] shadow-xs hover:bg-[#C9A227] hover:text-white active:scale-95">↑</button>
+                                <button type="button" @click="moveProduct({{ $product->id }}, 1, @js($pageProductIds))"
+                                    title="Move down" aria-label="Move {{ $product->name }} down"
+                                    class="rounded-md border border-[#C9A227]/70 bg-[#FAF6EF] px-2 py-1 text-xs font-bold leading-none text-[#1E1E1E] shadow-xs hover:bg-[#C9A227] hover:text-white active:scale-95">↓</button>
+                            </div>
+                        </div>
                         <div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-[#8C8474]">
                             @if ($product->category?->name)
                                 <span class="rounded-full bg-[#FAF6EF] px-2 py-0.5 text-[#6B6459]">{{ $product->category->name }}</span>

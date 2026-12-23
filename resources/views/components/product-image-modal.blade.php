@@ -14,6 +14,8 @@
         imageIndex: 0,
         productUrl: '',
         productName: '',
+        actionLabel: '',
+        actionEvent: '',
         linkLabel: @js($linkLabel),
         linkTarget: @js($linkTarget),
         defaultLinkLabel: @js($linkLabel),
@@ -119,15 +121,20 @@
             }
             const prevUrl = this.imageUrl;
             this.imageUrls = urls;
-            this.imageIndex = 0;
-            this.imageUrl = urls[0] || '';
+            const requestedIdx = Number(data.imageIndex || 0);
+            this.imageIndex = Number.isFinite(requestedIdx)
+                ? Math.min(Math.max(0, requestedIdx), Math.max(0, urls.length - 1))
+                : 0;
+            this.imageUrl = urls[this.imageIndex] || '';
             this.fetching = isLoading;
-            this.productUrl = data.productUrl || this.productUrl || '';
+            this.productUrl = data.productUrl || '';
             this.productName = data.productName || this.productName || '';
             this.linkLabel = data.linkLabel || this.defaultLinkLabel;
             this.linkTarget = (data.linkTarget !== undefined && data.linkTarget !== null)
                 ? data.linkTarget
                 : this.defaultLinkTarget;
+            this.actionLabel = data.actionLabel || '';
+            this.actionEvent = data.actionEvent || '';
             this.open = true;
             document.body.classList.add('overflow-hidden');
 
@@ -303,6 +310,15 @@
                             </template>
                         </div>
                     </div>
+
+                    <button
+                        type="button"
+                        x-show="actionLabel && actionEvent"
+                        x-on:click.stop="const ev = actionEvent; hide(); window.dispatchEvent(new CustomEvent(ev));"
+                        class="inline-flex items-center gap-2 rounded-full bg-[#8F7218] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#7A6114]"
+                    >
+                        <span x-text="actionLabel"></span>
+                    </button>
 
                     <a
                         x-show="productUrl"

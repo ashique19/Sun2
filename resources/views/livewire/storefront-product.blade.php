@@ -43,11 +43,14 @@
                         <div class="relative h-full w-full cursor-zoom-in"
                             data-image-retry-wrap
                             data-image-loading
+                            x-on:storefront-modal-order.window="$wire.addToCart()"
                             x-on:click="$dispatch('open-product-image', {
                                 imageUrls: {{ \Illuminate\Support\Js::from($galleryUrls) }},
                                 imageIndex: {{ (int) $activeImage }},
                                 imageUrl: {{ \Illuminate\Support\Js::from($galleryUrls[$activeImage] ?? $activeUrl) }},
-                                productName: {{ \Illuminate\Support\Js::from($product->name.' — ৳ '.number_format((float) $product->price, 0)) }}
+                                productName: {{ \Illuminate\Support\Js::from($product->name.' — ৳ '.number_format((float) $product->price, 0)) }},
+                                actionLabel: {{ \Illuminate\Support\Js::from($product->isInStock() ? 'অর্ডার করুন' : '') }},
+                                actionEvent: 'storefront-modal-order'
                             })">
                             <img src="{{ $activeUrl }}"
                                 data-image-retry

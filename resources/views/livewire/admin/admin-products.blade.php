@@ -318,10 +318,10 @@
                                 class="h-4 w-4 rounded border-[#E0D6C2] text-[#C9A227] focus:ring-[#C9A227]/40">
                             <button type="button" @click="moveProduct({{ $product->id }}, -1, @js($pageProductIds))"
                                 title="Move up" aria-label="Move {{ $product->name }} up"
-                                class="rounded border border-[#E7DFCF] bg-[#FAF6EF] px-1 py-0.5 text-[10px] leading-none text-[#5C564C] hover:border-[#C9A227] hover:text-[#7A6114]">↑</button>
+                                class="rounded-md border border-[#C9A227]/70 bg-[#FAF6EF] px-2 py-1 text-xs font-bold leading-none text-[#1E1E1E] shadow-xs hover:bg-[#C9A227] hover:text-white active:scale-95">↑</button>
                             <button type="button" @click="moveProduct({{ $product->id }}, 1, @js($pageProductIds))"
                                 title="Move down" aria-label="Move {{ $product->name }} down"
-                                class="rounded border border-[#E7DFCF] bg-[#FAF6EF] px-1 py-0.5 text-[10px] leading-none text-[#5C564C] hover:border-[#C9A227] hover:text-[#7A6114]">↓</button>
+                                class="rounded-md border border-[#C9A227]/70 bg-[#FAF6EF] px-2 py-1 text-xs font-bold leading-none text-[#1E1E1E] shadow-xs hover:bg-[#C9A227] hover:text-white active:scale-95">↓</button>
                         </div>
                         @if ($thumb)
                             <button type="button"

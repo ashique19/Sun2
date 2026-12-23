@@ -11,6 +11,7 @@ use App\Services\Couriers\CourierTrackingService;
 use App\Support\AdminAccess;
 use App\Support\Fileinfo;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Throwable;
 
@@ -252,6 +253,14 @@ trait ManagesInboxComposer
                 }
             }
         } else {
+            $dedupKey = 'inbox:outbound-dedup:'.$conversation->id.':'.md5(trim($this->pendingReplyText));
+            if (! Cache::add($dedupKey, true, now()->addSeconds(15))) {
+                $this->sendAsOrderUpdate = false;
+                $this->clearPendingOutbound();
+
+                return;
+            }
+
             $result = $replies->sendText(
                 $conversation,
                 $this->pendingReplyText,
@@ -260,6 +269,7 @@ trait ManagesInboxComposer
             );
 
             if (! ($result['ok'] ?? false)) {
+                Cache::forget($dedupKey);
                 $this->failPendingOutbound($result['error'] ?? 'Failed to send reply.');
 
                 return;

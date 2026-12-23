@@ -6,6 +6,7 @@ use App\Services\Admin\GeminiClient;
 use App\Services\Channels\InboxAdvanceAutomationService;
 use App\Services\Channels\InboxAutomationSettings;
 use App\Services\Channels\InboxAutoReplyContextGate;
+use App\Services\Channels\InboxAutoReplyMistakeLog;
 use App\Services\Channels\InboxColorGuaranteeAutomationService;
 use App\Services\Channels\InboxDeliveryChargeAutomationService;
 use App\Services\Channels\InboxHiReplyAutomationService;
@@ -119,12 +120,27 @@ class AdminInboxAutomations extends Component
         $this->persist($settings, InboxAutomationSettings::GEMINI_CROSSCHECK, ! $this->geminiCrosscheck);
     }
 
+    public function dismissMistake(int $outboundMessageId): void
+    {
+        AdminAccess::ensureStaffAdmin();
+        InboxAutoReplyMistakeLog::remove($outboundMessageId);
+        $this->statusMessage = 'Flagged mistake dismissed.';
+    }
+
+    public function clearMistakes(): void
+    {
+        AdminAccess::ensureStaffAdmin();
+        InboxAutoReplyMistakeLog::clear();
+        $this->statusMessage = 'Mistakes log cleared.';
+    }
+
     public function render()
     {
         return view('livewire.admin.admin-inbox-automations', [
             'geminiConfigured' => app(GeminiClient::class)->isConfigured(),
             'geminiHoldBody' => InboxAutoReplyContextGate::HOLD_MESSAGE,
             'geminiStats' => InboxAutoReplyContextGate::stats(),
+            'flaggedMistakes' => InboxAutoReplyMistakeLog::all(),
             'photoRequestBody' => InboxPriceQueryAutomationService::PHOTO_REQUEST_BODY,
             'lowMatchWaitBody' => InboxPriceQueryAutomationService::LOW_MATCH_WAIT_BODY,
             'hiReplyBody' => InboxHiReplyAutomationService::BODY,

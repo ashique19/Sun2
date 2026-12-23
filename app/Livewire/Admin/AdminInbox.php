@@ -21,6 +21,7 @@ use App\Services\Channels\ChannelOrderDraftCatcher;
 use App\Services\Channels\ChannelOrderDraftService;
 use App\Services\Channels\ChannelReplyService;
 use App\Services\Channels\InboxAdvanceAutomationService;
+use App\Services\Channels\InboxAutoReplyMistakeLog;
 use App\Services\Channels\InboxColorGuaranteeAutomationService;
 use App\Services\Channels\InboxDeliveryChargeAutomationService;
 use App\Services\Channels\InboxHiReplyAutomationService;
@@ -1047,6 +1048,37 @@ class AdminInbox extends Component
 
         $this->replyText = $reply['body'];
         $this->error = null;
+    }
+
+    public function flagAutoReplyMistake(int $messageId): void
+    {
+        AdminAccess::ensureStaffAdmin();
+
+        if (! $this->selectedConversationId) {
+            return;
+        }
+
+        $conversation = ChannelConversation::query()->find($this->selectedConversationId);
+        $outbound = ChannelMessage::query()
+            ->where('channel_conversation_id', $this->selectedConversationId)
+            ->whereKey($messageId)
+            ->first();
+
+        if (! $conversation || ! $outbound) {
+            return;
+        }
+
+        $replyTo = $outbound->reply_to_message_id
+            ? ChannelMessage::query()->find($outbound->reply_to_message_id)
+            : ChannelMessage::query()
+                ->where('channel_conversation_id', $conversation->id)
+                ->where('direction', ChannelMessage::DIRECTION_INBOUND)
+                ->where('id', '<', $outbound->id)
+                ->orderByDesc('id')
+                ->first();
+
+        InboxAutoReplyMistakeLog::record($conversation, $outbound, $replyTo, auth()->id());
+        $this->statusMessage = 'Auto-reply flagged to Mistakes Log.';
     }
 
     public function openQuickReplyTagMenu(int $messageId): void

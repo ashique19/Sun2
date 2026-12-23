@@ -1591,6 +1591,17 @@
                                             + Order
                                         </button>
                                     @endif
+                                    @if ($isOutbound && \App\Services\Channels\InboxAutoReplyMistakeLog::isAutoReply($messageRow))
+                                        <button type="button"
+                                            x-data="{ flagged: false }"
+                                            @click.stop="if (!flagged) { flagged = true; $wire.flagAutoReplyMistake({{ $messageRow->id }}); }"
+                                            :disabled="flagged"
+                                            title="Flag this auto-reply as wrong"
+                                            class="text-[10px] font-medium text-white/85 hover:text-white transition disabled:opacity-60">
+                                            <span x-show="!flagged">✕ Wrong</span>
+                                            <span x-show="flagged" x-cloak>Flagged ✓</span>
+                                        </button>
+                                    @endif
                                 </div>
 
                                 @if ($isOutbound || ! $messageRow->isImageAttachment())

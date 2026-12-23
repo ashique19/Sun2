@@ -16,6 +16,47 @@
         <p class="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{{ $statusMessage }}</p>
     @endif
 
+    @if (! empty($flaggedMistakes))
+        <div class="space-y-3 rounded-2xl border border-rose-200 bg-white p-4 sm:p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-sm font-semibold text-rose-800">Flagged Auto-Reply Mistakes ({{ count($flaggedMistakes) }})</h2>
+                    <p class="text-xs text-[#6B6459]">Flagged via ✕ Wrong in Inbox. Review &amp; share to tighten rules.</p>
+                </div>
+                <button type="button" wire:click="clearMistakes"
+                    class="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-100">
+                    Clear all
+                </button>
+            </div>
+            <div class="divide-y divide-[#ECE4D4] text-xs">
+                @foreach ($flaggedMistakes as $mistake)
+                    <div class="flex items-start justify-between gap-3 py-2.5">
+                        <div class="min-w-0 space-y-0.5">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold text-rose-800">{{ $mistake['automation'] ?? 'auto' }}</span>
+                                <a href="{{ route('admin.inbox', ['conversation' => $mistake['conversation_id'] ?? 0]) }}" wire:navigate
+                                    class="font-semibold text-[#C9A227] hover:underline">
+                                    {{ $mistake['customer'] ?? 'Customer' }} &rarr;
+                                </a>
+                                @if (! empty($mistake['at']))
+                                    <span class="text-[11px] text-[#8C8474]">{{ \Illuminate\Support\Carbon::parse($mistake['at'])->diffForHumans() }}</span>
+                                @endif
+                            </div>
+                            @if (! empty($mistake['customer_message']))
+                                <p class="text-[#1E1E1E]"><span class="text-[#8C8474]">Msg:</span> {{ $mistake['customer_message'] }}</p>
+                            @endif
+                            <p class="text-[#5C564C]"><span class="text-[#8C8474]">Reply:</span> {{ $mistake['auto_reply'] ?? '' }}</p>
+                        </div>
+                        <button type="button" wire:click="dismissMistake({{ (int) ($mistake['outbound_message_id'] ?? 0) }})"
+                            class="shrink-0 rounded border border-[#E0D6C2] px-2 py-0.5 text-[11px] text-[#6B6459] hover:border-rose-300 hover:text-rose-700">
+                            Dismiss
+                        </button>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    @endif
+
     <div class="space-y-3 rounded-2xl border border-[#EFE7D6] bg-white p-4 sm:p-5">
         <div class="flex items-start justify-between gap-3 rounded-xl border border-[#C9A227]/40 bg-[#FFFDF7] p-4" data-inbox-automation="gemini_crosscheck">
             <div class="min-w-0">

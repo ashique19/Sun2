@@ -591,6 +591,18 @@ class InboxPriceQueryAutomationService
                 return null;
             }
 
+            $recentCutoff = now()->subMinutes(30);
+            $hasRecentPricedImage = ChannelMessage::query()
+                ->where('channel_conversation_id', $conversation->id)
+                ->where('direction', ChannelMessage::DIRECTION_OUTBOUND)
+                ->where('sent_at', '>=', $recentCutoff)
+                ->get(['raw_payload'])
+                ->contains(fn (ChannelMessage $row): bool => (bool) (is_array($row->raw_payload) ? ($row->raw_payload[self::RAW_PRICED_IMAGE] ?? false) : false));
+
+            if (! $hasRecentPricedImage) {
+                return null;
+            }
+
             if (! app(InboxAutoReplyContextGate::class)->approveOrHold($conversation, $inbound, self::PRICED_REMINDER_BODY, 'price_query_reminder')) {
                 return null;
             }

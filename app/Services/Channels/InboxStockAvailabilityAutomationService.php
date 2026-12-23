@@ -216,7 +216,7 @@ class InboxStockAvailabilityAutomationService
         }
 
         if ($productId <= 0) {
-            $cutoff = now()->subHours(24);
+            $cutoff = now()->subMinutes(30);
             $recent = ChannelMessage::query()
                 ->where('channel_conversation_id', $conversation->id)
                 ->where('sent_at', '>=', $cutoff)

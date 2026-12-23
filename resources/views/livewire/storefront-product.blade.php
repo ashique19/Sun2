@@ -33,13 +33,38 @@
             <div class="min-w-0">
                 <div class="overflow-hidden rounded-xl border border-[#EFE7D6] bg-white aspect-square">
                     @if ($activeUrl)
-                        <div class="relative h-full w-full" data-image-retry-wrap data-image-loading>
+                        @php
+                            $galleryUrls = $images
+                                ->map(fn ($img) => \App\Support\StorefrontAssets::largestAvailableUrl($img->path) ?? \App\Support\StorefrontAssets::url($img->path))
+                                ->filter()
+                                ->values()
+                                ->all();
+                        @endphp
+                        <div class="relative h-full w-full cursor-zoom-in"
+                            data-image-retry-wrap
+                            data-image-loading
+                            x-on:click="$dispatch('open-product-image', {
+                                images: {{ \Illuminate\Support\Js::from($galleryUrls) }},
+                                activeIndex: {{ (int) $activeImage }},
+                                imageUrl: {{ \Illuminate\Support\Js::from($galleryUrls[$activeImage] ?? $activeUrl) }},
+                                productName: {{ \Illuminate\Support\Js::from($product->name) }},
+                                priceLabel: {{ \Illuminate\Support\Js::from('৳ '.number_format((float) $product->price, 0)) }}
+                            })">
                             <img src="{{ $activeUrl }}"
                                 data-image-retry
                                 data-image-src="{{ $activeUrl }}"
                                 alt="{{ $product->name }}"
                                 class="h-full w-full object-cover"
                                 fetchpriority="high">
+                            <span class="pointer-events-none absolute bottom-2.5 right-2.5 z-10 inline-flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-xs">
+                                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <circle cx="11" cy="11" r="8" />
+                                    <path d="m21 21-4.3-4.3" />
+                                    <path d="M11 8v6" />
+                                    <path d="M8 11h6" />
+                                </svg>
+                                <span>Full</span>
+                            </span>
                             <div data-image-loading-spinner
                                 class="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-[#F1EADB]"
                                 aria-hidden="true">
@@ -48,6 +73,7 @@
                             <button type="button"
                                 hidden
                                 data-image-retry-btn
+                                x-on:click.stop
                                 class="absolute inset-0 z-20 flex items-center justify-center bg-[#F1EADB]/90 px-3 text-center text-sm font-medium text-[#7A6114]">
                                 {{ __('storefront.image_retry') }}
                             </button>

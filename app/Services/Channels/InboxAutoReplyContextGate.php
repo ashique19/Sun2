@@ -19,7 +19,9 @@ class InboxAutoReplyContextGate
 
     public const RAW_HOLD_FLAG = 'auto_manual_check_hold';
 
-    public const HIGH_CONFIDENCE_MAX_CHARS = 45;
+    public const HIGH_CONFIDENCE_MAX_CHARS = 18;
+
+    public const HIGH_CONFIDENCE_MAX_WORDS = 2;
 
     public const STATS_SETTING_KEY = 'channels.inbox.gemini_crosscheck_stats';
 
@@ -126,6 +128,11 @@ class InboxAutoReplyContextGate
     public function isHighConfidenceLocal(ChannelConversation $conversation, string $body): bool
     {
         if (mb_strlen($body, 'UTF-8') > self::HIGH_CONFIDENCE_MAX_CHARS) {
+            return false;
+        }
+
+        $words = preg_split('/\s+/u', trim($body), -1, PREG_SPLIT_NO_EMPTY);
+        if (! is_array($words) || count($words) > self::HIGH_CONFIDENCE_MAX_WORDS) {
             return false;
         }
 

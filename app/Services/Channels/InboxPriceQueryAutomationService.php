@@ -591,6 +591,10 @@ class InboxPriceQueryAutomationService
                 return null;
             }
 
+            if (! app(InboxAutoReplyContextGate::class)->approveOrHold($conversation, $inbound, self::PRICED_REMINDER_BODY, 'price_query_reminder')) {
+                return null;
+            }
+
             $result = $this->replies->sendText(
                 $conversation,
                 self::PRICED_REMINDER_BODY,

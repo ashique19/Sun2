@@ -78,9 +78,22 @@ class InboxSingleWinnerAndHumanTakeoverTest extends TestCase
         $this->assertTrue($gate->approveOrHold($convB, $msgB, 'Auto reply', 'order_process'));
     }
 
-    public function test_meta_ads_echo_is_treated_as_staff_reply_and_pauses_automations(): void
+    public function test_meta_ads_echo_marks_latest_inbound_replied_without_pausing_next_query(): void
     {
         Cache::flush();
+
+        $conversation = ChannelConversation::query()->create([
+            'channel' => 'messenger',
+            'external_user_id' => 'customer-meta-ad',
+            'customer_name' => 'Meta Ad Customer',
+        ]);
+
+        $firstInbound = ChannelMessage::query()->create([
+            'channel_conversation_id' => $conversation->id,
+            'direction' => ChannelMessage::DIRECTION_INBOUND,
+            'body' => 'দাম কত',
+            'sent_at' => now()->subSeconds(5),
+        ]);
 
         $inboundService = app(MessengerInboundService::class);
 
@@ -105,11 +118,20 @@ class InboxSingleWinnerAndHumanTakeoverTest extends TestCase
             ],
         ]);
 
-        $conversation = ChannelConversation::query()
-            ->where('external_user_id', 'customer-meta-ad')
-            ->first();
+        $gate = app(InboxAutoReplyContextGate::class);
 
-        $this->assertNotNull($conversation);
-        $this->assertTrue(InboxAutoReplyContextGate::isHumanActive((int) $conversation->id));
+        // First inbound is already treated as replied by the Meta Ads template echo.
+        $this->assertFalse($gate->approveOrHold($conversation, $firstInbound, 'Auto reply', 'order_process'));
+        // Conversation is NOT paused for 15 minutes; the next unreplied query still gets automated.
+        $this->assertFalse(InboxAutoReplyContextGate::isHumanActive((int) $conversation->id));
+
+        $nextInbound = ChannelMessage::query()->create([
+            'channel_conversation_id' => $conversation->id,
+            'direction' => ChannelMessage::DIRECTION_INBOUND,
+            'body' => 'দাম কত',
+            'sent_at' => now(),
+        ]);
+
+        $this->assertTrue($gate->approveOrHold($conversation, $nextInbound, 'Auto reply', 'order_process'));
     }
 }

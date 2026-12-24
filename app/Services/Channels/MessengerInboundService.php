@@ -187,7 +187,15 @@ class MessengerInboundService
         }
 
         if ($isExternalStaffEcho) {
-            InboxAutoReplyContextGate::markHumanReplied((int) $conversation->id);
+            $latestInboundId = (int) ChannelMessage::query()
+                ->where('channel_conversation_id', $conversation->id)
+                ->where('direction', ChannelMessage::DIRECTION_INBOUND)
+                ->orderByDesc('id')
+                ->value('id');
+
+            if ($latestInboundId > 0) {
+                InboxAutoReplyContextGate::claimInboundMessage($latestInboundId);
+            }
         }
     }
 

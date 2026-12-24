@@ -1494,6 +1494,25 @@
                                             Your browser cannot play this audio.
                                         </audio>
                                     </div>
+                                    @php
+                                        $voiceTranscript = is_array($messageRow->raw_payload)
+                                            ? trim((string) ($messageRow->raw_payload['voice_transcript'] ?? ''))
+                                            : '';
+                                    @endphp
+                                    @if ($voiceTranscript !== '')
+                                        <p class="mt-1.5 rounded-lg px-2.5 py-1.5 text-xs leading-relaxed {{ $isOutbound ? 'bg-white/15 text-white' : 'bg-[#FAF6EF] text-[#1E1E1E] border border-[#EFE7D6]' }}">
+                                            <span class="font-semibold opacity-75">Transcript:</span> {{ $voiceTranscript }}
+                                        </p>
+                                    @else
+                                        <button type="button"
+                                            wire:click.stop="transcribeVoiceMessage({{ $messageRow->id }})"
+                                            wire:loading.attr="disabled"
+                                            wire:target="transcribeVoiceMessage({{ $messageRow->id }})"
+                                            class="mt-1.5 inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition disabled:opacity-60 {{ $isOutbound ? 'border-white/30 bg-white/10 text-white hover:bg-white/20' : 'border-[#E0D6C2] bg-[#FAF6EF] text-[#7A6114] hover:border-[#8F7218]' }}">
+                                            <span wire:loading.remove wire:target="transcribeVoiceMessage({{ $messageRow->id }})">Transcribe</span>
+                                            <span wire:loading wire:target="transcribeVoiceMessage({{ $messageRow->id }})">Transcribing…</span>
+                                        </button>
+                                    @endif
                                 @elseif ($messageRow->isVideoAttachment())
                                     <div class="relative mt-2 overflow-hidden rounded-xl bg-black" wire:ignore wire:key="inbox-video-{{ $messageRow->id }}">
                                         <video

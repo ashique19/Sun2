@@ -31,6 +31,7 @@ use App\Services\Channels\InboxPriceNegotiateAutomationService;
 use App\Services\Channels\InboxPriceQueryAutomationService;
 use App\Services\Channels\InboxQuickReplyMatcher;
 use App\Services\Channels\InboxQuickReplyService;
+use App\Services\Channels\InboxVoiceTranscriptService;
 use App\Services\Channels\MessengerConversationSyncService;
 use App\Services\Facebook\FacebookPageTokenService;
 use App\Support\AdminAccess;
@@ -1079,6 +1080,31 @@ class AdminInbox extends Component
 
         InboxAutoReplyMistakeLog::record($conversation, $outbound, $replyTo, auth()->id());
         $this->statusMessage = 'Auto-reply flagged to Mistakes Log.';
+    }
+
+    public function transcribeVoiceMessage(int $messageId, InboxVoiceTranscriptService $transcriber): void
+    {
+        AdminAccess::ensureStaffAdmin();
+
+        if (! $this->selectedConversationId) {
+            return;
+        }
+
+        $message = ChannelMessage::query()
+            ->where('channel_conversation_id', $this->selectedConversationId)
+            ->whereKey($messageId)
+            ->first();
+
+        if (! $message) {
+            return;
+        }
+
+        try {
+            $transcriber->transcribe($message);
+            $this->error = null;
+        } catch (Throwable $e) {
+            $this->error = $e->getMessage();
+        }
     }
 
     public function openQuickReplyTagMenu(int $messageId): void

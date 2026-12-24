@@ -13,7 +13,7 @@
         <a href="{{ route('home') }}" wire:navigate class="flex items-center shrink-0 min-w-[9.5rem] sm:min-w-[12rem] md:min-w-[14rem]" aria-label="Sundoritoma">
             <img src="/img/settings/logo.png"
                  alt="Sundoritoma"
-                 class="h-14 sm:h-16 md:h-[4.75rem] w-auto max-w-[12rem] sm:max-w-[16rem] md:max-w-[18rem] object-contain object-left"
+                 class="h-14 sm:h-16 md:h-[4.75rem] w-auto max-w-[12rem] sm:max-w-[16rem] md:max-w-[18rem] object-contain object-left mix-blend-multiply"
                  width="288" height="76"
                  decoding="async">
         </a>
@@ -142,7 +142,7 @@
             <a href="{{ route('home') }}" wire:navigate class="flex min-w-0 flex-1 items-center" aria-label="Sundoritoma">
                 <img src="/img/settings/logo.png"
                      alt="Sundoritoma"
-                     class="h-12 w-auto max-w-[9.25rem] object-contain object-left min-[390px]:h-14 min-[390px]:max-w-[10.75rem]"
+                     class="h-12 w-auto max-w-[9.25rem] object-contain object-left mix-blend-multiply min-[390px]:h-14 min-[390px]:max-w-[10.75rem]"
                      width="192" height="56"
                      decoding="async">
             </a>

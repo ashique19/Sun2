@@ -157,6 +157,8 @@ class StorefrontCheckout extends Component
 
         $code = strtoupper(trim($this->couponCode));
         if ($code === '') {
+            $this->couponError = 'অনুগ্রহ করে কুপন কোড লিখুন।';
+
             return;
         }
 
@@ -246,6 +248,15 @@ class StorefrontCheckout extends Component
             'email' => ['nullable', 'email', 'max:120'],
             'customerNote' => ['nullable', 'string', 'max:500'],
             'resellerRef' => ['nullable', 'string', 'max:32'],
+        ], [
+            'name.required' => 'অনুগ্রহ করে আপনার পুরো নাম লিখুন।',
+            'phone.required' => 'অনুগ্রহ করে আপনার ফোন নাম্বার লিখুন।',
+            'address.required' => 'অনুগ্রহ করে পুরো ঠিকানা লিখুন।',
+            'cityId.required' => 'অনুগ্রহ করে জেলা/শহর নির্বাচন করুন।',
+            'cityId.exists' => 'অনুগ্রহ করে সঠিক জেলা/শহর নির্বাচন করুন।',
+            'areaId.required' => 'অনুগ্রহ করে ডেলিভারি এলাকা নির্বাচন করুন।',
+            'areaId.exists' => 'অনুগ্রহ করে সঠিক ডেলিভারি এলাকা নির্বাচন করুন।',
+            'email.email' => 'অনুগ্রহ করে সঠিক ইমেইল ঠিকানা লিখুন।',
         ]);
 
         if (trim($this->resellerRef) !== '') {

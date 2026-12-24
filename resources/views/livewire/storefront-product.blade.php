@@ -144,9 +144,12 @@
                             class="px-2.5 sm:px-3 py-2.5 hover:bg-[#F1EADB]" aria-label="+">+</button>
                     </div>
                     <button type="button" wire:click="addToCart"
+                        wire:loading.attr="disabled"
+                        wire:target="addToCart"
                         @disabled(! $product->isInStock())
                         class="min-w-0 flex-1 rounded-full bg-[#8F7218] px-4 sm:px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#7A6114] transition disabled:opacity-50 disabled:cursor-not-allowed truncate">
-                        {{ __('storefront.add_to_cart') }}
+                        <span wire:loading.remove wire:target="addToCart">{{ __('storefront.add_to_cart') }}</span>
+                        <span wire:loading wire:target="addToCart">যোগ হচ্ছে…</span>
                     </button>
                     <button type="button" wire:click="toggleWishlist"
                         class="inline-flex h-11 w-11 shrink-0 items-center justify-center gap-2 rounded-full border border-[#E0D6C2] bg-white text-sm hover:bg-[#FAF6EF] transition sm:h-auto sm:w-auto sm:px-4 sm:py-3"

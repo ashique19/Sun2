@@ -105,7 +105,7 @@ return [
     'subtotal' => 'সাবটোটাল',
     'estimated' => 'আনুমানিক',
     'delivery_discounts_checkout' => 'ডেলিভারি ও ডিসকাউন্ট চেকআউটে হিসাব হবে।',
-    'proceed_checkout' => 'অর্ডার কন্ফার্ম করুন',
+    'proceed_checkout' => 'চেকআউট করুন',
 
     'checkout' => 'অর্ডার করুন',
     'checkout_subtitle' => 'ক্যাশ অন ডেলিভারি · মোবাইল কোড লাগবে',
@@ -125,7 +125,7 @@ return [
     'enter_coupon' => 'কুপন কোড',
     'apply' => 'অ্যাপ্লাই',
     'coupon_remove' => 'সরান',
-    'send_otp_continue' => 'অর্ডার কন্ফার্ম করুন',
+    'send_otp_continue' => 'অর্ডার কনফার্ম করুন',
     'verify_otp' => 'কোড নিশ্চিত করুন',
     'otp_sent_to' => ':phone নম্বরে ৬ সংখ্যার কোড পাঠানো হয়েছে।',
     'enter_otp' => 'কোড লিখুন',

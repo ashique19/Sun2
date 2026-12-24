@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\ChannelConversation;
 use App\Models\ChannelMessage;
 use App\Services\Channels\InboxAutoReplyContextGate;
+use App\Services\Channels\MessengerInboundService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
@@ -75,5 +76,40 @@ class InboxSingleWinnerAndHumanTakeoverTest extends TestCase
 
         $this->assertFalse($gate->approveOrHold($convA, $msgA, 'Auto reply', 'order_process'));
         $this->assertTrue($gate->approveOrHold($convB, $msgB, 'Auto reply', 'order_process'));
+    }
+
+    public function test_meta_ads_echo_is_treated_as_staff_reply_and_pauses_automations(): void
+    {
+        Cache::flush();
+
+        $inboundService = app(MessengerInboundService::class);
+
+        $inboundService->handleWebhookPayload([
+            'object' => 'page',
+            'entry' => [
+                [
+                    'id' => 'page-123',
+                    'messaging' => [
+                        [
+                            'sender' => ['id' => 'page-123'],
+                            'recipient' => ['id' => 'customer-meta-ad'],
+                            'timestamp' => now()->getTimestampMs(),
+                            'message' => [
+                                'is_echo' => true,
+                                'mid' => 'mid.meta.ad.template.1',
+                                'text' => 'Hi! Please let us know how we can help you.',
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+
+        $conversation = ChannelConversation::query()
+            ->where('external_user_id', 'customer-meta-ad')
+            ->first();
+
+        $this->assertNotNull($conversation);
+        $this->assertTrue(InboxAutoReplyContextGate::isHumanActive((int) $conversation->id));
     }
 }

@@ -152,6 +152,12 @@ class MessengerInboundService
             data_get($message, 'reply_to.mid'),
         );
 
+        $isExternalStaffEcho = $isEcho && (
+            $mid === null
+            || $mid === ''
+            || ! ChannelMessage::query()->where('external_message_id', $mid)->exists()
+        );
+
         if ($attachments === []) {
             $this->conversations->storeMessage($conversation, [
                 'external_message_id' => $mid,
@@ -178,6 +184,10 @@ class MessengerInboundService
                     'sent_at' => $sentAt,
                 ]);
             }
+        }
+
+        if ($isExternalStaffEcho) {
+            InboxAutoReplyContextGate::markHumanReplied((int) $conversation->id);
         }
     }
 

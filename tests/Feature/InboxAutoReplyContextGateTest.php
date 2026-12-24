@@ -63,7 +63,7 @@ class InboxAutoReplyContextGateTest extends TestCase
         $gemini = Mockery::mock(GeminiClient::class);
         $gemini->shouldReceive('isConfigured')->andReturn(true);
         $gemini->shouldReceive('generateJson')
-            ->twice()
+            ->once()
             ->andReturn([
                 'appropriate' => false,
                 'needs_manual_check' => true,
@@ -106,7 +106,7 @@ class InboxAutoReplyContextGateTest extends TestCase
 
         $stats = InboxAutoReplyContextGate::stats();
         $this->assertNotNull($stats['last_run_at']);
-        $this->assertSame(2, $stats['rejected']);
+        $this->assertSame(1, $stats['rejected']);
         $this->assertSame(1, $stats['held']);
     }
 

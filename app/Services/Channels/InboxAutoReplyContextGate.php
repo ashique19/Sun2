@@ -79,6 +79,11 @@ class InboxAutoReplyContextGate
         return $conversationId > 0 && Cache::has('inbox:human-takeover:'.$conversationId);
     }
 
+    public static function isInboundMessageClaimed(int $inboundMessageId): bool
+    {
+        return $inboundMessageId > 0 && Cache::has('inbox:auto-replied-msg:'.$inboundMessageId);
+    }
+
     public static function claimInboundMessage(int $inboundMessageId): bool
     {
         if ($inboundMessageId <= 0) {
@@ -104,6 +109,10 @@ class InboxAutoReplyContextGate
         string $automationName,
     ): bool {
         if (self::isHumanActive((int) $conversation->id)) {
+            return false;
+        }
+
+        if (self::isInboundMessageClaimed((int) $inbound->id)) {
             return false;
         }
 
@@ -143,9 +152,10 @@ class InboxAutoReplyContextGate
             return false;
         }
 
-        // Gate 3: Manual check needed — send polite wait message once per cooldown window.
+        // Gate 3: Manual check needed — send polite wait message once per cooldown window,
+        // but ONLY if no other automation already replied to this inbound message.
         $held = false;
-        if ($verdict['needs_manual_check'] === true) {
+        if ($verdict['needs_manual_check'] === true && self::claimInboundMessage((int) $inbound->id)) {
             $held = $this->maybeSendHoldMessage($conversation, $inbound, $body);
         }
 

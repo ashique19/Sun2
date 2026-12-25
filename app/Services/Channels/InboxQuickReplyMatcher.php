@@ -853,6 +853,10 @@ class InboxQuickReplyMatcher
             return false;
         }
 
+        if ($compact === 'orderprocess') {
+            return false;
+        }
+
         if ($this->containsAnyCue($compact, [
             'return', 'রিটার্ন', 'ফেরত', 'cancel', 'ক্যান্সেল',
             'chachilona', 'chachina', 'chaina', 'চাইনা', 'চাচ্ছিনা',

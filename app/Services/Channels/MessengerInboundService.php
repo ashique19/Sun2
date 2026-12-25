@@ -124,6 +124,11 @@ class MessengerInboundService
             return;
         }
 
+        // Ignore Meta CRM system status echoes (e.g. "Lead stage set to Qualified").
+        if ($isEcho && $attachments === [] && $text !== null && preg_match('/^lead stage set to\b/i', $text) === 1) {
+            return;
+        }
+
         $existingName = ChannelConversation::query()
             ->where('channel', ChannelConversation::CHANNEL_MESSENGER)
             ->where('external_user_id', $messagingUserId)

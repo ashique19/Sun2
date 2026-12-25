@@ -1,0 +1,186 @@
+<?php
+
+namespace App\Services\Channels;
+
+use App\Models\ChannelConversation;
+use App\Models\ChannelMessage;
+use Illuminate\Support\Facades\Log;
+use Throwable;
+
+class InboxMetaAdFaqAutomationService
+{
+    public const RAW_FLAG = 'auto_meta_ad_faq';
+
+    /** @var array<int, true> */
+    private static array $scheduled = [];
+
+    public function __construct(private ChannelReplyService $replies) {}
+
+    public static function scheduleAfterInbound(ChannelConversation $conversation, ChannelMessage $message): void
+    {
+        if ($message->direction !== ChannelMessage::DIRECTION_INBOUND) {
+            return;
+        }
+
+        if (app()->runningInConsole() && ! app()->runningUnitTests()) {
+            return;
+        }
+
+        if ($message->isImageAttachment() && ! $message->isStickerAttachment()) {
+            return;
+        }
+
+        $text = trim((string) ($message->body ?? ''));
+        if ($text === '' || self::matchReply($text) === null) {
+            return;
+        }
+
+        $conversationId = (int) $conversation->id;
+        $messageId = (int) $message->id;
+        if ($conversationId <= 0 || $messageId <= 0 || isset(self::$scheduled[$conversationId])) {
+            return;
+        }
+
+        if (self::$scheduled === []) {
+            app()->terminating(static function (): void {
+                self::$scheduled = [];
+            });
+        }
+
+        self::$scheduled[$conversationId] = true;
+
+        dispatch(function () use ($conversationId, $messageId): void {
+            try {
+                app(self::class)->replyFromIds($conversationId, $messageId);
+            } catch (Throwable $e) {
+                Log::warning('Inbox Meta Ad FAQ automation failed.', [
+                    'conversation_id' => $conversationId,
+                    'message_id' => $messageId,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        })->afterResponse();
+    }
+
+    public function replyFromIds(int $conversationId, int $messageId): ?ChannelMessage
+    {
+        $conversation = ChannelConversation::query()->find($conversationId);
+        $message = ChannelMessage::query()->find($messageId);
+        if (! $conversation || ! $message) {
+            return null;
+        }
+
+        return $this->reply($conversation, $message);
+    }
+
+    /**
+     * Match Meta Messenger Ad conversation template FAQ questions (e.g. পিতলের নূপুর).
+     *
+     * @return array{key: string, body: string}|null
+     */
+    public static function matchReply(string $text): ?array
+    {
+        $normalized = mb_strtolower(trim($text), 'UTF-8');
+        if ($normalized === '') {
+            return null;
+        }
+
+        $compact = preg_replace('/[\s\p{P}]+/u', '', $normalized) ?? '';
+        if ($compact === '') {
+            return null;
+        }
+
+        // 1. পিতলের নুপুরের দাম ও চার্জ?
+        if (
+            (str_contains($compact, 'নুপুর') || str_contains($compact, 'নূপুর'))
+            && str_contains($compact, 'দাম')
+            && str_contains($compact, 'চার্জ')
+        ) {
+            return [
+                'key' => 'nupur_price_and_charge',
+                'body' => "নূপুরের দাম ও সব ডিজাইন পাবেন নিচের লিংকে:\nhttps://sundoritoma.com/category/nupur-collection\n\nডেলিভারি চার্জ ঢাকা শহরে ৮০ টাকা, ঢাকার বাইরে ১২০ টাকা।",
+            ];
+        }
+
+        // 2. নুপুরের পরিষ্কার করব কিভাবে?
+        if (
+            (str_contains($compact, 'নুপুর') || str_contains($compact, 'নূপুর'))
+            && (str_contains($compact, 'পরিষ্কার') || str_contains($compact, 'পরিস্কার') || str_contains($compact, 'পরিষ্কা'))
+        ) {
+            return [
+                'key' => 'nupur_cleaning',
+                'body' => 'তেঁতুলের পানিতে কিছুক্ষণ ভিজিয়ে ধুয়ে ভালো করে শুকিয়ে নিতে হবে — একদম ঝকঝকে হয়ে যাবে।',
+            ];
+        }
+
+        // 3. কিভাবে অর্ডার করতে পারি?
+        if (in_array($compact, [
+            'কিভাবেঅর্ডারকরতেপারি',
+            'কীভাবেঅর্ডারকরতেপারি',
+            'কিভাবেআর্ডারকরতেপারি',
+            'কীভাবেআর্ডারকরতেপারি',
+        ], true)) {
+            return [
+                'key' => 'nupur_how_to_order',
+                'body' => "ওয়েবসাইটে অর্ডার করুন, দ্রুত পৌঁছে যাবে আপনার ঠিকানায়:\nhttps://sundoritoma.com/category/nupur-collection\n\nসাহায্যের দরকার হলে এখানেই মেসেজ করুন অথবা হোয়াটসঅ্যাপ করুন: 01880001255",
+            ];
+        }
+
+        // 4. নুপুরের সাইজ কত?
+        if (
+            (str_contains($compact, 'নুপুর') || str_contains($compact, 'নূপুর'))
+            && (str_contains($compact, 'সাইজ') || str_contains($compact, 'মাপ') || str_contains($compact, 'size'))
+        ) {
+            return [
+                'key' => 'nupur_size',
+                'body' => 'সাড়ে ১০ ইঞ্চি (রেগুলার বড়দের সাইজ) + দেড় ইঞ্চি রিং লাগানো থাকবে সাইজ এডজাস্ট করার জন্য — মোট ১২ ইঞ্চি।',
+            ];
+        }
+
+        return null;
+    }
+
+    public function reply(ChannelConversation $conversation, ChannelMessage $message): ?ChannelMessage
+    {
+        $match = self::matchReply((string) ($message->body ?? ''));
+        if ($match === null) {
+            return null;
+        }
+
+        if (! $conversation->isWithinMessagingWindow()) {
+            return null;
+        }
+
+        return InboxPriceQueryAutomationService::withConversationLock(
+            (int) $conversation->id,
+            function () use ($conversation, $message, $match): ?ChannelMessage {
+                if (InboxAutoReplyContextGate::isHumanActive((int) $conversation->id)) {
+                    return null;
+                }
+
+                if (! InboxAutoReplyContextGate::claimInboundMessage((int) $message->id)) {
+                    return null;
+                }
+
+                $result = $this->replies->sendText(
+                    $conversation,
+                    $match['body'],
+                    false,
+                    $message,
+                );
+
+                $stored = $result['message'] ?? null;
+                if (! ($result['ok'] ?? false) || ! $stored instanceof ChannelMessage) {
+                    return null;
+                }
+
+                $payload = is_array($stored->raw_payload) ? $stored->raw_payload : [];
+                $payload[self::RAW_FLAG] = true;
+                $payload['auto_meta_ad_faq_key'] = $match['key'];
+                $stored->forceFill(['raw_payload' => $payload])->save();
+
+                return $stored->fresh();
+            },
+        );
+    }
+}

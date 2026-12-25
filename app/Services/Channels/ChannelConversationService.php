@@ -105,6 +105,7 @@ class ChannelConversationService
 
                 if ($isFreshInbound) {
                     ChannelOrderDraftCatcher::scheduleAfterInbound($conversation);
+                    InboxMetaAdFaqAutomationService::scheduleAfterInbound($conversation, $message);
                     InboxPriceQueryAutomationService::scheduleAfterInbound($conversation, $message);
                     InboxHiReplyAutomationService::scheduleAfterInbound($conversation, $message);
                     InboxProductQaAutomationService::scheduleAfterInbound($conversation, $message);

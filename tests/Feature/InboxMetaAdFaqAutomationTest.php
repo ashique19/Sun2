@@ -1,0 +1,40 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Services\Channels\InboxMetaAdFaqAutomationService;
+use Tests\TestCase;
+
+class InboxMetaAdFaqAutomationTest extends TestCase
+{
+    public function test_matches_all_four_pitoler_nupur_meta_ad_questions(): void
+    {
+        $q1 = InboxMetaAdFaqAutomationService::matchReply('পিতলের নুপুরের দাম ও চার্জ?');
+        $this->assertNotNull($q1);
+        $this->assertSame('nupur_price_and_charge', $q1['key']);
+        $this->assertStringContainsString('https://sundoritoma.com/category/nupur-collection', $q1['body']);
+        $this->assertStringContainsString('৮০', $q1['body']);
+        $this->assertStringContainsString('১২০', $q1['body']);
+
+        $q2 = InboxMetaAdFaqAutomationService::matchReply('নুপুরের পরিষ্কার করব কিভাবে ?');
+        $this->assertNotNull($q2);
+        $this->assertSame('nupur_cleaning', $q2['key']);
+        $this->assertStringContainsString('তেঁতুলের পানিতে', $q2['body']);
+
+        $q3 = InboxMetaAdFaqAutomationService::matchReply('কিভাবে অর্ডার করতে পারি?');
+        $this->assertNotNull($q3);
+        $this->assertSame('nupur_how_to_order', $q3['key']);
+        $this->assertStringContainsString('https://sundoritoma.com/category/nupur-collection', $q3['body']);
+
+        $q4 = InboxMetaAdFaqAutomationService::matchReply('নুপুরের সাইজ কত ?');
+        $this->assertNotNull($q4);
+        $this->assertSame('nupur_size', $q4['key']);
+        $this->assertStringContainsString('১২ ইঞ্চি', $q4['body']);
+    }
+
+    public function test_does_not_match_unrelated_queries(): void
+    {
+        $this->assertNull(InboxMetaAdFaqAutomationService::matchReply('ঝুমকার দাম কত?'));
+        $this->assertNull(InboxMetaAdFaqAutomationService::matchReply('অর্ডার কনফার্ম করুন'));
+    }
+}

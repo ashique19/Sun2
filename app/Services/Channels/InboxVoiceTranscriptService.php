@@ -59,12 +59,34 @@ PROMPT;
      */
     private function fetchAudioBytes(ChannelMessage $message): array
     {
+        // 1. Prefer locally cached media file if present.
+        $localCandidate = trim((string) ($message->media_local_path ?? ''));
+        if ($localCandidate !== '') {
+            $full = str_starts_with($localCandidate, DIRECTORY_SEPARATOR)
+                ? $localCandidate
+                : storage_path('app/public/'.ltrim($localCandidate, '/'));
+            if (! is_file($full)) {
+                $full = storage_path('app/'.ltrim($localCandidate, '/'));
+            }
+            if (! is_file($full)) {
+                $full = public_path(ltrim($localCandidate, '/'));
+            }
+            if (is_file($full)) {
+                $bytes = file_get_contents($full);
+                if ($bytes !== false && strlen($bytes) > 64) {
+                    $mime = $this->detectAudioMime($bytes, mime_content_type($full) ?: (string) ($message->media_mime ?? ''));
+
+                    return [$bytes, $mime];
+                }
+            }
+        }
+
         $url = trim((string) ($message->media_url ?? ''));
         if ($url === '') {
             throw new RuntimeException('Voice message audio URL is missing.');
         }
 
-        // Local file path if stored locally
+        // 2. Local relative path stored in media_url.
         if (! str_starts_with($url, 'http://') && ! str_starts_with($url, 'https://')) {
             $localPath = public_path(ltrim($url, '/'));
             if (! is_file($localPath)) {
@@ -72,22 +94,73 @@ PROMPT;
             }
             if (is_file($localPath)) {
                 $bytes = file_get_contents($localPath);
-                if ($bytes !== false && $bytes !== '') {
-                    return [$bytes, $this->normalizeMime(mime_content_type($localPath) ?: 'audio/mp4')];
+                if ($bytes !== false && strlen($bytes) > 64) {
+                    return [$bytes, $this->detectAudioMime($bytes, mime_content_type($localPath) ?: '')];
                 }
             }
             throw new RuntimeException('Local voice message file not found.');
         }
 
+        // 3. Fetch remote URL (plain GET first for signed Facebook CDN URLs, then authorized URL fallback).
         $response = Http::timeout(20)->get($url);
-        if (! $response->successful() || $response->body() === '') {
-            throw new RuntimeException('Could not download voice message audio (HTTP '.$response->status().').');
+        $bytes = $response->successful() ? $response->body() : '';
+        $contentType = (string) ($response->header('Content-Type') ?? '');
+
+        if ($bytes === '' || $this->looksLikeHtml($bytes, $contentType)) {
+            $authUrl = app(MessengerInboundService::class)->authorizedMediaUrl($url);
+            if ($authUrl !== $url) {
+                $retry = Http::timeout(20)->get($authUrl);
+                if ($retry->successful() && $retry->body() !== '') {
+                    $response = $retry;
+                    $bytes = $retry->body();
+                    $contentType = (string) ($retry->header('Content-Type') ?? '');
+                }
+            }
         }
 
-        $contentType = (string) ($response->header('Content-Type') ?? 'audio/mp4');
-        $mime = trim(explode(';', $contentType)[0]);
+        if (! $response->successful() || $bytes === '' || $this->looksLikeHtml($bytes, $contentType)) {
+            throw new RuntimeException('Voice message audio link has expired on Facebook or could not be downloaded.');
+        }
 
-        return [$response->body(), $this->normalizeMime($mime)];
+        $headerMime = trim(explode(';', $contentType)[0]);
+        $mime = $this->detectAudioMime($bytes, $headerMime !== '' ? $headerMime : (string) ($message->media_mime ?? ''));
+
+        return [$bytes, $mime];
+    }
+
+    private function looksLikeHtml(string $bytes, string $contentType): bool
+    {
+        if (str_contains(strtolower($contentType), 'text/html')) {
+            return true;
+        }
+
+        $prefix = ltrim(substr($bytes, 0, 64));
+
+        return str_starts_with($prefix, '<!DOCTYPE')
+            || str_starts_with($prefix, '<!doctype')
+            || str_starts_with($prefix, '<html')
+            || str_starts_with($prefix, '<HTML');
+    }
+
+    private function detectAudioMime(string $bytes, string $fallbackMime): string
+    {
+        if (strlen($bytes) >= 12 && substr($bytes, 4, 4) === 'ftyp') {
+            return 'audio/mp4';
+        }
+        if (str_starts_with($bytes, 'OggS')) {
+            return 'audio/ogg';
+        }
+        if (str_starts_with($bytes, 'RIFF') && substr($bytes, 8, 4) === 'WAVE') {
+            return 'audio/wav';
+        }
+        if (str_starts_with($bytes, 'ID3') || (strlen($bytes) >= 2 && ord($bytes[0]) === 0xFF && (ord($bytes[1]) & 0xE0) === 0xE0)) {
+            return 'audio/mpeg';
+        }
+        if (str_starts_with($bytes, "\x1A\x45\xDF\xA3")) {
+            return 'audio/webm';
+        }
+
+        return $this->normalizeMime($fallbackMime);
     }
 
     private function normalizeMime(string $mime): string

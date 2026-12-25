@@ -366,6 +366,18 @@ class InboxProductQaAutomationService
         }
 
         foreach ([
+            'পরিষ্কার', 'পরিস্কার', 'পরিষ্কা', 'ধুবো', 'ধুতে', 'ধোয়া', 'ধোয়া', 'ওয়াশ', 'ওয়াশ',
+            'clean', 'wash', 'polish', 'পলিশ', 'কালোছাড়', 'কালোছাড়', 'দাগতোল',
+        ] as $cleanCue) {
+            if (str_contains($compact, $cleanCue)) {
+                return [
+                    'id' => 'nupur_cleaning',
+                    'body' => 'পিতল কালার তেঁতুলের পানিতে কিছুক্ষণ ভিজিয়ে ধুয়ে ভালো করে শুকিয়ে নিলে একদম ঝকঝকে হয়ে যাবে। আর অক্সি কালার রূপার অথবা গহনা পলিশ/কালারের দোকান থেকে ঠিক করে নিতে হবে।',
+                ];
+            }
+        }
+
+        foreach ([
             'guarantee', 'guaranty', 'guarnty', 'garanty', 'garranty', 'waranty', 'warranty',
             'কালারগ্যারান্টি', 'কালারগারান্টি', 'গ্যারান্টি', 'রংউঠবে', 'রঙউঠবে', 'রংযাবে', 'রঙযাবে',
             'কালোহবে', 'কালহবে', 'ronguthbe', 'rongjabe', 'kalohobe', 'colourfade', 'colorfade',
@@ -373,7 +385,7 @@ class InboxProductQaAutomationService
             if (str_contains($compact, $colorCue)) {
                 return [
                     'id' => 'nupur_color_guarantee',
-                    'body' => "কালার গ্যারান্টি ২ বছর।\nব্যবহারে ময়লা ও অক্সিডাইজড হবে, কিন্তু রঙ উঠবে না।",
+                    'body' => "কালার গ্যারান্টি ২ বছর।\nব্যবহারে ময়লা ও অক্সিডাইজড হবে, কিন্তু রঙ উঠবে না। ঠিকভাবে পরিষ্কার করে নিলে আবার একদম ঝকঝকে হয়ে যাবে।",
                 ];
             }
         }

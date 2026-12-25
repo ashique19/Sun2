@@ -45,7 +45,13 @@ class InboxNupurQaTest extends TestCase
         $this->assertNotNull($color);
         $this->assertSame('nupur_color_guarantee', $color['id']);
         $this->assertStringContainsString('কালার গ্যারান্টি ২ বছর।', $color['body']);
-        $this->assertStringContainsString('ব্যবহারে ময়লা ও অক্সিডাইজড হবে, কিন্তু রঙ উঠবে না।', $color['body']);
+        $this->assertStringContainsString('ঠিকভাবে পরিষ্কার করে নিলে', $color['body']);
+
+        $clean = $service->nupurCategoryQa($product, 'পরিষ্কার করব কিভাবে?');
+        $this->assertNotNull($clean);
+        $this->assertSame('nupur_cleaning', $clean['id']);
+        $this->assertStringContainsString('পিতল কালার তেঁতুলের পানিতে', $clean['body']);
+        $this->assertStringContainsString('অক্সি কালার', $clean['body']);
     }
 
     public function test_non_nupur_category_does_not_trigger_nupur_qa(): void

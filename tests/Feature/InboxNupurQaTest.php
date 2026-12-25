@@ -57,6 +57,11 @@ class InboxNupurQaTest extends TestCase
         $this->assertNotNull($rough);
         $this->assertSame('nupur_rough_use', $rough['id']);
         $this->assertStringContainsString('জি, রাফ ইউজ করতে পারবেন।', $rough['body']);
+
+        $mat = $service->nupurCategoryQa($product, 'কীসের এটা');
+        $this->assertNotNull($mat);
+        $this->assertSame('nupur_material', $mat['id']);
+        $this->assertSame('অরিজিনাল পিতলের নূপুর।', $mat['body']);
     }
 
     public function test_non_nupur_category_does_not_trigger_nupur_qa(): void

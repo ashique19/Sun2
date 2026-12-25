@@ -403,6 +403,20 @@ class InboxProductQaAutomationService
             }
         }
 
+        foreach ([
+            'কীসের', 'কিসের', 'কীদিয়েতৈরি', 'কিদিয়েতৈরি', 'কীদিয়েতৈরি', 'কিদিয়েতৈরি',
+            'মেটেরিয়াল', 'মেটেরিয়াল', 'ম্যাটেরিয়াল', 'ম্যাটেরিয়াল', 'ম্যাটারিয়াল',
+            'পিতলেরকি', 'পিতলকি', 'রূপা', 'রুপা', 'চাঁদি', 'চান্দি',
+            'kiser', 'kisher', 'material', 'meterial', 'pitoler', 'brass', 'silver',
+        ] as $matCue) {
+            if (str_contains($compact, $matCue)) {
+                return [
+                    'id' => 'nupur_material',
+                    'body' => 'অরিজিনাল পিতলের নূপুর।',
+                ];
+            }
+        }
+
         return null;
     }
 }

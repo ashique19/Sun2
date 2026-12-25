@@ -52,6 +52,11 @@ class InboxNupurQaTest extends TestCase
         $this->assertSame('nupur_cleaning', $clean['id']);
         $this->assertStringContainsString('পিতল কালার তেঁতুলের পানিতে', $clean['body']);
         $this->assertStringContainsString('অক্সি কালার', $clean['body']);
+
+        $rough = $service->nupurCategoryQa($product, 'এ গুলো রাফ ইউজ করতে পারবো কি');
+        $this->assertNotNull($rough);
+        $this->assertSame('nupur_rough_use', $rough['id']);
+        $this->assertStringContainsString('জি, রাফ ইউজ করতে পারবেন।', $rough['body']);
     }
 
     public function test_non_nupur_category_does_not_trigger_nupur_qa(): void

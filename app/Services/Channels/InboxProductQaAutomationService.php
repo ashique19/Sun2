@@ -406,6 +406,7 @@ class InboxProductQaAutomationService
             'guarantee', 'guaranty', 'guarnty', 'garanty', 'garranty', 'waranty', 'warranty',
             'কালারগ্যারান্টি', 'কালারগারান্টি', 'গ্যারান্টি', 'রংউঠবে', 'রঙউঠবে', 'রংযাবে', 'রঙযাবে',
             'কালোহবে', 'কালহবে', 'ronguthbe', 'rongjabe', 'kalohobe', 'colourfade', 'colorfade',
+            'colorthakba', 'colorthakbe', 'colourthakba', 'colourthakbe', 'কালারথাকবে', 'রংথাকবে', 'রঙথাকবে',
         ] as $colorCue) {
             if (str_contains($compact, $colorCue)) {
                 return [

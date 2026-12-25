@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Livewire\Concerns\ManagesProductImagePreview;
 use Illuminate\Validation\Rules\Password;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -11,6 +12,8 @@ use Livewire\Component;
 #[Layout('components.layouts.app')]
 class StorefrontAccount extends Component
 {
+    use ManagesProductImagePreview;
+
     public string $password = '';
 
     public string $password_confirmation = '';

@@ -62,6 +62,11 @@ class InboxNupurQaTest extends TestCase
         $this->assertNotNull($mat);
         $this->assertSame('nupur_material', $mat['id']);
         $this->assertSame('অরিজিনাল পিতলের নূপুর।', $mat['body']);
+
+        $len = $service->nupurCategoryQa($product, 'কতো ইনচি');
+        $this->assertNotNull($len);
+        $this->assertSame('nupur_length', $len['id']);
+        $this->assertStringContainsString('মোট ১২ ইঞ্চি।', $len['body']);
     }
 
     public function test_non_nupur_category_does_not_trigger_nupur_qa(): void

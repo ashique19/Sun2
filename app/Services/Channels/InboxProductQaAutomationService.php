@@ -366,6 +366,18 @@ class InboxProductQaAutomationService
         }
 
         foreach ([
+            'ইঞ্চি', 'ইনচি', 'লম্বা', 'সাইজ', 'মাপ',
+            'inch', 'inchi', 'lomba', 'length', 'size',
+        ] as $lengthCue) {
+            if (str_contains($compact, $lengthCue)) {
+                return [
+                    'id' => 'nupur_length',
+                    'body' => 'নূপুর বড়দের পা এর মাপে তৈরি। ১০.৫" লম্বা, সাথে দেড় ইঞ্চি এডজাস্টেবল রিং লাগানো থাকবে। মোট ১২ ইঞ্চি।',
+                ];
+            }
+        }
+
+        foreach ([
             'রাফইউজ', 'রাফব্যবহার', 'রাফপরা', 'রেগুলারইউজ', 'রেগুলারপরা', 'রেগুলারব্যবহার',
             'সবসময়পরা', 'সবসময়পরা', 'সবসময়ইউজ', 'সবসময়ইউজ', 'পানিলাগলে', 'পানিতেপরা',
             'roughuse', 'rafuse', 'raufuse', 'regularuse', 'dailyuse',

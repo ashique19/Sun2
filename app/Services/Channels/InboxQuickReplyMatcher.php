@@ -1150,6 +1150,13 @@ class InboxQuickReplyMatcher
             || str_contains($compact, 'dilevery');
         $hasCharge = str_contains($compact, $this->compactYa('চার্জ'))
             || str_contains($compact, 'charge')
+            || str_contains($compact, 'charj')
+            || str_contains($compact, 'chrg')
+            || str_contains($compact, 'sarj')
+            || str_contains($compact, 'sars')
+            || str_contains($compact, 'shaso')
+            || str_contains($compact, 'shas')
+            || str_contains($compact, 'fee')
             || str_contains($compact, 'cost');
         $hasDays = str_contains($compact, $this->compactYa('কতদিন'))
             || str_contains($compact, $this->compactYa('কয়দিন'))

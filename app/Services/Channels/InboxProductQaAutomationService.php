@@ -116,17 +116,20 @@ class InboxProductQaAutomationService
                     $replyText = $colorReply;
                 } else {
                     $answers = $this->resolveLayeredAnswers($product);
+                    $matchedQuestionId = $answers !== []
+                        ? CategoryKnowledgeQuestions::matchQuestionId($text, array_keys($answers))
+                        : null;
 
-                    if ($answers === []) {
-                        return null;
+                    if ($matchedQuestionId !== null && isset($answers[$matchedQuestionId])) {
+                        $replyText = $answers[$matchedQuestionId];
+                    } else {
+                        $nupurQa = $this->nupurCategoryQa($product, $text);
+                        if ($nupurQa === null) {
+                            return null;
+                        }
+                        $matchedQuestionId = $nupurQa['id'];
+                        $replyText = $nupurQa['body'];
                     }
-
-                    $matchedQuestionId = CategoryKnowledgeQuestions::matchQuestionId($text, array_keys($answers));
-                    if ($matchedQuestionId === null || ! isset($answers[$matchedQuestionId])) {
-                        return null;
-                    }
-
-                    $replyText = $answers[$matchedQuestionId];
                 }
 
                 if (! app(InboxAutoReplyContextGate::class)->approveOrHold($conversation, $message, $replyText, 'product_qa:'.$matchedQuestionId)) {
@@ -327,5 +330,54 @@ class InboxProductQaAutomationService
             ->where('direction', ChannelMessage::DIRECTION_OUTBOUND)
             ->where('reply_to_message_id', $inboundId)
             ->exists();
+    }
+
+    /**
+     * Built-in Q&A fallbacks for Nupur category (category 16 / নূপুর সমগ্র).
+     *
+     * @return array{id: string, body: string}|null
+     */
+    public function nupurCategoryQa(Product $product, string $text): ?array
+    {
+        $catName = mb_strtolower(trim((string) ($product->category?->name ?? '')), 'UTF-8');
+        $catSlug = strtolower(trim((string) ($product->category?->slug ?? '')));
+        $isNupur = (int) $product->category_id === 16
+            || str_contains($catName, 'নূপুর')
+            || str_contains($catName, 'নুপুর')
+            || str_contains($catSlug, 'nupur');
+
+        if (! $isNupur) {
+            return null;
+        }
+
+        $normalized = mb_strtolower(trim($text), 'UTF-8');
+        $compact = preg_replace('/[\s\p{P}]+/u', '', $normalized) ?? '';
+        if ($compact === '') {
+            return null;
+        }
+
+        foreach (['baby', 'babu', 'baccha', 'bacchar', 'kids', 'kid', 'choto', 'বাচ্চা', 'বেবি', 'ছোটদের', 'ছোট'] as $babyCue) {
+            if (str_contains($compact, $babyCue)) {
+                return [
+                    'id' => 'nupur_baby_size',
+                    'body' => 'সাইজ দিলে সাইজ মত কেটে দেয়া যাবে। দাম একই থাকবে।',
+                ];
+            }
+        }
+
+        foreach ([
+            'guarantee', 'guaranty', 'guarnty', 'garanty', 'garranty', 'waranty', 'warranty',
+            'কালারগ্যারান্টি', 'কালারগারান্টি', 'গ্যারান্টি', 'রংউঠবে', 'রঙউঠবে', 'রংযাবে', 'রঙযাবে',
+            'কালোহবে', 'কালহবে', 'ronguthbe', 'rongjabe', 'kalohobe', 'colourfade', 'colorfade',
+        ] as $colorCue) {
+            if (str_contains($compact, $colorCue)) {
+                return [
+                    'id' => 'nupur_color_guarantee',
+                    'body' => "কালার গ্যারান্টি ২ বছর।\nব্যবহারে ময়লা ও অক্সিডাইজড হবে, কিন্তু রঙ উঠবে না।",
+                ];
+            }
+        }
+
+        return null;
     }
 }

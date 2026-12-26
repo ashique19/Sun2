@@ -37,9 +37,18 @@
                                     <x-storefront.product-price :product="$product" size="sm" />
                                 </div>
                                 <div class="mt-3 flex flex-wrap items-center gap-3">
-                                    <input type="number" min="1" value="{{ $line['quantity'] }}"
-                                        wire:change="updateQuantity({{ $product->id }}, $event.target.value)"
-                                        class="w-16 rounded-lg border border-[#E0D6C2] px-2 py-1 text-sm">
+                                    <div class="inline-flex items-center overflow-hidden rounded-full border border-[#E0D6C2] bg-[#FAF6EF]">
+                                        <button type="button"
+                                            wire:click="updateQuantity({{ $product->id }}, {{ max(1, $line['quantity'] - 1) }})"
+                                            @disabled($line['quantity'] <= 1)
+                                            aria-label="Decrease quantity"
+                                            class="px-3 py-1 text-sm font-semibold text-[#1E1E1E] hover:bg-[#F1EADB] disabled:opacity-40">−</button>
+                                        <span class="min-w-[2rem] text-center text-sm font-medium tabular-nums">{{ $line['quantity'] }}</span>
+                                        <button type="button"
+                                            wire:click="updateQuantity({{ $product->id }}, {{ $line['quantity'] + 1 }})"
+                                            aria-label="Increase quantity"
+                                            class="px-3 py-1 text-sm font-semibold text-[#1E1E1E] hover:bg-[#F1EADB]">+</button>
+                                    </div>
                                     <button type="button" wire:click="remove({{ $product->id }})" class="text-sm text-rose-600 hover:underline">{{ __('storefront.remove') }}</button>
                                 </div>
                             </div>

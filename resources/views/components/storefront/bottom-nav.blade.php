@@ -2,6 +2,7 @@
     $isHome = request()->routeIs('home');
     $isCart = request()->routeIs('cart') || request()->routeIs('checkout*');
     $whatsappUrl = config('seo.whatsapp_url');
+    $cartCount = app(\App\Services\Storefront\CartService::class)->count();
 @endphp
 
 <nav class="storefront-bottom-nav sm:hidden" aria-label="{{ __('storefront.menu') }}">
@@ -22,11 +23,18 @@
         </a>
         <a href="{{ route('cart') }}" wire:navigate
            class="storefront-bottom-nav__link {{ $isCart ? 'is-active' : '' }}">
-            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M3 5h2l1.2 9.2a2 2 0 0 0 2 1.8h8.4a2 2 0 0 0 2-1.7L20 8H7"/>
-                <circle cx="10" cy="20" r="1.25" fill="currentColor"/>
-                <circle cx="17" cy="20" r="1.25" fill="currentColor"/>
-            </svg>
+            <span class="relative inline-flex">
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M3 5h2l1.2 9.2a2 2 0 0 0 2 1.8h8.4a2 2 0 0 0 2-1.7L20 8H7"/>
+                    <circle cx="10" cy="20" r="1.25" fill="currentColor"/>
+                    <circle cx="17" cy="20" r="1.25" fill="currentColor"/>
+                </svg>
+                @if ($cartCount > 0)
+                    <span class="absolute -right-2 -top-1.5 inline-flex min-w-[1.1rem] items-center justify-center rounded-full bg-[#8F7218] px-1 text-[10px] font-bold leading-4 text-white">
+                        {{ $cartCount }}
+                    </span>
+                @endif
+            </span>
             <span>{{ __('storefront.cart') }}</span>
         </a>
         <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener noreferrer"

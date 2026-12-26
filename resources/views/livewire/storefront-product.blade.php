@@ -161,6 +161,13 @@
                     </button>
                 </div>
 
+                @if ($wishlistPrompt)
+                    <div class="mt-2.5 flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs text-amber-900">
+                        <span>{{ $wishlistPrompt }}</span>
+                        <a href="{{ route('login') }}" wire:navigate class="shrink-0 font-semibold text-[#7A6114] underline">লগইন করুন</a>
+                    </div>
+                @endif
+
                 @php
                     $whatsappBase = rtrim((string) config('seo.whatsapp_url', ''), '/');
                     $whatsappText = trim(implode("\n", array_filter([

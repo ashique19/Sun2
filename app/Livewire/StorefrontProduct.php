@@ -82,10 +82,14 @@ class StorefrontProduct extends Component
         $this->redirect(route('cart'), navigate: true);
     }
 
+    public ?string $wishlistPrompt = null;
+
     public function toggleWishlist(WishlistService $wishlist): void
     {
+        $this->wishlistPrompt = null;
+
         if (! auth()->check()) {
-            $this->redirect(route('login'), navigate: true);
+            $this->wishlistPrompt = 'উইশলিস্টে সেভ করতে অনুগ্রহ করে লগইন করুন।';
 
             return;
         }

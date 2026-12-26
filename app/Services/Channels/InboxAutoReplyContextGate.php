@@ -19,9 +19,9 @@ class InboxAutoReplyContextGate
 
     public const RAW_HOLD_FLAG = 'auto_manual_check_hold';
 
-    public const HIGH_CONFIDENCE_MAX_CHARS = 18;
+    public const HIGH_CONFIDENCE_MAX_CHARS = 22;
 
-    public const HIGH_CONFIDENCE_MAX_WORDS = 2;
+    public const HIGH_CONFIDENCE_MAX_WORDS = 3;
 
     public const STATS_SETTING_KEY = 'channels.inbox.gemini_crosscheck_stats';
 

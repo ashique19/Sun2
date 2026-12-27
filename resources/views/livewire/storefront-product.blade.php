@@ -59,6 +59,12 @@
                                 alt="{{ $product->name }}"
                                 class="h-full w-full object-cover"
                                 fetchpriority="high">
+                            <span class="pointer-events-none absolute bottom-2.5 left-2.5 z-10 inline-flex items-baseline gap-1 rounded-full bg-[#1E1E1E]/85 px-3 py-1 text-sm font-bold text-white shadow-sm backdrop-blur-xs md:hidden">
+                                <span>&#2547; {{ \App\Support\Bangla::money($product->price) }}</span>
+                                @if ($product->price_unit)
+                                    <span class="text-[11px] font-normal text-white/85">/ {{ $product->price_unit }}</span>
+                                @endif
+                            </span>
                             <span class="pointer-events-none absolute bottom-2.5 right-2.5 z-10 inline-flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-xs">
                                 <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <circle cx="11" cy="11" r="8" />

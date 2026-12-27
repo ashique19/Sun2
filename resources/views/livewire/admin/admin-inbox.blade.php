@@ -1871,10 +1871,75 @@
                         <label
                             class="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#E0D6C2] bg-[#FAF6EF] text-[#6B6459] hover:border-[#C9A227] hover:text-[#C9A227] xl:h-11 xl:w-11"
                             title="Attach images"
-                            x-data
-                            x-on:livewire-upload-error="$wire.reportReplyImageUploadError()"
+                            x-data="{
+                                busy: false,
+                                async resizeFile(file) {
+                                    if (!file || file.type === 'image/gif' || file.size <= 350 * 1024) {
+                                        return file;
+                                    }
+                                    try {
+                                        const url = URL.createObjectURL(file);
+                                        const img = await new Promise((resolve, reject) => {
+                                            const el = new Image();
+                                            el.onload = () => resolve(el);
+                                            el.onerror = reject;
+                                            el.src = url;
+                                        });
+                                        URL.revokeObjectURL(url);
+                                        const maxDim = 1600;
+                                        let w = img.naturalWidth || img.width;
+                                        let h = img.naturalHeight || img.height;
+                                        if (w > maxDim || h > maxDim) {
+                                            if (w >= h) {
+                                                h = Math.round((h * maxDim) / w);
+                                                w = maxDim;
+                                            } else {
+                                                w = Math.round((w * maxDim) / h);
+                                                h = maxDim;
+                                            }
+                                        }
+                                        const canvas = document.createElement('canvas');
+                                        canvas.width = w;
+                                        canvas.height = h;
+                                        const ctx = canvas.getContext('2d');
+                                        ctx.fillStyle = '#FFFFFF';
+                                        ctx.fillRect(0, 0, w, h);
+                                        ctx.drawImage(img, 0, 0, w, h);
+                                        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.84));
+                                        if (!blob || blob.size >= file.size) {
+                                            return file;
+                                        }
+                                        const baseName = (file.name || 'image').replace(/\.[^.]+$/, '');
+                                        return new File([blob], baseName + '.jpg', { type: 'image/jpeg', lastModified: Date.now() });
+                                    } catch (e) {
+                                        return file;
+                                    }
+                                },
+                                async handleFiles(event) {
+                                    const files = Array.from(event.target.files || []);
+                                    event.target.value = '';
+                                    if (!files.length) return;
+                                    this.busy = true;
+                                    try {
+                                        const resized = [];
+                                        for (const f of files) {
+                                            resized.push(await this.resizeFile(f));
+                                        }
+                                        $wire.uploadMultiple(
+                                            'replyImages',
+                                            resized,
+                                            () => { this.busy = false; },
+                                            () => { this.busy = false; $wire.reportReplyImageUploadError(); }
+                                        );
+                                    } catch (e) {
+                                        this.busy = false;
+                                        $wire.reportReplyImageUploadError();
+                                    }
+                                }
+                            }"
+                            :class="busy ? 'opacity-50 pointer-events-none' : ''"
                         >
-                            <input type="file" class="hidden" wire:model="replyImages" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
+                            <input type="file" class="hidden" accept="image/jpeg,image/png,image/webp,image/gif" multiple @change="handleFiles($event)">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-5 w-5">
                                 <path fill-rule="evenodd" d="M1 5.25A2.25 2.25 0 0 1 3.25 3h13.5A2.25 2.25 0 0 1 19 5.25v9.5A2.25 2.25 0 0 1 16.75 17H3.25A2.25 2.25 0 0 1 1 14.75v-9.5Zm4.78 1.47a.75.75 0 0 0-1.06 1.06l2.5 2.5a.75.75 0 0 0 1.06 0l1.72-1.72 3.22 3.22a.75.75 0 1 0 1.06-1.06l-3.75-3.75a.75.75 0 0 0-1.06 0L7.28 8.72 5.78 7.22Z" clip-rule="evenodd" />
                             </svg>

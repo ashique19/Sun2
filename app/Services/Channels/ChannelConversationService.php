@@ -151,7 +151,7 @@ class ChannelConversationService
             }
 
             return $message;
-        });
+        }, 3);
     }
 
     public function resolveReplyToId(ChannelConversation $conversation, mixed $replyToMid): ?int

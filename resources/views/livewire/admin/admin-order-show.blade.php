@@ -317,7 +317,14 @@
                             <x-order-product-thumb :item="$item" size="sm" class="mt-0.5" />
                             <div class="min-w-0 flex-1">
                                 <div class="flex items-start justify-between gap-3">
-                                    <p class="font-medium leading-snug break-words">{{ $item->displayName() }}</p>
+                                    @if ($item->product_id)
+                                        <a href="{{ route('admin.products.show', $item->product_id) }}" wire:navigate
+                                            class="font-medium leading-snug break-words text-[#1E1E1E] hover:text-[#7A6114] hover:underline">
+                                            {{ $item->displayName() }}
+                                        </a>
+                                    @else
+                                        <p class="font-medium leading-snug break-words">{{ $item->displayName() }}</p>
+                                    @endif
                                     <span class="shrink-0 font-medium tabular-nums">&#2547; {{ number_format($item->line_total, 0) }}</span>
                                 </div>
                                 <p class="mt-1 text-[#8C8474] {{ $item->quantity > 1 ? 'text-rose-600 font-medium' : '' }}">

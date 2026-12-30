@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin;
 
+use App\Jobs\SendInboxProductPickerReplyJob;
 use App\Livewire\Admin\Concerns\ManagesInboxComposer;
 use App\Models\Category;
 use App\Models\ChannelConversation;
@@ -1689,7 +1690,7 @@ class AdminInbox extends Component
         $this->statusMessage = 'Priced image sent.';
     }
 
-    public function sendProductPickerAlbumImages(int $productId, ChannelReplyService $replies, InboxProductReplyService $productReplies): void
+    public function sendProductPickerAlbumImages(int $productId, ChannelReplyService $replies): void
     {
         $context = $this->beginProductPickerSend($productId, withImages: true);
         if ($context === null) {
@@ -1697,16 +1698,23 @@ class AdminInbox extends Component
         }
 
         [$conversation, $product, $replyTo] = $context;
-        $result = $productReplies->sendAlbum($conversation, $product, $replyTo);
-        $this->finishProductReply(
-            $result,
-            $conversation,
-            $replies,
-            $this->albumSentStatus((int) ($result['sent'] ?? 0)),
+        if ($product->images->isEmpty() && $product->primaryImagePath() === null) {
+            $this->error = 'This product has no images to send.';
+
+            return;
+        }
+
+        $this->markConversationRead($conversation, $replies);
+        SendInboxProductPickerReplyJob::dispatch(
+            SendInboxProductPickerReplyJob::ACTION_ALBUM,
+            (int) $conversation->id,
+            (int) $product->id,
+            $replyTo?->id,
         );
+        $this->statusMessage = 'Queued product images to send.';
     }
 
-    public function sendProductPickerLink(int $productId, ChannelReplyService $replies, InboxProductReplyService $productReplies): void
+    public function sendProductPickerLink(int $productId, ChannelReplyService $replies): void
     {
         $context = $this->beginProductPickerSend($productId);
         if ($context === null) {
@@ -1714,11 +1722,17 @@ class AdminInbox extends Component
         }
 
         [$conversation, $product, $replyTo] = $context;
-        $result = $productReplies->sendLink($conversation, $product, $replyTo);
-        $this->finishProductReply($result, $conversation, $replies, 'Product link sent.', closePicker: true);
+        $this->markConversationRead($conversation, $replies);
+        SendInboxProductPickerReplyJob::dispatch(
+            SendInboxProductPickerReplyJob::ACTION_LINK,
+            (int) $conversation->id,
+            (int) $product->id,
+            $replyTo?->id,
+        );
+        $this->statusMessage = 'Queued product link to send.';
     }
 
-    public function sendProductPickerPrice(int $productId, ChannelReplyService $replies, InboxProductReplyService $productReplies): void
+    public function sendProductPickerPrice(int $productId, ChannelReplyService $replies): void
     {
         $context = $this->beginProductPickerSend($productId);
         if ($context === null) {
@@ -1726,11 +1740,17 @@ class AdminInbox extends Component
         }
 
         [$conversation, $product, $replyTo] = $context;
-        $result = $productReplies->sendPrice($conversation, $product, $replyTo);
-        $this->finishProductReply($result, $conversation, $replies, 'Price reply sent.');
+        $this->markConversationRead($conversation, $replies);
+        SendInboxProductPickerReplyJob::dispatch(
+            SendInboxProductPickerReplyJob::ACTION_PRICE,
+            (int) $conversation->id,
+            (int) $product->id,
+            $replyTo?->id,
+        );
+        $this->statusMessage = 'Queued price reply to send.';
     }
 
-    public function sendProductPickerCategoryLink(int $categoryId, ChannelReplyService $replies, InboxProductReplyService $productReplies): void
+    public function sendProductPickerCategoryLink(int $categoryId, ChannelReplyService $replies): void
     {
         AdminAccess::ensureStaffAdmin();
 
@@ -1759,8 +1779,14 @@ class AdminInbox extends Component
             return;
         }
 
-        $result = $productReplies->sendCategoryLink($conversation, $category, $replyTo);
-        $this->finishProductReply($result, $conversation, $replies, 'Category link sent.');
+        $this->markConversationRead($conversation, $replies);
+        SendInboxProductPickerReplyJob::dispatch(
+            SendInboxProductPickerReplyJob::ACTION_CATEGORY_LINK,
+            (int) $conversation->id,
+            (int) $category->id,
+            $replyTo?->id,
+        );
+        $this->statusMessage = 'Queued category link to send.';
     }
 
     public function loadMorePricedSendResults(): void

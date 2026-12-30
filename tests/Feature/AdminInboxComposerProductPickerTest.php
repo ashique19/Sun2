@@ -210,7 +210,7 @@ class AdminInboxComposerProductPickerTest extends TestCase
             ->call('sendProductPickerCategoryLink', $rings->id)
             ->assertHasNoErrors()
             ->assertSet('composerProductPickerOpen', true)
-            ->assertSet('statusMessage', 'Category link sent.')
+            ->assertSet('statusMessage', 'Queued category link to send.')
             ->call('sendProductPickerCategoryLink', $hidden->id)
             ->assertSet('error', 'Category not found.');
 
@@ -261,8 +261,8 @@ class AdminInboxComposerProductPickerTest extends TestCase
             ->call('openComposerProductPicker')
             ->call('sendProductPickerLink', $product->id)
             ->assertHasNoErrors()
-            ->assertSet('composerProductPickerOpen', false)
-            ->assertSet('statusMessage', 'Product link sent.');
+            ->assertSet('composerProductPickerOpen', true)
+            ->assertSet('statusMessage', 'Queued product link to send.');
 
         $outbound = ChannelMessage::query()
             ->where('channel_conversation_id', $conversation->id)
@@ -308,7 +308,7 @@ class AdminInboxComposerProductPickerTest extends TestCase
             ->call('sendProductPickerPrice', $product->id)
             ->assertHasNoErrors()
             ->assertSet('composerProductPickerOpen', true)
-            ->assertSet('statusMessage', 'Price reply sent.');
+            ->assertSet('statusMessage', 'Queued price reply to send.');
 
         $outbound = ChannelMessage::query()
             ->where('channel_conversation_id', $conversation->id)
@@ -359,7 +359,7 @@ class AdminInboxComposerProductPickerTest extends TestCase
             ->call('sendProductPickerAlbumImages', $product->id)
             ->assertHasNoErrors()
             ->assertSet('composerProductPickerOpen', true)
-            ->assertSet('statusMessage', 'Sent 2 product images.');
+            ->assertSet('statusMessage', 'Queued product images to send.');
 
         $this->assertSame(2, ChannelMessage::query()
             ->where('channel_conversation_id', $conversation->id)

@@ -2626,24 +2626,21 @@
                                                 <button type="button"
                                                     data-inbox-instant-send="album"
                                                     wire:click="sendProductPickerAlbumImages({{ $row['id'] }})"
-                                                    wire:loading.attr="disabled"
                                                     title="Send all catalog images"
-                                                    class="text-[11px] font-semibold text-[#C9A227] hover:underline disabled:opacity-60">
+                                                    class="text-[11px] font-semibold text-[#C9A227] hover:underline">
                                                     A.Img
                                                 </button>
                                                 <button type="button"
                                                     wire:click="sendProductPickerLink({{ $row['id'] }})"
-                                                    wire:loading.attr="disabled"
                                                     title="Send store product link"
-                                                    class="text-[11px] font-semibold text-[#C9A227] hover:underline disabled:opacity-60">
+                                                    class="text-[11px] font-semibold text-[#C9A227] hover:underline">
                                                     Link
                                                 </button>
                                                 <button type="button"
                                                     data-inbox-instant-send="price"
                                                     wire:click="sendProductPickerPrice({{ $row['id'] }})"
-                                                    wire:loading.attr="disabled"
                                                     title="Send price as text"
-                                                    class="text-[11px] font-semibold text-[#C9A227] hover:underline disabled:opacity-60">
+                                                    class="text-[11px] font-semibold text-[#C9A227] hover:underline">
                                                     Price
                                                 </button>
                                                 <button type="button"

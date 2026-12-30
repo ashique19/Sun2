@@ -2669,11 +2669,11 @@
 
                             <div class="space-y-2">
                                 @forelse ($pricedSendResults as $row)
-                                    <div wire:key="product-picker-row-{{ $row['id'] }}" class="flex items-center gap-2.5 rounded-xl border border-[#E7DFCF] p-2.5">
+                                    <div wire:key="product-picker-row-{{ $row['id'] }}" class="flex items-center gap-3 rounded-xl border border-[#E7DFCF] p-2.5">
                                         @if (! empty($row['image_url']))
-                                            <img src="{{ $row['image_url'] }}" alt="" class="h-14 w-14 shrink-0 rounded-lg object-cover bg-[#FAF6EF]">
+                                            <img src="{{ $row['image_url'] }}" alt="" class="h-24 w-24 shrink-0 rounded-xl object-cover bg-[#FAF6EF]">
                                         @else
-                                            <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-[#E7DFCF] bg-[#FAF6EF] text-[10px] text-[#8C8474]">No img</div>
+                                            <div class="flex h-24 w-24 shrink-0 items-center justify-center rounded-xl border border-[#E7DFCF] bg-[#FAF6EF] text-[10px] text-[#8C8474]">No img</div>
                                         @endif
                                         <div class="min-w-0 flex-1">
                                             <p class="truncate text-sm font-medium text-[#1E1E1E]">{{ $row['name'] }}</p>

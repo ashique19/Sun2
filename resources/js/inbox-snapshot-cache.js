@@ -200,8 +200,14 @@ const finishHideOverlay = (el) => {
     el.classList.remove('is-hiding');
     el.setAttribute('aria-hidden', 'true');
     paintedConversationId = 0;
+    if (overlayWatchdog !== null) {
+        window.clearTimeout(overlayWatchdog);
+        overlayWatchdog = null;
+    }
     sheet()?.removeAttribute('data-inbox-skip-opening');
 };
+
+let overlayWatchdog = null;
 
 const hideOverlay = (options = {}) => {
     const desired = inboxDesiredConversationId();
@@ -288,6 +294,14 @@ const showOverlay = (thread) => {
     if (paintedConversationId > 0) {
         host?.setAttribute('data-inbox-pending-id', String(paintedConversationId));
     }
+
+    if (overlayWatchdog !== null) {
+        window.clearTimeout(overlayWatchdog);
+    }
+    overlayWatchdog = window.setTimeout(() => {
+        overlayWatchdog = null;
+        hideOverlay({ force: true, instant: true });
+    }, 6000);
 
     return true;
 };

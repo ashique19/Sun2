@@ -10,6 +10,9 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
+use Livewire\Exceptions\CorruptComponentPayloadException;
+use Livewire\Exceptions\MethodNotFoundException;
+use Livewire\Exceptions\PublicPropertyNotFoundException;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 use Spatie\Permission\Middleware\RoleMiddleware;
 use Spatie\Permission\Middleware\RoleOrPermissionMiddleware;
@@ -60,6 +63,10 @@ return Application::configure(basePath: dirname(__DIR__))
                 || $e instanceof AuthorizationException
                 || $e instanceof ModelNotFoundException
                 || ($e instanceof HttpExceptionInterface && $e->getStatusCode() < 500)
+                || $e instanceof PublicPropertyNotFoundException
+                || $e instanceof CorruptComponentPayloadException
+                || $e instanceof MethodNotFoundException
+                || str_contains($e->getMessage(), 'is not allowed to be instantiated')
             ) {
                 return;
             }

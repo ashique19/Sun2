@@ -2066,11 +2066,14 @@
 
     @if ($mappingField === 'product' && $mappingMessage)
         {{-- x-data required so Livewire @teleport (Alpine x-teleport) actually mounts to body --}}
-        <div x-data="{}" wire:key="product-map-teleport-{{ $mappingMessage->id }}">
+        <div x-data="{ open: true }" wire:key="product-map-teleport-{{ $mappingMessage->id }}">
             @teleport('body')
                 <div
+                    x-show="open"
                     data-inbox-product-map-modal
                     wire:key="product-map-modal-{{ $mappingMessage->id }}"
+                    @click.self="open = false"
+                    @keydown.escape.window="if (open) { open = false; $wire.closeMessageMapMenu(); }"
                     wire:click.self="closeMessageMapMenu"
                     class="fixed inset-0 flex items-end justify-center overflow-y-auto overscroll-contain bg-black/50 p-0 sm:items-center sm:p-4"
                     style="z-index: 100000;"
@@ -2096,7 +2099,7 @@
                                     @endif
                                 </p>
                             </div>
-                            <button type="button" wire:click="closeMessageMapMenu" class="text-2xl leading-none text-[#8C8474] hover:text-[#1E1E1E]" aria-label="Close">&times;</button>
+                            <button type="button" @click="open = false" wire:click="closeMessageMapMenu" class="text-2xl leading-none text-[#8C8474] hover:text-[#1E1E1E]" aria-label="Close">&times;</button>
                         </div>
 
                         <div class="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-4" style="-webkit-overflow-scrolling: touch;">
@@ -2279,12 +2282,15 @@
             );
     @endphp
     @if ($imageEditSrc)
-        <div x-data="{}" wire:key="image-edit-teleport-{{ $imageEditKey }}">
+        <div x-data="{ open: true }" wire:key="image-edit-teleport-{{ $imageEditKey }}">
             @teleport('body')
                 <div
+                    x-show="open"
                     data-inbox-image-edit-modal
                     data-inbox-image-edit-mode="{{ $imageEditMode }}"
                     wire:key="image-edit-modal-{{ $imageEditKey }}"
+                    @click.self="open = false"
+                    @keydown.escape.window="if (open) { open = false; $wire.{{ $closeImageEditAction }}(); }"
                     wire:click.self="{{ $closeImageEditAction }}"
                     class="fixed inset-0 flex items-end justify-center overflow-y-auto overscroll-contain bg-black/50 p-0 sm:items-center sm:p-4"
                     style="z-index: 100000;"
@@ -2310,7 +2316,7 @@
                                         : 'Crop, add text, then send back to the customer.' }}
                                 </p>
                             </div>
-                            <button type="button" wire:click="{{ $closeImageEditAction }}" class="text-2xl leading-none text-[#8C8474] hover:text-[#1E1E1E]" aria-label="Close">&times;</button>
+                            <button type="button" @click="open = false" wire:click="{{ $closeImageEditAction }}" class="text-2xl leading-none text-[#8C8474] hover:text-[#1E1E1E]" aria-label="Close">&times;</button>
                         </div>
 
                         <div class="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-4" style="-webkit-overflow-scrolling: touch;">
@@ -2402,7 +2408,7 @@
                         </div>
 
                         <div class="flex shrink-0 items-center justify-end gap-2 border-t border-[#E7DFCF] px-4 py-3">
-                            <button type="button" wire:click="{{ $closeImageEditAction }}" class="rounded-full border border-[#E0D6C2] px-4 py-2 text-sm font-semibold text-[#6B6459]">Cancel</button>
+                            <button type="button" @click="open = false" wire:click="{{ $closeImageEditAction }}" class="rounded-full border border-[#E0D6C2] px-4 py-2 text-sm font-semibold text-[#6B6459]">Cancel</button>
                             <button type="button"
                                 @click="sendEdited()"
                                 :disabled="busy"
@@ -2431,11 +2437,14 @@
             : null;
     @endphp
     @if ($customerInvoicePreviewUrl)
-        <div x-data="{}" wire:key="customer-invoice-preview-teleport-{{ $customerInvoicePreviewOrder->id }}">
+        <div x-data="{ open: true }" wire:key="customer-invoice-preview-teleport-{{ $customerInvoicePreviewOrder->id }}">
             @teleport('body')
                 <div
+                    x-show="open"
                     data-inbox-customer-invoice-preview
                     wire:key="customer-invoice-preview-modal-{{ $customerInvoicePreviewOrder->id }}"
+                    @click.self="open = false"
+                    @keydown.escape.window="if (open) { open = false; $wire.closeCustomerInvoicePreview(); }"
                     wire:click.self="closeCustomerInvoicePreview"
                     class="fixed inset-0 flex items-end justify-center overflow-y-auto overscroll-contain bg-black/50 p-0 sm:items-center sm:p-4"
                     style="z-index: 100000;"
@@ -2453,7 +2462,7 @@
                                 <h3 id="inbox-customer-invoice-title" class="text-base font-semibold text-[#1E1E1E]">Customer invoice</h3>
                                 <p class="mt-0.5 text-xs text-[#8C8474]">Detailed invoice for order {{ $customerInvoicePreviewOrder->order_number }}.</p>
                             </div>
-                            <button type="button" wire:click="closeCustomerInvoicePreview" class="text-2xl leading-none text-[#8C8474] hover:text-[#1E1E1E]" aria-label="Close">&times;</button>
+                            <button type="button" @click="open = false" wire:click="closeCustomerInvoicePreview" class="text-2xl leading-none text-[#8C8474] hover:text-[#1E1E1E]" aria-label="Close">&times;</button>
                         </div>
                         <div class="min-h-0 flex-1 overflow-y-auto bg-[#EDE8DC] p-3" style="-webkit-overflow-scrolling: touch;">
                             <img
@@ -2464,7 +2473,7 @@
                             >
                         </div>
                         <div class="flex shrink-0 items-center justify-end gap-2 border-t border-[#E7DFCF] px-4 py-3">
-                            <button type="button" wire:click="closeCustomerInvoicePreview" class="rounded-full border border-[#E0D6C2] px-4 py-2 text-sm font-semibold text-[#6B6459]">Cancel</button>
+                            <button type="button" @click="open = false" wire:click="closeCustomerInvoicePreview" class="rounded-full border border-[#E0D6C2] px-4 py-2 text-sm font-semibold text-[#6B6459]">Cancel</button>
                             <button type="button"
                                 wire:click="sendCustomerInvoiceImage"
                                 wire:loading.attr="disabled"
@@ -2490,9 +2499,10 @@
                 ? 'Filter by category or price, then send catalog options as a reply.'
                 : 'Search the catalog, then send images, link, price text, or a priced image.';
         @endphp
-        <div x-data="{}" wire:key="product-picker-teleport-{{ $productPickerKey }}">
+        <div x-data="{ open: true }" wire:key="product-picker-teleport-{{ $productPickerKey }}">
             @teleport('body')
                 <div
+                    x-show="open"
                     data-inbox-product-picker-modal
                     data-inbox-priced-send-modal
                     data-inbox-priced-image-url="{{ route('admin.inbox.send-priced-image') }}"
@@ -2500,6 +2510,8 @@
                     data-inbox-priced-image-conversation="{{ $selectedConversationId ?? '' }}"
                     data-inbox-priced-image-reply-to="{{ $pricedSendMessageId ?: $replyToMessageId }}"
                     wire:key="product-picker-modal-{{ $productPickerKey }}"
+                    @click.self="open = false"
+                    @keydown.escape.window="if (open) { open = false; $wire.closePricedImageSend(); }"
                     wire:click.self="closePricedImageSend"
                     class="fixed inset-0 flex items-end justify-center overflow-y-auto overscroll-contain bg-black/50 p-0 sm:items-center sm:p-4"
                     style="z-index: 100000;"
@@ -2524,7 +2536,7 @@
                                     <p class="mt-1 text-xs text-rose-700">{{ $error }}</p>
                                 @endif
                             </div>
-                            <button type="button" wire:click="closePricedImageSend" class="text-2xl leading-none text-[#8C8474] hover:text-[#1E1E1E]" aria-label="Close">&times;</button>
+                            <button type="button" @click="open = false" wire:click="closePricedImageSend" class="text-2xl leading-none text-[#8C8474] hover:text-[#1E1E1E]" aria-label="Close">&times;</button>
                         </div>
 
                         <div class="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-4" style="-webkit-overflow-scrolling: touch;">

@@ -2968,6 +2968,10 @@ class AdminInbox extends Component
             }
         }
 
+        if ($selectedConversation) {
+            $this->reconcilePendingOutboundWithMessages($selectedConversation);
+        }
+
         $this->lastSeenMessageId = (int) (ChannelMessage::query()->max('id') ?? 0);
 
         return view('livewire.admin.admin-inbox', [

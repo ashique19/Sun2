@@ -191,6 +191,13 @@ trait ManagesInboxComposer
                 return;
             }
 
+            if (trim($this->replyText) === trim($this->pendingReplyText)) {
+                $this->resetComposer();
+                $this->keepComposerFocused();
+
+                return;
+            }
+
             $this->queuedOutbound[] = [
                 'id' => (string) Str::uuid(),
                 'conversation_id' => (int) $conversation->id,
@@ -362,6 +369,38 @@ trait ManagesInboxComposer
         $this->pendingOutboundConversationId = (int) ($next['conversation_id'] ?? 0);
         $this->outboundSending = true;
         $this->dispatchPendingOutboundFlush();
+    }
+
+    protected function reconcilePendingOutboundWithMessages(ChannelConversation $conversation): void
+    {
+        if (
+            ! $this->outboundSending
+            || (int) $this->pendingOutboundConversationId !== (int) $conversation->id
+            || $this->pendingReplyImages !== []
+        ) {
+            return;
+        }
+
+        $pendingTrimmed = trim($this->pendingReplyText);
+        if ($pendingTrimmed === '') {
+            return;
+        }
+
+        $cutoff = now()->subSeconds(90);
+        foreach ($conversation->messages as $msg) {
+            if ($msg->direction !== ChannelMessage::DIRECTION_OUTBOUND) {
+                continue;
+            }
+            if ($msg->sent_at && $msg->sent_at->lt($cutoff)) {
+                continue;
+            }
+            if (trim((string) ($msg->body ?? '')) === $pendingTrimmed) {
+                $this->clearPendingOutbound();
+                $this->startNextQueuedOutbound();
+
+                return;
+            }
+        }
     }
 
     private function dispatchPendingOutboundFlush(): void

@@ -2044,7 +2044,25 @@
                             <div wire:loading wire:target="replyImages" class="mb-1 text-[11px] text-[#8C8474]">Uploading images…</div>
                             @php
                                 $replyRows = max(1, min(8, substr_count((string) $replyText, "\n") + 1));
+                                $queuedForThread = $this->queuedOutboundForOpenThread();
                             @endphp
+                            @if ($queuedForThread !== [])
+                                <div class="mb-1.5 space-y-1">
+                                    @foreach ($queuedForThread as $queuedItem)
+                                        <div wire:key="queued-outbound-{{ $queuedItem['id'] }}"
+                                            class="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/80 px-2.5 py-1 text-[11px] text-amber-900">
+                                            <span class="min-w-0 truncate">
+                                                <span class="font-semibold">Queued:</span> {{ $queuedItem['text'] }}
+                                            </span>
+                                            <button type="button"
+                                                wire:click="removeQueuedOutbound('{{ $queuedItem['id'] }}')"
+                                                class="shrink-0 font-semibold text-amber-800 hover:underline">
+                                                Remove
+                                            </button>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @endif
                             <div class="relative min-w-0">
                             <textarea
                                 data-inbox-reply-text
@@ -2059,10 +2077,9 @@
                             <button type="button"
                                 wire:click="sendReply"
                                 wire:loading.attr="disabled"
-                                wire:target="sendReply,flushPendingOutbound"
+                                wire:target="sendReply"
                                 x-on:pointerdown.prevent
                                 data-inbox-keep-composer-focus
-                                @disabled($this->isSendingInOpenThread())
                                 class="absolute right-1.5 top-1/2 inline-flex h-8 w-8 shrink-0 -translate-y-1/2 items-center justify-center rounded-full bg-[#C9A227] text-white hover:bg-[#b89220] disabled:opacity-60 xl:hidden"
                                 aria-label="Send">
                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4" aria-hidden="true">
@@ -2074,10 +2091,9 @@
                         <button type="button"
                             wire:click="sendReply"
                             wire:loading.attr="disabled"
-                            wire:target="sendReply,flushPendingOutbound"
+                            wire:target="sendReply"
                             x-on:pointerdown.prevent
                             data-inbox-keep-composer-focus
-                            @disabled($this->isSendingInOpenThread())
                             class="hidden h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#C9A227] text-white hover:bg-[#b89220] disabled:opacity-60 xl:inline-flex"
                             aria-label="Send">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-5 w-5" aria-hidden="true">

@@ -13,6 +13,7 @@ use App\Support\AdminAccess;
 use App\Support\Fileinfo;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Throwable;
 
@@ -45,6 +46,13 @@ trait ManagesInboxComposer
 
     /** Conversation the in-flight composer send belongs to. */
     public ?int $pendingOutboundConversationId = null;
+
+    /**
+     * Additional text messages queued while an outbound reply is still sending.
+     *
+     * @var list<array{id: string, conversation_id: int, text: string, reply_to_message_id: ?int}>
+     */
+    public array $queuedOutbound = [];
 
     /**
      * Last composer Graph send that failed, kept in-thread until Retry or Remove.
@@ -126,15 +134,6 @@ trait ManagesInboxComposer
         $this->error = null;
         $this->statusMessage = null;
 
-        if ($this->outboundSending) {
-            if ($this->pendingOutboundConversationId !== null
-                && (int) $this->pendingOutboundConversationId !== (int) $this->selectedConversationId) {
-                $this->error = 'Still sending a reply in another conversation.';
-            }
-
-            return;
-        }
-
         if (! $this->selectedConversationId) {
             return;
         }
@@ -176,6 +175,32 @@ trait ManagesInboxComposer
 
                 return;
             }
+        }
+
+        if ($this->outboundSending) {
+            if ($this->pendingOutboundConversationId !== null
+                && (int) $this->pendingOutboundConversationId !== (int) $this->selectedConversationId) {
+                $this->error = 'Still sending a reply in another conversation.';
+
+                return;
+            }
+
+            if ($images !== []) {
+                $this->error = 'Please wait for the current message to finish before sending images.';
+
+                return;
+            }
+
+            $this->queuedOutbound[] = [
+                'id' => (string) Str::uuid(),
+                'conversation_id' => (int) $conversation->id,
+                'text' => $this->replyText,
+                'reply_to_message_id' => $this->replyToMessageId,
+            ];
+            $this->resetComposer();
+            $this->keepComposerFocused();
+
+            return;
         }
 
         // Clear the composer immediately; Graph Send API runs in a follow-up request.
@@ -282,7 +307,54 @@ trait ManagesInboxComposer
         $this->clearPendingOutbound();
         $this->markConversationRead($conversation, $replies);
         $this->statusMessage = 'Reply sent.';
+        $this->startNextQueuedOutbound();
         $this->keepComposerFocused();
+    }
+
+    public function removeQueuedOutbound(string $id): void
+    {
+        AdminAccess::ensureStaffAdmin();
+
+        $this->queuedOutbound = array_values(array_filter(
+            $this->queuedOutbound,
+            fn (array $item): bool => (string) ($item['id'] ?? '') !== $id,
+        ));
+    }
+
+    /**
+     * @return list<array{id: string, conversation_id: int, text: string, reply_to_message_id: ?int}>
+     */
+    public function queuedOutboundForOpenThread(): array
+    {
+        if (! $this->selectedConversationId) {
+            return [];
+        }
+
+        $openId = (int) $this->selectedConversationId;
+
+        return array_values(array_filter(
+            $this->queuedOutbound,
+            fn (array $item): bool => (int) ($item['conversation_id'] ?? 0) === $openId,
+        ));
+    }
+
+    private function startNextQueuedOutbound(): void
+    {
+        if ($this->outboundSending || $this->queuedOutbound === []) {
+            return;
+        }
+
+        $next = array_shift($this->queuedOutbound);
+        if (! is_array($next)) {
+            return;
+        }
+
+        $this->pendingReplyText = (string) ($next['text'] ?? '');
+        $this->pendingReplyImages = [];
+        $this->pendingReplyToMessageId = isset($next['reply_to_message_id']) ? (int) $next['reply_to_message_id'] : null;
+        $this->pendingOutboundConversationId = (int) ($next['conversation_id'] ?? 0);
+        $this->outboundSending = true;
+        $this->dispatchPendingOutboundFlush();
     }
 
     private function dispatchPendingOutboundFlush(): void

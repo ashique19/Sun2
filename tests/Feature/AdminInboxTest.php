@@ -334,11 +334,13 @@ class AdminInboxTest extends TestCase
             ->call('selectConversation', $second->id)
             ->set('replyText', 'Reply for B')
             ->call('sendReply')
-            ->assertSet('error', 'Still sending a reply in another conversation.')
-            ->assertSet('replyText', 'Reply for B')
+            ->assertSet('error', null)
+            ->assertSet('replyText', '')
             ->assertSet('outboundSending', true)
             ->assertSet('pendingOutboundConversationId', $first->id)
-            ->assertSet('pendingReplyText', 'On the way');
+            ->assertSet('pendingReplyText', 'On the way')
+            ->assertSet('queuedOutbound.0.conversation_id', $second->id)
+            ->assertSet('queuedOutbound.0.text', 'Reply for B');
     }
 
     #[Test]

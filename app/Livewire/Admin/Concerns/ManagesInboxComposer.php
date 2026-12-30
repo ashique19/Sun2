@@ -178,20 +178,14 @@ trait ManagesInboxComposer
         }
 
         if ($this->outboundSending) {
-            if ($this->pendingOutboundConversationId !== null
-                && (int) $this->pendingOutboundConversationId !== (int) $this->selectedConversationId) {
-                $this->error = 'Still sending a reply in another conversation.';
-
-                return;
-            }
-
             if ($images !== []) {
                 $this->error = 'Please wait for the current message to finish before sending images.';
 
                 return;
             }
 
-            if (trim($this->replyText) === trim($this->pendingReplyText)) {
+            if ((int) $this->pendingOutboundConversationId === (int) $conversation->id
+                && trim($this->replyText) === trim($this->pendingReplyText)) {
                 $this->resetComposer();
                 $this->keepComposerFocused();
 

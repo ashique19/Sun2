@@ -2982,11 +2982,26 @@ class AdminInbox extends Component
             $this->reconcilePendingOutboundWithMessages($selectedConversation);
         }
 
+        $prevConversationId = null;
+        $nextConversationId = null;
+        if ($selectedConversation) {
+            $conversationIds = $conversations->pluck('id')->map(fn ($id): int => (int) $id)->values()->all();
+            $currentIndex = array_search((int) $selectedConversation->id, $conversationIds, true);
+            if ($currentIndex !== false) {
+                $prevConversationId = $currentIndex > 0 ? $conversationIds[$currentIndex - 1] : null;
+                $nextConversationId = $currentIndex < count($conversationIds) - 1 ? $conversationIds[$currentIndex + 1] : null;
+            } elseif ($conversationIds !== []) {
+                $nextConversationId = $conversationIds[0];
+            }
+        }
+
         $this->lastSeenMessageId = (int) (ChannelMessage::query()->max('id') ?? 0);
 
         return view('livewire.admin.admin-inbox', [
             'conversations' => $conversations,
             'selectedConversation' => $selectedConversation,
+            'prevConversationId' => $prevConversationId,
+            'nextConversationId' => $nextConversationId,
             'pendingPickerSendCount' => $selectedConversation
                 ? SendInboxProductPickerReplyJob::pendingCount((int) $selectedConversation->id)
                 : 0,

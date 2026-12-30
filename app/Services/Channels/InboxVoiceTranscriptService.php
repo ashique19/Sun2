@@ -24,6 +24,8 @@ class InboxVoiceTranscriptService
         }
 
         [$bytes, $mime] = $this->fetchAudioBytes($message);
+        $originalBytes = $bytes;
+        $originalMime = $mime;
 
         if ($mime === 'audio/mp4') {
             $converted = $this->transcodeMp4ToMp3($bytes);
@@ -83,6 +85,14 @@ PROMPT;
         }
 
         if ($lastError !== null || ! is_array($result)) {
+            $viaFiles = $this->transcribeViaFilesApi($systemPrompt, $originalBytes, $originalMime);
+            if (is_array($viaFiles)) {
+                $result = $viaFiles;
+                $lastError = null;
+            }
+        }
+
+        if ($lastError !== null || ! is_array($result)) {
             $headHex = bin2hex(substr($bytes, 0, 12));
             $size = strlen($bytes);
             throw new RuntimeException(
@@ -100,6 +110,50 @@ PROMPT;
         $message->forceFill(['raw_payload' => $payload])->save();
 
         return $transcript;
+    }
+
+    /**
+     * @return ?array<string, mixed>
+     */
+    private function transcribeViaFilesApi(string $systemPrompt, string $bytes, string $mime): ?array
+    {
+        $apiKey = $this->gemini->apiKeys()[0] ?? '';
+        if ($apiKey === '') {
+            return null;
+        }
+
+        try {
+            $upload = Http::timeout(25)
+                ->withHeaders([
+                    'X-Goog-Upload-Protocol' => 'raw',
+                ])
+                ->withBody($bytes, $mime)
+                ->post('https://generativelanguage.googleapis.com/upload/v1beta/files?key='.urlencode($apiKey));
+
+            if (! $upload->successful()) {
+                return null;
+            }
+
+            $fileUri = trim((string) data_get($upload->json(), 'file.uri', ''));
+            $uploadedMime = trim((string) data_get($upload->json(), 'file.mimeType', $mime)) ?: $mime;
+            if ($fileUri === '') {
+                return null;
+            }
+
+            return $this->gemini->generateJsonFromParts($systemPrompt, [
+                ['text' => 'Transcribe this voice message into Bangla (or English if spoken in English).'],
+                [
+                    'file_data' => [
+                        'mime_type' => $uploadedMime,
+                        'file_uri' => $fileUri,
+                    ],
+                ],
+            ], [
+                'temperature' => 0.1,
+            ]);
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /**

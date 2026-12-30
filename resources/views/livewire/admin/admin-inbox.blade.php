@@ -768,16 +768,16 @@
                         </div>
                         <div class="flex shrink-0 items-center gap-1">
                             @if ($prevConversationId || $nextConversationId)
-                                <div class="inline-flex items-center rounded-full border border-[#E0D6C2] bg-[#FAF6EF] p-0.5">
+                                <div class="inline-flex h-10 items-center divide-x divide-[#EFE7D6] overflow-hidden rounded-full border border-[#E0D6C2] bg-white shadow-2xs">
                                     <button type="button"
                                         @disabled(! $prevConversationId)
                                         @if ($prevConversationId)
                                             @click="window.__inboxNavSeq = (window.__inboxNavSeq || 0) + 1; $wire.navSeq = window.__inboxNavSeq; typeof window.__inboxPrepareThreadHistory === 'function' && window.__inboxPrepareThreadHistory($wire.mobileThreadOpen, {{ $prevConversationId }}); $wire.selectConversation({{ $prevConversationId }})"
                                         @endif
-                                        class="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#6B6459] hover:bg-white hover:text-[#1E1E1E] disabled:opacity-35"
+                                        class="inline-flex h-full w-9 items-center justify-center text-[#4B453C] transition hover:bg-[#FAF6EF] hover:text-[#C9A227] active:bg-[#F3EBDC] disabled:pointer-events-none disabled:opacity-30"
                                         title="Previous conversation"
                                         aria-label="Previous conversation">
-                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4" aria-hidden="true">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-4.5 w-4.5" aria-hidden="true">
                                             <path fill-rule="evenodd" d="M11.78 5.22a.75.75 0 0 1 0 1.06L8.06 10l3.72 3.72a.75.75 0 1 1-1.06 1.06l-4.25-4.25a.75.75 0 0 1 0-1.06l4.25-4.25a.75.75 0 0 1 1.06 0Z" clip-rule="evenodd" />
                                         </svg>
                                     </button>
@@ -786,10 +786,10 @@
                                         @if ($nextConversationId)
                                             @click="window.__inboxNavSeq = (window.__inboxNavSeq || 0) + 1; $wire.navSeq = window.__inboxNavSeq; typeof window.__inboxPrepareThreadHistory === 'function' && window.__inboxPrepareThreadHistory($wire.mobileThreadOpen, {{ $nextConversationId }}); $wire.selectConversation({{ $nextConversationId }})"
                                         @endif
-                                        class="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#6B6459] hover:bg-white hover:text-[#1E1E1E] disabled:opacity-35"
+                                        class="inline-flex h-full w-9 items-center justify-center text-[#4B453C] transition hover:bg-[#FAF6EF] hover:text-[#C9A227] active:bg-[#F3EBDC] disabled:pointer-events-none disabled:opacity-30"
                                         title="Next conversation"
                                         aria-label="Next conversation">
-                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4" aria-hidden="true">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-4.5 w-4.5" aria-hidden="true">
                                             <path fill-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" />
                                         </svg>
                                     </button>

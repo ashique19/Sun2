@@ -118,6 +118,18 @@
                 delete document.body.dataset.inboxDesiredId;
                 delete document.body.dataset.inboxClosingThread;
                 document.body.dataset.inboxMobileThread = '0';
+                if (isMobile()) {
+                    const sheet = document.querySelector('[data-inbox-mobile-thread' + '-sheet]');
+                    if (sheet) {
+                        sheet.classList.add('hidden');
+                        sheet.classList.remove('inset-0', 'flex');
+                    }
+                    const cacheOverlay = document.querySelector('[data-inbox-cache-thread]');
+                    if (cacheOverlay) {
+                        cacheOverlay.hidden = true;
+                        cacheOverlay.setAttribute('aria-hidden', 'true');
+                    }
+                }
                 window.history.replaceState(listState(), '', listUrl(window.location.href));
             };
 
@@ -563,6 +575,7 @@
                         data-inbox-conversation-id="{{ $conversation->id }}"
                         data-inbox-conversation-name="{{ $displayName }}"
                         data-inbox-latest-message-id="{{ $latest?->id ?? 0 }}"
+                        style="content-visibility: auto; contain-intrinsic-size: auto 68px;"
                         wire:loading.class="opacity-60"
                         wire:target="selectConversation({{ $conversation->id }})"
                         @click="typeof window.__inboxPrepareThreadHistory === 'function' && window.__inboxPrepareThreadHistory($wire.mobileThreadOpen, {{ $conversation->id }}); $wire.selectConversation({{ $conversation->id }})"
@@ -999,10 +1012,12 @@
                             $highlightPricedImage = ! empty($pricedImageHints[$messageRow->id]);
                         @endphp
                         <div
+                            wire:key="inbox-msg-{{ $messageRow->id }}"
                             id="inbox-msg-{{ $messageRow->id }}"
                             data-inbox-msg
                             data-inbox-msg-id="{{ $messageRow->id }}"
                             data-inbox-swipe-reply
+                            style="content-visibility: auto; contain-intrinsic-size: auto 72px;"
                             @if ($isOutbound) data-inbox-msg-outbound @endif
                             @class([
                             'relative flex w-full target:[&>div]:ring-2 target:[&>div]:ring-[#C9A227] target:[&>div]:ring-offset-2',

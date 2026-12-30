@@ -9,6 +9,8 @@ use App\Models\Product;
 use App\Services\Admin\InboxProductReplyService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 
 class SendInboxProductPickerReplyJob implements ShouldQueue
 {
@@ -22,15 +24,23 @@ class SendInboxProductPickerReplyJob implements ShouldQueue
 
     public const ACTION_CATEGORY_LINK = 'category_link';
 
+    public string $dispatchKey;
+
     public function __construct(
         public string $action,
         public int $conversationId,
         public int $targetId,
         public ?int $replyToMessageId = null,
-    ) {}
+    ) {
+        $this->dispatchKey = (string) Str::uuid();
+    }
 
     public function handle(InboxProductReplyService $productReplies): void
     {
+        if (! Cache::add('inbox-picker-job:'.$this->dispatchKey, true, 60)) {
+            return;
+        }
+
         $conversation = ChannelConversation::query()->find($this->conversationId);
         if (! $conversation) {
             return;

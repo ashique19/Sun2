@@ -50,6 +50,19 @@ class ChannelMessageMediaController extends Controller
         $url = trim((string) ($message->media_url ?? ''));
         abort_if($url === '', 404);
 
+        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+        if (
+            $host !== ''
+            && (
+                str_ends_with($host, 'facebook.com')
+                || str_ends_with($host, 'fb.watch')
+                || str_ends_with($host, 'fb.com')
+                || str_ends_with($host, 'instagram.com')
+            )
+        ) {
+            return redirect()->away($url);
+        }
+
         try {
             if ($local = $this->localFileResponse($url, $message->media_mime, $message->isAudioAttachment())) {
                 return $local;

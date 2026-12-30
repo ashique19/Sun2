@@ -336,12 +336,15 @@ class AdminInbox extends Component
         $this->queueInboundImageMatching();
     }
 
+    private bool $skipDesktopPreviewOnce = false;
+
     public function closeMobileThread(): void
     {
         // Always return to the conversation list. Do not use history.back() —
         // the stack may hold a previous page outside Inbox. Mobile swipe-back is
         // handled in inbox-thread-history.js so it closes the thread instead of
         // restoring a previous ?conversation= URL.
+        $this->skipDesktopPreviewOnce = true;
         $this->clearConversationFromUrl();
     }
 
@@ -2764,12 +2767,12 @@ class AdminInbox extends Component
             $query->whereNotNull('draft_order_id');
         }
 
-        $conversations = $query->limit(100)->get();
+        $conversations = $query->limit(40)->get();
 
         // Desktop convenience: sticky preview of one thread without writing ?conversation=.
         // Poll/sort must not swap the preview to whichever conversation is newest.
         $displayConversationId = $this->selectedConversationId;
-        if ($displayConversationId === null && $conversations->isNotEmpty() && ! $this->mobileThreadOpen) {
+        if ($displayConversationId === null && $conversations->isNotEmpty() && ! $this->mobileThreadOpen && ! $this->skipDesktopPreviewOnce) {
             $previewStillListed = $this->desktopPreviewConversationId !== null
                 && $conversations->contains(
                     fn (ChannelConversation $conversation): bool => (int) $conversation->id === (int) $this->desktopPreviewConversationId

@@ -234,4 +234,29 @@ class ChannelMessageMediaControllerTest extends TestCase
             ->assertHeader('Content-Type', 'audio/mp4');
         $this->assertSame($bytes, $response->streamedContent());
     }
+
+    #[Test]
+    public function shared_facebook_or_instagram_web_url_redirects_away_instead_of_404(): void
+    {
+        $this->actingAs($this->adminUser());
+
+        $conversation = ChannelConversation::query()->create([
+            'channel' => ChannelConversation::CHANNEL_MESSENGER,
+            'external_user_id' => 'psid-reel',
+            'customer_name' => 'Reel Customer',
+            'last_inbound_at' => now(),
+        ]);
+
+        $reelUrl = 'https://www.facebook.com/reel/1234567890/';
+        $message = ChannelMessage::query()->create([
+            'channel_conversation_id' => $conversation->id,
+            'external_message_id' => 'm_reel_share',
+            'direction' => ChannelMessage::DIRECTION_INBOUND,
+            'media_url' => $reelUrl,
+            'sent_at' => now(),
+        ]);
+
+        $this->get(route('admin.inbox.media', $message))
+            ->assertRedirect($reelUrl);
+    }
 }

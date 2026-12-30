@@ -30,6 +30,12 @@ class InboxVoiceTranscriptService
             if ($converted !== null) {
                 $bytes = $converted;
                 $mime = 'audio/mp3';
+            } else {
+                $adts = $this->extractAacAdtsFromMp4($bytes);
+                if ($adts !== null) {
+                    $bytes = $adts;
+                    $mime = 'audio/aac';
+                }
             }
         }
 
@@ -301,5 +307,293 @@ PROMPT;
             @unlink($tmpIn);
             @unlink($mp3Out);
         }
+    }
+
+    /**
+     * Pure-PHP MP4/M4A (ftypmp42/isom) -> raw ADTS AAC extractor so voice notes
+     * transcribe on shared hosting without ffmpeg.
+     */
+    public function extractAacAdtsFromMp4(string $mp4): ?string
+    {
+        $len = strlen($mp4);
+        if ($len < 32 || substr($mp4, 4, 4) !== 'ftyp') {
+            return null;
+        }
+
+        $moov = $this->findMp4Box($mp4, 0, $len, 'moov');
+        if ($moov === null) {
+            return null;
+        }
+
+        // Find the audio trak containing stbl -> stsd -> mp4a.
+        $pos = $moov['dataStart'];
+        $moovEnd = $moov['end'];
+        $stbl = null;
+        $esds = null;
+
+        while ($pos + 8 <= $moovEnd) {
+            $trak = $this->findMp4Box($mp4, $pos, $moovEnd, 'trak');
+            if ($trak === null) {
+                break;
+            }
+            $pos = $trak['end'];
+
+            $mdia = $this->findMp4Box($mp4, $trak['dataStart'], $trak['end'], 'mdia');
+            if ($mdia === null) {
+                continue;
+            }
+            $minf = $this->findMp4Box($mp4, $mdia['dataStart'], $mdia['end'], 'minf');
+            if ($minf === null) {
+                continue;
+            }
+            $candidateStbl = $this->findMp4Box($mp4, $minf['dataStart'], $minf['end'], 'stbl');
+            if ($candidateStbl === null) {
+                continue;
+            }
+            $stsd = $this->findMp4Box($mp4, $candidateStbl['dataStart'], $candidateStbl['end'], 'stsd');
+            if ($stsd === null || $stsd['end'] < $stsd['dataStart'] + 8) {
+                continue;
+            }
+            // stsd: 4 bytes version/flags + 4 bytes entry_count, then sample entry boxes.
+            $mp4a = $this->findMp4Box($mp4, $stsd['dataStart'] + 8, $stsd['end'], 'mp4a');
+            if ($mp4a === null || $mp4a['end'] < $mp4a['dataStart'] + 28) {
+                continue;
+            }
+            // mp4a AudioSampleEntry header is 28 bytes before child boxes (esds).
+            $candidateEsds = $this->findMp4Box($mp4, $mp4a['dataStart'] + 28, $mp4a['end'], 'esds');
+            if ($candidateEsds !== null) {
+                $stbl = $candidateStbl;
+                $esds = $candidateEsds;
+                break;
+            }
+        }
+
+        if ($stbl === null || $esds === null) {
+            return null;
+        }
+
+        $asc = $this->parseAudioSpecificConfig($mp4, $esds['dataStart'], $esds['end']);
+        if ($asc === null) {
+            return null;
+        }
+        [$profile, $freqIdx, $channels] = $asc;
+
+        // Parse stsz (sample sizes).
+        $stsz = $this->findMp4Box($mp4, $stbl['dataStart'], $stbl['end'], 'stsz');
+        if ($stsz === null || $stsz['end'] < $stsz['dataStart'] + 12) {
+            return null;
+        }
+        $fixedSize = unpack('N', substr($mp4, $stsz['dataStart'] + 4, 4))[1];
+        $sampleCount = unpack('N', substr($mp4, $stsz['dataStart'] + 8, 4))[1];
+        if ($sampleCount <= 0 || $sampleCount > 100000) {
+            return null;
+        }
+
+        $sampleSizes = [];
+        if ($fixedSize > 0) {
+            $sampleSizes = array_fill(0, $sampleCount, $fixedSize);
+        } else {
+            $sizesOffset = $stsz['dataStart'] + 12;
+            if ($sizesOffset + ($sampleCount * 4) > $stsz['end']) {
+                return null;
+            }
+            $sampleSizes = array_values(unpack('N*', substr($mp4, $sizesOffset, $sampleCount * 4)));
+        }
+
+        // Parse stco or co64 (chunk offsets).
+        $chunkOffsets = [];
+        $stco = $this->findMp4Box($mp4, $stbl['dataStart'], $stbl['end'], 'stco');
+        if ($stco !== null && $stco['end'] >= $stco['dataStart'] + 8) {
+            $chunkCount = unpack('N', substr($mp4, $stco['dataStart'] + 4, 4))[1];
+            if ($chunkCount > 0 && $stco['end'] >= $stco['dataStart'] + 8 + ($chunkCount * 4)) {
+                $chunkOffsets = array_values(unpack('N*', substr($mp4, $stco['dataStart'] + 8, $chunkCount * 4)));
+            }
+        } else {
+            $co64 = $this->findMp4Box($mp4, $stbl['dataStart'], $stbl['end'], 'co64');
+            if ($co64 !== null && $co64['end'] >= $co64['dataStart'] + 8) {
+                $chunkCount = unpack('N', substr($mp4, $co64['dataStart'] + 4, 4))[1];
+                if ($chunkCount > 0 && $co64['end'] >= $co64['dataStart'] + 8 + ($chunkCount * 8)) {
+                    $chunkOffsets = array_values(unpack('J*', substr($mp4, $co64['dataStart'] + 8, $chunkCount * 8)));
+                }
+            }
+        }
+
+        if ($chunkOffsets === []) {
+            return null;
+        }
+
+        // Parse stsc (sample-to-chunk table).
+        $stsc = $this->findMp4Box($mp4, $stbl['dataStart'], $stbl['end'], 'stsc');
+        if ($stsc === null || $stsc['end'] < $stsc['dataStart'] + 8) {
+            return null;
+        }
+        $stscCount = unpack('N', substr($mp4, $stsc['dataStart'] + 4, 4))[1];
+        if ($stscCount <= 0 || $stsc['end'] < $stsc['dataStart'] + 8 + ($stscCount * 12)) {
+            return null;
+        }
+
+        $stscEntries = [];
+        $off = $stsc['dataStart'] + 8;
+        for ($i = 0; $i < $stscCount; $i++) {
+            $row = unpack('Nfirst/Nper/Ndesc', substr($mp4, $off + ($i * 12), 12));
+            $stscEntries[] = [
+                'first_chunk' => (int) $row['first'],
+                'samples_per_chunk' => (int) $row['per'],
+            ];
+        }
+
+        $adts = '';
+        $sampleIdx = 0;
+        $totalChunks = count($chunkOffsets);
+
+        for ($chunkIdx = 0; $chunkIdx < $totalChunks && $sampleIdx < $sampleCount; $chunkIdx++) {
+            $chunkNumber = $chunkIdx + 1;
+            $samplesInChunk = $stscEntries[0]['samples_per_chunk'];
+            foreach ($stscEntries as $entry) {
+                if ($entry['first_chunk'] <= $chunkNumber) {
+                    $samplesInChunk = $entry['samples_per_chunk'];
+                } else {
+                    break;
+                }
+            }
+
+            $cursor = $chunkOffsets[$chunkIdx];
+            for ($s = 0; $s < $samplesInChunk && $sampleIdx < $sampleCount; $s++) {
+                $size = $sampleSizes[$sampleIdx];
+                $sampleIdx++;
+
+                if ($size <= 0 || $cursor + $size > $len) {
+                    return null;
+                }
+
+                $frameLen = $size + 7;
+                $adts .= pack(
+                    'CCCCCCC',
+                    0xFF,
+                    0xF1,
+                    ((($profile - 1) & 0x03) << 6) | (($freqIdx & 0x0F) << 2) | (($channels >> 2) & 0x01),
+                    (($channels & 0x03) << 6) | (($frameLen >> 11) & 0x03),
+                    ($frameLen >> 3) & 0xFF,
+                    (($frameLen & 0x07) << 5) | 0x1F,
+                    0xFC,
+                );
+                $adts .= substr($mp4, $cursor, $size);
+                $cursor += $size;
+            }
+        }
+
+        return strlen($adts) > 16 ? $adts : null;
+    }
+
+    /**
+     * @return ?array{dataStart: int, end: int}
+     */
+    private function findMp4Box(string $mp4, int $start, int $end, string $type): ?array
+    {
+        $pos = $start;
+        while ($pos + 8 <= $end) {
+            $size = unpack('N', substr($mp4, $pos, 4))[1];
+            $boxType = substr($mp4, $pos + 4, 4);
+            $headerLen = 8;
+
+            if ($size === 1) {
+                if ($pos + 16 > $end) {
+                    return null;
+                }
+                $size = unpack('J', substr($mp4, $pos + 8, 8))[1];
+                $headerLen = 16;
+            } elseif ($size === 0) {
+                $size = $end - $pos;
+            }
+
+            if ($size < $headerLen || $pos + $size > $end) {
+                return null;
+            }
+
+            if ($boxType === $type) {
+                return [
+                    'dataStart' => $pos + $headerLen,
+                    'end' => $pos + $size,
+                ];
+            }
+
+            $pos += $size;
+        }
+
+        return null;
+    }
+
+    /**
+     * Extract [audioObjectType, samplingFrequencyIndex, channelConfiguration] from esds box.
+     *
+     * @return ?array{0: int, 1: int, 2: int}
+     */
+    private function parseAudioSpecificConfig(string $mp4, int $start, int $end): ?array
+    {
+        // esds has 4 bytes version/flags, then ES_Descriptor (tag 0x03) -> DecoderConfigDescriptor (0x04) -> DecoderSpecificInfo (0x05).
+        $pos = $start + 4;
+        while ($pos + 2 < $end) {
+            $tag = ord($mp4[$pos]);
+            $pos++;
+
+            // Read variable-length descriptor size (1..4 bytes, MSB continuation bit).
+            $descLen = 0;
+            for ($i = 0; $i < 4 && $pos < $end; $i++) {
+                $b = ord($mp4[$pos]);
+                $pos++;
+                $descLen = ($descLen << 7) | ($b & 0x7F);
+                if (($b & 0x80) === 0) {
+                    break;
+                }
+            }
+
+            if ($tag === 0x03) {
+                // ES_Descriptor: 2 bytes ES_ID + 1 byte flags (+ optional fields).
+                if ($pos + 3 > $end) {
+                    return null;
+                }
+                $flags = ord($mp4[$pos + 2]);
+                $pos += 3;
+                if (($flags & 0x80) !== 0) {
+                    $pos += 2;
+                }
+                if (($flags & 0x40) !== 0 && $pos < $end) {
+                    $pos += 1 + ord($mp4[$pos]);
+                }
+                if (($flags & 0x20) !== 0) {
+                    $pos += 2;
+                }
+
+                continue;
+            }
+
+            if ($tag === 0x04) {
+                // DecoderConfigDescriptor: 13 bytes fixed header before DecoderSpecificInfo.
+                $pos += 13;
+
+                continue;
+            }
+
+            if ($tag === 0x05) {
+                if ($pos + 2 > $end) {
+                    return null;
+                }
+                $b0 = ord($mp4[$pos]);
+                $b1 = ord($mp4[$pos + 1]);
+                $profile = ($b0 >> 3) & 0x1F;
+                $freqIdx = (($b0 & 0x07) << 1) | (($b1 >> 7) & 0x01);
+                $channels = ($b1 >> 3) & 0x0F;
+
+                if ($profile <= 0 || $profile > 4 || $freqIdx > 12 || $channels <= 0) {
+                    return null;
+                }
+
+                return [$profile, $freqIdx, $channels];
+            }
+
+            $pos += $descLen;
+        }
+
+        return null;
     }
 }

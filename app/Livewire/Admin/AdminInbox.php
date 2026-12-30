@@ -475,12 +475,16 @@ class AdminInbox extends Component
         $this->openTagProductOnImage($messageId, $mapper);
     }
 
-    public function beginMapField(string $field, ChannelMessageOrderMapper $mapper): void
+    public function beginMapField(string $field, ChannelMessageOrderMapper $mapper, ?string $selectedText = null): void
     {
         AdminAccess::ensureStaffAdmin();
 
         if (! $this->selectedConversationId || ! $this->mappingMessageId) {
             return;
+        }
+
+        if ($selectedText !== null && trim($selectedText) !== '') {
+            $this->mappingSelectedText = trim($selectedText);
         }
 
         try {

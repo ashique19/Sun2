@@ -1693,7 +1693,8 @@
                                         </p>
                                         @foreach (['phone' => 'Phone', 'name' => 'Name', 'address' => 'Address', 'product' => 'Products'] as $fieldKey => $fieldLabel)
                                             <button type="button"
-                                                wire:click="beginMapField('{{ $fieldKey }}')"
+                                                x-on:pointerdown.prevent
+                                                @click="const __sel = selectionForMap(); closeMenu(); $wire.beginMapField('{{ $fieldKey }}', __sel || null)"
                                                 class="block w-full rounded-lg px-2 py-1.5 text-left text-xs font-medium hover:bg-[#FAF6EF]">
                                                 {{ $fieldLabel }}
                                             </button>

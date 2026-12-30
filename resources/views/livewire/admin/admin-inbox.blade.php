@@ -1991,6 +1991,7 @@
                         </label>
                         <button type="button"
                             wire:click="openComposerProductPicker"
+                            @click="window.__inboxPickerClosed = false"
                             title="Send product (images, link, price)"
                             aria-label="Send product"
                             class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#E0D6C2] bg-[#FAF6EF] text-sm font-bold text-[#6B6459] hover:border-[#C9A227] hover:text-[#C9A227] xl:h-11 xl:w-11">
@@ -2563,7 +2564,7 @@
                 ? 'Filter by category or price, then send catalog options as a reply.'
                 : 'Search the catalog, then send images, link, price text, or a priced image.';
         @endphp
-        <div x-data="{ open: true }" wire:key="product-picker-teleport-{{ $productPickerKey }}">
+        <div x-data="{ open: ! window.__inboxPickerClosed }" wire:key="product-picker-teleport-{{ $productPickerKey }}">
             @teleport('body')
                 <div
                     x-show="open"
@@ -2574,8 +2575,8 @@
                     data-inbox-priced-image-conversation="{{ $selectedConversationId ?? '' }}"
                     data-inbox-priced-image-reply-to="{{ $pricedSendMessageId ?: $replyToMessageId }}"
                     wire:key="product-picker-modal-{{ $productPickerKey }}"
-                    @click.self="open = false"
-                    @keydown.escape.window="if (open) { open = false; $wire.closePricedImageSend(); }"
+                    @click.self="open = false; window.__inboxPickerClosed = true"
+                    @keydown.escape.window="if (open) { open = false; window.__inboxPickerClosed = true; $wire.closePricedImageSend(); }"
                     wire:click.self="closePricedImageSend"
                     class="fixed inset-0 flex items-end justify-center overflow-y-auto overscroll-contain bg-black/50 p-0 sm:items-center sm:p-4"
                     style="z-index: 100000;"
@@ -2600,7 +2601,7 @@
                                     <p class="mt-1 text-xs text-rose-700">{{ $error }}</p>
                                 @endif
                             </div>
-                            <button type="button" @click="open = false" wire:click="closePricedImageSend" class="text-2xl leading-none text-[#8C8474] hover:text-[#1E1E1E]" aria-label="Close">&times;</button>
+                            <button type="button" @click="open = false; window.__inboxPickerClosed = true" wire:click="closePricedImageSend" class="text-2xl leading-none text-[#8C8474] hover:text-[#1E1E1E]" aria-label="Close">&times;</button>
                         </div>
 
                         <div class="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-4" style="-webkit-overflow-scrolling: touch;">

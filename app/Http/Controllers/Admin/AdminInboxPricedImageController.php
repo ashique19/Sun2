@@ -61,11 +61,16 @@ class AdminInboxPricedImageController extends Controller
             }
         }
 
+        $staffUserId = auth()->id();
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+
         $result = $sender->send(
             $conversation,
             $product,
             $replyTo,
-            auth()->id(),
+            $staffUserId,
         );
 
         return response()->json([

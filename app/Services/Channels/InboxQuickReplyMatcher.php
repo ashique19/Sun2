@@ -1172,6 +1172,13 @@ class InboxQuickReplyMatcher
             || str_contains($compact, 'koto')
             || str_contains($compact, 'howmuch');
 
+        if (! $hasDelivery && ! $hasCharge && $this->containsAnyCue($compact, [
+            'রং', 'রঙ', 'কালার', 'color', 'colour', 'kalor', 'kalar',
+            'কালো', 'kalo', 'গ্যারান্টি', 'guarantee', 'warranty', 'warrenty',
+        ])) {
+            return false;
+        }
+
         if ($hasDelivery && $hasCharge && ! $asksHowMuch && ! $hasTime && $this->containsAnyCue($compact, [
             'দিয়েদিব', 'দিয়েদিব', 'দিয়েদেবো', 'দিয়েদেবো', 'দিয়েদেব', 'দিয়েদেব',
             'দিবো', 'দিব', 'দেবো', 'দেব',

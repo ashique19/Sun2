@@ -720,9 +720,20 @@
                             </svg>
                         </button>
                         <div class="min-w-0 flex-1 overflow-hidden">
-                            <h2 class="truncate text-base font-semibold text-[#1E1E1E]">
-                                {{ $selectedConversation->customer_name ?: $selectedConversation->customer_phone ?: $selectedConversation->external_user_id }}
-                            </h2>
+                            <div class="flex min-w-0 items-center gap-1.5">
+                                <h2 class="min-w-0 truncate text-base font-semibold text-[#1E1E1E]">
+                                    {{ $selectedConversation->customer_name ?: $selectedConversation->customer_phone ?: $selectedConversation->external_user_id }}
+                                </h2>
+                                @if (($pendingPickerSendCount ?? 0) > 0)
+                                    <span
+                                        data-inbox-pending-send-badge
+                                        class="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800"
+                                        title="Queued messages currently sending in the background">
+                                        <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-500"></span>
+                                        {{ $pendingPickerSendCount }} sending
+                                    </span>
+                                @endif
+                            </div>
                             <p class="mt-0.5 truncate text-[11px] text-[#8C8474]">
                                 {{ ucfirst($selectedConversation->channel) }}
                                 ·

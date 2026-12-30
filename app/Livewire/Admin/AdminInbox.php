@@ -1701,7 +1701,7 @@ class AdminInbox extends Component
         }
 
         $this->markConversationRead($conversation, $replies);
-        SendInboxProductPickerReplyJob::dispatchAfterResponse(
+        SendInboxProductPickerReplyJob::dispatchNowAfterResponse(
             SendInboxProductPickerReplyJob::ACTION_ALBUM,
             (int) $conversation->id,
             (int) $product->id,
@@ -1719,7 +1719,7 @@ class AdminInbox extends Component
 
         [$conversation, $product, $replyTo] = $context;
         $this->markConversationRead($conversation, $replies);
-        SendInboxProductPickerReplyJob::dispatchAfterResponse(
+        SendInboxProductPickerReplyJob::dispatchNowAfterResponse(
             SendInboxProductPickerReplyJob::ACTION_LINK,
             (int) $conversation->id,
             (int) $product->id,
@@ -1737,7 +1737,7 @@ class AdminInbox extends Component
 
         [$conversation, $product, $replyTo] = $context;
         $this->markConversationRead($conversation, $replies);
-        SendInboxProductPickerReplyJob::dispatchAfterResponse(
+        SendInboxProductPickerReplyJob::dispatchNowAfterResponse(
             SendInboxProductPickerReplyJob::ACTION_PRICE,
             (int) $conversation->id,
             (int) $product->id,
@@ -2937,6 +2937,9 @@ class AdminInbox extends Component
         return view('livewire.admin.admin-inbox', [
             'conversations' => $conversations,
             'selectedConversation' => $selectedConversation,
+            'pendingPickerSendCount' => $selectedConversation
+                ? SendInboxProductPickerReplyJob::pendingCount((int) $selectedConversation->id)
+                : 0,
             'categoryReplyNotes' => array_values($categoryReplyNotes),
             'recentConversationOrders' => $selectedConversation
                 ? app(InboxRecentOrders::class)->recent($selectedConversation)

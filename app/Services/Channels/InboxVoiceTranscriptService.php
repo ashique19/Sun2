@@ -128,7 +128,7 @@ PROMPT;
                     'X-Goog-Upload-Protocol' => 'raw',
                 ])
                 ->withBody($bytes, $mime)
-                ->post('https://generativelanguage.googleapis.com/upload/v1beta/files?key='.urlencode($apiKey));
+                ->post('https://generativelanguage.googleapis.com/upload/v1beta/files?uploadType=media&key='.urlencode($apiKey));
 
             if (! $upload->successful()) {
                 return null;

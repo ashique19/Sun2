@@ -1776,7 +1776,7 @@ class AdminInbox extends Component
         }
 
         $this->markConversationRead($conversation, $replies);
-        SendInboxProductPickerReplyJob::dispatch(
+        SendInboxProductPickerReplyJob::dispatchNowAfterResponse(
             SendInboxProductPickerReplyJob::ACTION_CATEGORY_LINK,
             (int) $conversation->id,
             (int) $category->id,

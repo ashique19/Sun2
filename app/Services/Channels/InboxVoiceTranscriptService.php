@@ -59,21 +59,31 @@ PROMPT;
      */
     private function fetchAudioBytes(ChannelMessage $message): array
     {
-        // 1. Prefer locally cached media file if present.
-        $localCandidate = trim((string) ($message->media_local_path ?? ''));
+        // 1. Prefer locally cached media file if present (persisted by ChannelMessageMediaController in media_path).
+        $resolvedLocal = $message->localMediaPath();
+        if ($resolvedLocal !== null && is_file($resolvedLocal)) {
+            $bytes = file_get_contents($resolvedLocal);
+            if ($bytes !== false && strlen($bytes) > 64 && ! $this->looksLikeInvalidMedia($bytes, '')) {
+                $mime = $this->detectAudioMime($bytes, mime_content_type($resolvedLocal) ?: (string) ($message->media_mime ?? ''));
+
+                return [$bytes, $mime];
+            }
+        }
+
+        $localCandidate = trim((string) ($message->media_path ?? $message->media_local_path ?? ''));
         if ($localCandidate !== '') {
             $full = str_starts_with($localCandidate, DIRECTORY_SEPARATOR)
                 ? $localCandidate
-                : storage_path('app/public/'.ltrim($localCandidate, '/'));
+                : public_path(ltrim($localCandidate, '/'));
+            if (! is_file($full)) {
+                $full = storage_path('app/public/'.ltrim($localCandidate, '/'));
+            }
             if (! is_file($full)) {
                 $full = storage_path('app/'.ltrim($localCandidate, '/'));
             }
-            if (! is_file($full)) {
-                $full = public_path(ltrim($localCandidate, '/'));
-            }
             if (is_file($full)) {
                 $bytes = file_get_contents($full);
-                if ($bytes !== false && strlen($bytes) > 64) {
+                if ($bytes !== false && strlen($bytes) > 64 && ! $this->looksLikeInvalidMedia($bytes, '')) {
                     $mime = $this->detectAudioMime($bytes, mime_content_type($full) ?: (string) ($message->media_mime ?? ''));
 
                     return [$bytes, $mime];

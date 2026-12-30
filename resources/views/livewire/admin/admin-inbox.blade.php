@@ -133,6 +133,16 @@
                 window.history.replaceState(listState(), '', listUrl(window.location.href));
             };
 
+            window.__inboxClearComposer = function () {
+                queueMicrotask(function () {
+                    const ta = document.querySelector('[data-inbox-reply' + '-text]');
+                    if (ta && ta.value.trim() !== '') {
+                        ta.value = '';
+                        ta.focus({ preventScroll: true });
+                    }
+                });
+            };
+
             window.__inboxPrepareThreadHistory = function (mobileThreadOpen, conversationId) {
                 if (typeof window.__inboxThreadHistoryApi?.prepare === 'function' && ! window.__inboxThreadHistoryApi.__fallback) {
                     window.__inboxThreadHistoryApi.prepare(mobileThreadOpen, conversationId);
@@ -2072,6 +2082,7 @@
                                 placeholder="{{ $replyToMessage ? 'Write a reply…' : 'Message…' }}"
                                 class="block w-full min-w-0 min-h-10 resize-none rounded-2xl border border-[#E0D6C2] bg-[#FAF6EF] py-2 pl-4 pr-12 text-sm leading-5 focus:border-[#C9A227] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#C9A227] xl:min-h-11 xl:py-2.5 xl:pr-4"
                                 wire:keydown.enter.exact.prevent="sendReply"
+                                x-on:keydown.enter.exact="window.__inboxClearComposer?.()"
                                 title="Enter to send · Shift+Enter for a new line"
                             ></textarea>
                             <button type="button"
@@ -2079,6 +2090,7 @@
                                 wire:loading.attr="disabled"
                                 wire:target="sendReply"
                                 x-on:pointerdown.prevent
+                                x-on:click="window.__inboxClearComposer?.()"
                                 data-inbox-keep-composer-focus
                                 class="absolute right-1.5 top-1/2 inline-flex h-8 w-8 shrink-0 -translate-y-1/2 items-center justify-center rounded-full bg-[#C9A227] text-white hover:bg-[#b89220] disabled:opacity-60 xl:hidden"
                                 aria-label="Send">
@@ -2093,6 +2105,7 @@
                             wire:loading.attr="disabled"
                             wire:target="sendReply"
                             x-on:pointerdown.prevent
+                            x-on:click="window.__inboxClearComposer?.()"
                             data-inbox-keep-composer-focus
                             class="hidden h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#C9A227] text-white hover:bg-[#b89220] disabled:opacity-60 xl:inline-flex"
                             aria-label="Send">

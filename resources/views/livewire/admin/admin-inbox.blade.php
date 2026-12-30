@@ -2056,7 +2056,33 @@
                             @php
                                 $replyRows = max(1, min(8, substr_count((string) $replyText, "\n") + 1));
                                 $queuedForThread = $this->queuedOutboundForOpenThread();
+                                $failedBgForThread = $this->backgroundFailedSendsForOpenThread();
                             @endphp
+                            @if ($failedBgForThread !== [])
+                                <div class="mb-1.5 space-y-1">
+                                    @foreach ($failedBgForThread as $failedItem)
+                                        <div wire:key="failed-bg-outbound-{{ $failedItem['id'] }}"
+                                            class="flex items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] text-rose-900">
+                                            <div class="min-w-0">
+                                                <p class="truncate"><span class="font-semibold">Failed:</span> {{ $failedItem['text'] }}</p>
+                                                <p class="truncate text-[10px] text-rose-700">{{ $failedItem['error'] }}</p>
+                                            </div>
+                                            <div class="flex shrink-0 items-center gap-2">
+                                                <button type="button"
+                                                    wire:click="retryBackgroundFailedSend('{{ $failedItem['id'] }}')"
+                                                    class="font-semibold text-rose-800 underline">
+                                                    Retry
+                                                </button>
+                                                <button type="button"
+                                                    wire:click="dismissBackgroundFailedSend('{{ $failedItem['id'] }}')"
+                                                    class="font-semibold text-rose-600 hover:underline">
+                                                    Remove
+                                                </button>
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @endif
                             @if ($queuedForThread !== [])
                                 <div class="mb-1.5 space-y-1">
                                     @foreach ($queuedForThread as $queuedItem)

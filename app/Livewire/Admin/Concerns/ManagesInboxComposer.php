@@ -248,11 +248,24 @@ trait ManagesInboxComposer
 
                     if (! ($result['ok'] ?? false)) {
                         Cache::forget($dedupKey);
+                        self::storeBackgroundSendFailure(
+                            $conversationId,
+                            $text,
+                            $replyToId,
+                            (string) ($result['error'] ?? 'Failed to send message.'),
+                        );
 
                         return;
                     }
 
                     InboxAutoReplyContextGate::markHumanReplied($conversationId);
+                } catch (Throwable $e) {
+                    self::storeBackgroundSendFailure(
+                        $conversationId,
+                        $text,
+                        $replyToId,
+                        $e->getMessage() ?: 'Failed to send message.',
+                    );
                 } finally {
                     SendInboxProductPickerReplyJob::decrementPending($conversationId);
                 }
@@ -401,6 +414,91 @@ trait ManagesInboxComposer
             $this->queuedOutbound,
             fn (array $item): bool => (int) ($item['conversation_id'] ?? 0) === $openId,
         ));
+    }
+
+    public static function backgroundFailedCacheKey(int $conversationId): string
+    {
+        return 'inbox:failed-bg-sends:'.$conversationId;
+    }
+
+    public static function storeBackgroundSendFailure(int $conversationId, string $text, ?int $replyToMessageId, string $error): void
+    {
+        $key = self::backgroundFailedCacheKey($conversationId);
+        $items = Cache::get($key, []);
+        if (! is_array($items)) {
+            $items = [];
+        }
+
+        $items[] = [
+            'id' => (string) Str::uuid(),
+            'text' => $text,
+            'reply_to_message_id' => $replyToMessageId,
+            'error' => $error,
+        ];
+
+        Cache::put($key, array_slice($items, -5), now()->addMinutes(15));
+    }
+
+    /**
+     * @return list<array{id: string, text: string, reply_to_message_id: ?int, error: string}>
+     */
+    public function backgroundFailedSendsForOpenThread(): array
+    {
+        if (! $this->selectedConversationId) {
+            return [];
+        }
+
+        $items = Cache::get(self::backgroundFailedCacheKey((int) $this->selectedConversationId), []);
+
+        return is_array($items) ? array_values($items) : [];
+    }
+
+    public function dismissBackgroundFailedSend(string $id): void
+    {
+        AdminAccess::ensureStaffAdmin();
+
+        if (! $this->selectedConversationId) {
+            return;
+        }
+
+        $key = self::backgroundFailedCacheKey((int) $this->selectedConversationId);
+        $items = array_values(array_filter(
+            $this->backgroundFailedSendsForOpenThread(),
+            fn (array $item): bool => (string) ($item['id'] ?? '') !== $id,
+        ));
+
+        if ($items === []) {
+            Cache::forget($key);
+        } else {
+            Cache::put($key, $items, now()->addMinutes(15));
+        }
+    }
+
+    public function retryBackgroundFailedSend(string $id): void
+    {
+        AdminAccess::ensureStaffAdmin();
+
+        if (! $this->selectedConversationId) {
+            return;
+        }
+
+        $found = null;
+        foreach ($this->backgroundFailedSendsForOpenThread() as $item) {
+            if ((string) ($item['id'] ?? '') === $id) {
+                $found = $item;
+                break;
+            }
+        }
+
+        $this->dismissBackgroundFailedSend($id);
+
+        if ($found === null) {
+            return;
+        }
+
+        $this->replyText = (string) ($found['text'] ?? '');
+        $this->replyToMessageId = isset($found['reply_to_message_id']) ? (int) $found['reply_to_message_id'] : null;
+        $this->sendReply((int) $this->selectedConversationId);
     }
 
     private function startNextQueuedOutbound(): void

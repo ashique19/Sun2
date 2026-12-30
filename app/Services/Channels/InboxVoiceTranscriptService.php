@@ -31,17 +31,50 @@ Transcribe the spoken words accurately in natural Bangla script (or English if s
 Respond ONLY with JSON: {"transcript": "..."}
 PROMPT;
 
-        $result = $this->gemini->generateJsonFromParts($systemPrompt, [
-            ['text' => 'Transcribe this voice message into Bangla (or English if spoken in English).'],
-            [
-                'inline_data' => [
-                    'mime_type' => $mime,
-                    'data' => base64_encode($bytes),
-                ],
-            ],
-        ], [
-            'temperature' => 0.1,
-        ]);
+        $mimesToTry = [$mime];
+        if ($mime === 'audio/mp4') {
+            $mimesToTry[] = 'video/mp4';
+            $mimesToTry[] = 'audio/aac';
+        } elseif ($mime === 'audio/mpeg') {
+            $mimesToTry[] = 'audio/mp4';
+            $mimesToTry[] = 'audio/aac';
+        }
+
+        $base64 = base64_encode($bytes);
+        $result = null;
+        $lastError = null;
+
+        foreach (array_values(array_unique($mimesToTry)) as $candidateMime) {
+            try {
+                $result = $this->gemini->generateJsonFromParts($systemPrompt, [
+                    ['text' => 'Transcribe this voice message into Bangla (or English if spoken in English).'],
+                    [
+                        'inline_data' => [
+                            'mime_type' => $candidateMime,
+                            'data' => $base64,
+                        ],
+                    ],
+                ], [
+                    'temperature' => 0.1,
+                ]);
+                $lastError = null;
+                break;
+            } catch (RuntimeException $e) {
+                $lastError = $e;
+                if (! str_contains($e->getMessage(), '(400)')) {
+                    throw $e;
+                }
+            }
+        }
+
+        if ($lastError !== null || ! is_array($result)) {
+            $headHex = bin2hex(substr($bytes, 0, 12));
+            $size = strlen($bytes);
+            throw new RuntimeException(
+                ($lastError?->getMessage() ?? 'Could not transcribe this voice message.')
+                ." [mime={$mime}, bytes={$size}, head={$headHex}]"
+            );
+        }
 
         $transcript = trim((string) ($result['transcript'] ?? ''));
         if ($transcript === '') {

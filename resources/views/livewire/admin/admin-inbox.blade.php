@@ -1047,7 +1047,6 @@
                             data-inbox-msg
                             data-inbox-msg-id="{{ $messageRow->id }}"
                             data-inbox-swipe-reply
-                            style="content-visibility: auto; contain-intrinsic-size: auto 72px;"
                             @if ($isOutbound) data-inbox-msg-outbound @endif
                             @class([
                             'relative flex w-full target:[&>div]:ring-2 target:[&>div]:ring-[#C9A227] target:[&>div]:ring-offset-2',

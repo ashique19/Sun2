@@ -2082,12 +2082,12 @@
                                 rows="{{ $replyRows }}"
                                 placeholder="{{ $replyToMessage ? 'Write a reply…' : 'Message…' }}"
                                 class="block w-full min-w-0 min-h-10 resize-none rounded-2xl border border-[#E0D6C2] bg-[#FAF6EF] py-2 pl-4 pr-12 text-sm leading-5 focus:border-[#C9A227] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#C9A227] xl:min-h-11 xl:py-2.5 xl:pr-4"
-                                wire:keydown.enter.exact.prevent="sendReply"
+                                wire:keydown.enter.exact.prevent="sendReply({{ $selectedConversation->id }})"
                                 x-on:keydown.enter.exact="window.__inboxClearComposer?.()"
                                 title="Enter to send · Shift+Enter for a new line"
                             ></textarea>
                             <button type="button"
-                                wire:click="sendReply"
+                                wire:click="sendReply({{ $selectedConversation->id }})"
                                 wire:loading.attr="disabled"
                                 wire:target="sendReply"
                                 x-on:pointerdown.prevent
@@ -2102,7 +2102,7 @@
                             </div>
                         </div>
                         <button type="button"
-                            wire:click="sendReply"
+                            wire:click="sendReply({{ $selectedConversation->id }})"
                             wire:loading.attr="disabled"
                             wire:target="sendReply"
                             x-on:pointerdown.prevent

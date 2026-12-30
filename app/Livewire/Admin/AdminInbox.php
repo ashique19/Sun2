@@ -43,7 +43,6 @@ use App\Support\StorefrontAssets;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
-use Livewire\Attributes\Async;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -1852,7 +1851,6 @@ class AdminInbox extends Component
      * Background Graph sync while the Inbox tab is open (wire:poll.visible).
      * Quiet on success so the UI is not spammed every poll.
      */
-    #[Async]
     public function pollSyncFromFacebook(MessengerConversationSyncService $sync): void
     {
         AdminAccess::ensureStaffAdmin();
@@ -1885,7 +1883,6 @@ class AdminInbox extends Component
      * Fast Graph catch-up for the open Messenger thread. List poll stays slow.
      * Skip render when nothing new so typing in the composer is not interrupted.
      */
-    #[Async]
     public function pollOpenThreadFromFacebook(MessengerConversationSyncService $sync): void
     {
         AdminAccess::ensureStaffAdmin();
@@ -2020,7 +2017,6 @@ class AdminInbox extends Component
      * Always invoke markSeen for Messenger threads so take_thread_control can
      * keep retrying even after a prior mark_seen "success" left Page Inbox unread.
      */
-    #[Async]
     public function retryMessengerSeen(ChannelReplyService $replies): void
     {
         if (! app()->runningUnitTests()) {

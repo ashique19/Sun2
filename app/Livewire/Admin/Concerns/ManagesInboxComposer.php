@@ -128,18 +128,19 @@ trait ManagesInboxComposer
         $this->statusMessage = 'Delivery failed notification sent.';
     }
 
-    public function sendReply(): void
+    public function sendReply(?int $targetConversationId = null): void
     {
         AdminAccess::ensureStaffAdmin();
 
         $this->error = null;
         $this->statusMessage = null;
 
-        if (! $this->selectedConversationId) {
+        $conversationId = $targetConversationId ?: $this->selectedConversationId;
+        if (! $conversationId) {
             return;
         }
 
-        $conversation = ChannelConversation::query()->find($this->selectedConversationId);
+        $conversation = ChannelConversation::query()->find($conversationId);
 
         if (! $conversation) {
             $this->error = 'Conversation not found.';

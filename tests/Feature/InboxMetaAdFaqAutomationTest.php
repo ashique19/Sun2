@@ -48,6 +48,22 @@ class InboxMetaAdFaqAutomationTest extends TestCase
         }
     }
 
+    public function test_matches_same_as_photo_product_queries(): void
+    {
+        foreach ([
+            'Same to same product pabo to?',
+            'হুবহু ছবির মতো পাবো তো?',
+            'chobir moto hobe to?',
+            'same as picture?',
+            'exact same product pabo?',
+        ] as $query) {
+            $match = InboxMetaAdFaqAutomationService::matchReply($query);
+            $this->assertNotNull($match, "Expected match for: {$query}");
+            $this->assertSame('same_as_photo_assurance', $match['key']);
+            $this->assertSame('জি, হুবহু ছবির মতো প্রোডাক্টই পাবেন।', $match['body']);
+        }
+    }
+
     public function test_does_not_match_unrelated_queries(): void
     {
         $this->assertNull(InboxMetaAdFaqAutomationService::matchReply('ঝুমকার দাম কত?'));

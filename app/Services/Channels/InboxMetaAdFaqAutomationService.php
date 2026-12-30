@@ -154,6 +154,19 @@ class InboxMetaAdFaqAutomationService
             ];
         }
 
+        // 6. ছবির মতো / হুবহু / same to same প্রোডাক্ট পাবো তো?
+        $asksSameAsPhoto = (bool) preg_match(
+            '/(same\s*to\s*same|same\s+as\s+(photo|pic|picture|image)|exact\s+same|chobir\s*moto|ছবির\s*মত|ছবির\s*মতো|হুবহু|\bhub[ou]hu\b|same\s+product\s+pab[eo]|same\s+ashbe|একই\s*রকম\s*পাব)/iu',
+            $normalized
+        );
+
+        if ($asksSameAsPhoto) {
+            return [
+                'key' => 'same_as_photo_assurance',
+                'body' => 'জি, হুবহু ছবির মতো প্রোডাক্টই পাবেন।',
+            ];
+        }
+
         return null;
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Concerns;
 
+use App\Jobs\SendInboxProductPickerReplyJob;
 use App\Models\ChannelConversation;
 use App\Models\ChannelMessage;
 use App\Models\Order;
@@ -200,6 +201,61 @@ trait ManagesInboxComposer
             ];
             $this->resetComposer();
             $this->keepComposerFocused();
+
+            return;
+        }
+
+        if (! app()->runningUnitTests() && $images === []) {
+            $conversationId = (int) $conversation->id;
+            $text = $this->replyText;
+            $replyToId = $this->replyToMessageId ? (int) $this->replyToMessageId : null;
+            $forceOrderUpdate = $this->sendAsOrderUpdate && ! $conversation->isWithinMessagingWindow();
+            $staffUserId = auth()->id();
+
+            $this->sendAsOrderUpdate = false;
+            $this->resetComposer();
+            $this->keepComposerFocused();
+            $conversation->markRead($staffUserId);
+            SendInboxProductPickerReplyJob::incrementPending($conversationId);
+
+            dispatch(function () use ($conversationId, $text, $replyToId, $forceOrderUpdate): void {
+                try {
+                    $dedupKey = 'inbox:outbound-dedup:'.$conversationId.':'.md5(trim($text));
+                    if (! Cache::add($dedupKey, true, now()->addSeconds(15))) {
+                        return;
+                    }
+
+                    $conv = ChannelConversation::query()->find($conversationId);
+                    if (! $conv) {
+                        Cache::forget($dedupKey);
+
+                        return;
+                    }
+
+                    $replyTo = $replyToId !== null
+                        ? ChannelMessage::query()
+                            ->where('channel_conversation_id', $conv->id)
+                            ->find($replyToId)
+                        : null;
+
+                    $result = app(ChannelReplyService::class)->sendText(
+                        $conv,
+                        $text,
+                        $forceOrderUpdate,
+                        $replyTo,
+                    );
+
+                    if (! ($result['ok'] ?? false)) {
+                        Cache::forget($dedupKey);
+
+                        return;
+                    }
+
+                    InboxAutoReplyContextGate::markHumanReplied($conversationId);
+                } finally {
+                    SendInboxProductPickerReplyJob::decrementPending($conversationId);
+                }
+            })->afterResponse();
 
             return;
         }

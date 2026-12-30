@@ -306,9 +306,16 @@ trait ManagesInboxComposer
         $this->sendAsOrderUpdate = false;
         $this->clearPendingOutbound();
         $this->markConversationRead($conversation, $replies);
+
         $this->statusMessage = 'Reply sent.';
+        $isStillViewingSameThread = (int) ($this->selectedConversationId ?? 0) === (int) $conversation->id;
+        if ($isStillViewingSameThread) {
+            $this->keepComposerFocused();
+        } else {
+            $this->skipRender();
+        }
+
         $this->startNextQueuedOutbound();
-        $this->keepComposerFocused();
     }
 
     public function removeQueuedOutbound(string $id): void

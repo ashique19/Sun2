@@ -40,6 +40,7 @@ use App\Support\CategoryKnowledgeQuestions;
 use App\Support\Fileinfo;
 use App\Support\PublicImageUpload;
 use App\Support\StorefrontAssets;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 use Livewire\Attributes\Async;
@@ -282,8 +283,33 @@ class AdminInbox extends Component
         }
     }
 
+    public int $navSeq = 0;
+
+    private function isStaleNavSeq(): bool
+    {
+        if ($this->navSeq <= 0 || ! auth()->id()) {
+            return false;
+        }
+
+        $key = 'inbox:nav-seq:'.auth()->id();
+        $latest = (int) Cache::get($key, 0);
+        if ($this->navSeq < $latest) {
+            return true;
+        }
+
+        Cache::put($key, $this->navSeq, 30);
+
+        return false;
+    }
+
     public function selectConversation(int $conversationId, ChannelReplyService $replies): void
     {
+        if ($this->isStaleNavSeq()) {
+            $this->skipRender();
+
+            return;
+        }
+
         $conversation = ChannelConversation::query()->findOrFail($conversationId);
 
         $this->suppressConversationUpdatedHook = true;
@@ -338,6 +364,12 @@ class AdminInbox extends Component
 
     public function closeMobileThread(): void
     {
+        if ($this->isStaleNavSeq()) {
+            $this->skipRender();
+
+            return;
+        }
+
         // Always return to the conversation list. Do not use history.back() —
         // the stack may hold a previous page outside Inbox. Mobile swipe-back is
         // handled in inbox-thread-history.js so it closes the thread instead of

@@ -597,7 +597,7 @@
                         style="content-visibility: auto; contain-intrinsic-size: auto 68px;"
                         wire:loading.class="opacity-60"
                         wire:target="selectConversation({{ $conversation->id }})"
-                        @click="typeof window.__inboxPrepareThreadHistory === 'function' && window.__inboxPrepareThreadHistory($wire.mobileThreadOpen, {{ $conversation->id }}); $wire.selectConversation({{ $conversation->id }})"
+                        @click="window.__inboxNavSeq = (window.__inboxNavSeq || 0) + 1; $wire.navSeq = window.__inboxNavSeq; typeof window.__inboxPrepareThreadHistory === 'function' && window.__inboxPrepareThreadHistory($wire.mobileThreadOpen, {{ $conversation->id }}); $wire.selectConversation({{ $conversation->id }})"
                         @class([
                             'block w-full px-4 py-3 text-left transition',
                             $selected ? 'bg-[#FAF6EF]' : 'active:bg-[#FAF6EF] hover:bg-[#FAF6EF]/60',
@@ -722,7 +722,7 @@
                     <div class="flex min-w-0 max-w-full items-center gap-1 xl:gap-2">
                         <button type="button"
                             wire:click="closeMobileThread"
-                            @click="typeof window.__inboxPrepareList === 'function' && window.__inboxPrepareList()"
+                            @click="window.__inboxNavSeq = (window.__inboxNavSeq || 0) + 1; $wire.navSeq = window.__inboxNavSeq; typeof window.__inboxPrepareList === 'function' && window.__inboxPrepareList()"
                             class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#6B6459] hover:bg-[#FAF6EF] xl:hidden"
                             aria-label="Back to conversations">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-5 w-5" aria-hidden="true">

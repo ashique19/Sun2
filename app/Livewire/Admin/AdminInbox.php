@@ -1861,6 +1861,12 @@ class AdminInbox extends Component
         $result = $sync->poll();
         $this->recordSyncResult($result, announceSuccess: false);
 
+        if ($this->isStaleNavSeq()) {
+            $this->skipRender();
+
+            return;
+        }
+
         // Local read-state only before render. Defer Graph mark_seen so a slow
         // Facebook call cannot delay Livewire morphing newly synced messages.
         $this->touchOpenThreadAfterSync($result);
@@ -1904,7 +1910,7 @@ class AdminInbox extends Component
 
         $result = $sync->pollUser((string) $conversation->external_user_id);
 
-        if (! $result['ok'] || (int) ($result['messages'] ?? 0) === 0) {
+        if ($this->isStaleNavSeq() || ! $result['ok'] || (int) ($result['messages'] ?? 0) === 0) {
             $this->skipRender();
 
             return;
@@ -2017,6 +2023,10 @@ class AdminInbox extends Component
     #[Async]
     public function retryMessengerSeen(ChannelReplyService $replies): void
     {
+        if (! app()->runningUnitTests()) {
+            $this->skipRender();
+        }
+
         if (! $this->selectedConversationId) {
             return;
         }

@@ -11,6 +11,8 @@ class InboxHiReplyAutomationService
 {
     public const BODY = 'হ্যালো, সুন্দরিতমায় স্বাগতম! কোনো প্রোডাক্টের দাম জানতে বা অর্ডার করতে ছবি পাঠিয়ে দিন 😊';
 
+    public const SALAAM_BODY = 'ওয়ালাইকুম আসসালাম! সুন্দরিতমায় স্বাগতম, কোনো প্রোডাক্টের দাম জানতে বা অর্ডার করতে ছবি পাঠিয়ে দিন 😊';
+
     public const RAW_FLAG = 'auto_hi_reply';
 
     /**
@@ -44,7 +46,7 @@ class InboxHiReplyAutomationService
             return;
         }
 
-        if (! app(InboxQuickReplyMatcher::class)->isHiAsk($message)) {
+        if (! self::isSalaam((string) ($message->body ?? '')) && ! app(InboxQuickReplyMatcher::class)->isHiAsk($message)) {
             return;
         }
 
@@ -86,13 +88,28 @@ class InboxHiReplyAutomationService
         return $this->reply($conversation, $message);
     }
 
+    public static function isSalaam(string $body): bool
+    {
+        $normalized = mb_strtolower(trim($body), 'UTF-8');
+        if ($normalized === '') {
+            return false;
+        }
+
+        return (bool) preg_match(
+            '/(আসসালাম|আস্সালাম|সালাম|আলাইকুম|\bass?alaa?m[uo]?\b|\bsalaa?m\b|\bslm\b|\balaikum\b|\balaykum\b)/iu',
+            $normalized
+        );
+    }
+
     public function reply(ChannelConversation $conversation, ChannelMessage $message): ?ChannelMessage
     {
         if (! $this->settings->enabled(InboxAutomationSettings::HI_REPLY)) {
             return null;
         }
 
-        if (! $this->matcher->isHiAsk($message)) {
+        $isSalaam = self::isSalaam((string) ($message->body ?? ''));
+
+        if (! $isSalaam && ! $this->matcher->isHiAsk($message)) {
             return null;
         }
 
@@ -102,14 +119,14 @@ class InboxHiReplyAutomationService
 
         return InboxPriceQueryAutomationService::withConversationLock(
             (int) $conversation->id,
-            function () use ($conversation, $message): ?ChannelMessage {
-                if ($this->alreadyReplied($conversation, $message)) {
+            function () use ($conversation, $message, $isSalaam): ?ChannelMessage {
+                if ($this->alreadyReplied($conversation, $message, $isSalaam)) {
                     return null;
                 }
 
                 $result = $this->replies->sendText(
                     $conversation,
-                    self::BODY,
+                    $isSalaam ? self::SALAAM_BODY : self::BODY,
                     false,
                     $message,
                 );
@@ -128,7 +145,7 @@ class InboxHiReplyAutomationService
         );
     }
 
-    private function alreadyReplied(ChannelConversation $conversation, ChannelMessage $inbound): bool
+    private function alreadyReplied(ChannelConversation $conversation, ChannelMessage $inbound, bool $isSalaam = false): bool
     {
         $inboundId = (int) $inbound->id;
         $cutoff = InboxPriceQueryAutomationService::sessionCutoff();
@@ -141,11 +158,26 @@ class InboxHiReplyAutomationService
                 return true;
             }
 
+            if ($isSalaam && $this->isMetaWelcomeEcho((string) ($row->body ?? ''))) {
+                continue;
+            }
+
             if ($row->sent_at === null || $row->sent_at->greaterThanOrEqualTo($cutoff)) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    private function isMetaWelcomeEcho(string $body): bool
+    {
+        $lower = mb_strtolower(trim($body), 'UTF-8');
+        if ($lower === '') {
+            return false;
+        }
+
+        return str_contains($lower, 'replied to your automated welcome message')
+            || str_contains($lower, 'please let us know how we can help you');
     }
 }

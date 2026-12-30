@@ -108,16 +108,18 @@ class InboxHiReplyAutomationTest extends TestCase
     }
 
     #[Test]
-    public function salaam_does_not_send_hi_apu(): void
+    public function salaam_sends_waalaikum_assalam_reply(): void
     {
-        Http::fake();
+        Http::fake([
+            'https://graph.facebook.com/*' => Http::response(['message_id' => 'm_salaam_1'], 200),
+        ]);
         $conversation = $this->conversation('psid-hi-salaam');
         $inbound = $this->inbound($conversation, 'আসসালামু আলাইকুম');
 
-        $this->assertNull(
-            app(InboxHiReplyAutomationService::class)->reply($conversation, $inbound)
-        );
-        Http::assertNothingSent();
+        $reply = app(InboxHiReplyAutomationService::class)->reply($conversation, $inbound);
+
+        $this->assertNotNull($reply);
+        $this->assertSame(InboxHiReplyAutomationService::SALAAM_BODY, $reply->body);
     }
 
     #[Test]

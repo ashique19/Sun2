@@ -106,11 +106,11 @@ PROMPT;
         $bytes = $response->successful() ? $response->body() : '';
         $contentType = (string) ($response->header('Content-Type') ?? '');
 
-        if ($bytes === '' || $this->looksLikeHtml($bytes, $contentType)) {
+        if ($bytes === '' || $this->looksLikeInvalidMedia($bytes, $contentType)) {
             $authUrl = app(MessengerInboundService::class)->authorizedMediaUrl($url);
             if ($authUrl !== $url) {
                 $retry = Http::timeout(20)->get($authUrl);
-                if ($retry->successful() && $retry->body() !== '') {
+                if ($retry->successful() && ! $this->looksLikeInvalidMedia($retry->body(), (string) ($retry->header('Content-Type') ?? ''))) {
                     $response = $retry;
                     $bytes = $retry->body();
                     $contentType = (string) ($retry->header('Content-Type') ?? '');
@@ -118,7 +118,7 @@ PROMPT;
             }
         }
 
-        if (! $response->successful() || $bytes === '' || $this->looksLikeHtml($bytes, $contentType)) {
+        if (! $response->successful() || $bytes === '' || $this->looksLikeInvalidMedia($bytes, $contentType)) {
             throw new RuntimeException('Voice message audio link has expired on Facebook or could not be downloaded.');
         }
 
@@ -128,9 +128,15 @@ PROMPT;
         return [$bytes, $mime];
     }
 
-    private function looksLikeHtml(string $bytes, string $contentType): bool
+    private function looksLikeInvalidMedia(string $bytes, string $contentType): bool
     {
-        if (str_contains(strtolower($contentType), 'text/html')) {
+        $ct = strtolower($contentType);
+        if (
+            str_contains($ct, 'text/html')
+            || str_contains($ct, 'application/json')
+            || str_contains($ct, 'text/plain')
+            || str_contains($ct, 'application/xml')
+        ) {
             return true;
         }
 
@@ -139,7 +145,10 @@ PROMPT;
         return str_starts_with($prefix, '<!DOCTYPE')
             || str_starts_with($prefix, '<!doctype')
             || str_starts_with($prefix, '<html')
-            || str_starts_with($prefix, '<HTML');
+            || str_starts_with($prefix, '<HTML')
+            || str_starts_with($prefix, '<?xml')
+            || str_starts_with($prefix, '{')
+            || str_starts_with($prefix, '[');
     }
 
     private function detectAudioMime(string $bytes, string $fallbackMime): string
@@ -152,6 +161,9 @@ PROMPT;
         }
         if (str_starts_with($bytes, 'RIFF') && substr($bytes, 8, 4) === 'WAVE') {
             return 'audio/wav';
+        }
+        if (strlen($bytes) >= 2 && ord($bytes[0]) === 0xFF && (ord($bytes[1]) & 0xF6) === 0xF0) {
+            return 'audio/aac';
         }
         if (str_starts_with($bytes, 'ID3') || (strlen($bytes) >= 2 && ord($bytes[0]) === 0xFF && (ord($bytes[1]) & 0xE0) === 0xE0)) {
             return 'audio/mpeg';

@@ -25,6 +25,14 @@ class InboxVoiceTranscriptService
 
         [$bytes, $mime] = $this->fetchAudioBytes($message);
 
+        if ($mime === 'audio/mp4') {
+            $converted = $this->transcodeMp4ToMp3($bytes);
+            if ($converted !== null) {
+                $bytes = $converted;
+                $mime = 'audio/mp3';
+            }
+        }
+
         $systemPrompt = <<<'PROMPT'
 You are transcribing a customer voice message from a Bangladeshi online jewellery shop (সুন্দরিতমা) Messenger inbox.
 Transcribe the spoken words accurately in natural Bangla script (or English if spoken in English). Keep it concise and faithful to what was said.
@@ -33,10 +41,11 @@ PROMPT;
 
         $mimesToTry = [$mime];
         if ($mime === 'audio/mp4') {
+            $mimesToTry[] = 'audio/mp3';
             $mimesToTry[] = 'video/mp4';
             $mimesToTry[] = 'audio/aac';
         } elseif ($mime === 'audio/mpeg') {
-            $mimesToTry[] = 'audio/mp4';
+            $mimesToTry[] = 'audio/mp3';
             $mimesToTry[] = 'audio/aac';
         }
 
@@ -230,5 +239,67 @@ PROMPT;
             str_contains($mime, 'webm') => 'audio/webm',
             default => 'audio/mp4',
         };
+    }
+
+    private function transcodeMp4ToMp3(string $bytes): ?string
+    {
+        if (! function_exists('proc_open')) {
+            return null;
+        }
+
+        $tmpIn = tempnam(sys_get_temp_dir(), 'sun_v_in_');
+        $tmpOut = tempnam(sys_get_temp_dir(), 'sun_v_out_');
+        if ($tmpIn === false || $tmpOut === false) {
+            return null;
+        }
+
+        $mp3Out = $tmpOut.'.mp3';
+        @unlink($tmpOut);
+
+        try {
+            file_put_contents($tmpIn, $bytes);
+
+            $cmd = [
+                'ffmpeg',
+                '-y',
+                '-hide_banner',
+                '-loglevel', 'error',
+                '-i', $tmpIn,
+                '-vn',
+                '-ac', '1',
+                '-ar', '16000',
+                '-b:a', '48k',
+                $mp3Out,
+            ];
+
+            $descriptors = [
+                0 => ['pipe', 'r'],
+                1 => ['pipe', 'w'],
+                2 => ['pipe', 'w'],
+            ];
+
+            $proc = @proc_open($cmd, $descriptors, $pipes);
+            if (! is_resource($proc)) {
+                return null;
+            }
+
+            fclose($pipes[0]);
+            stream_get_contents($pipes[1]);
+            stream_get_contents($pipes[2]);
+            fclose($pipes[1]);
+            fclose($pipes[2]);
+
+            $exitCode = proc_close($proc);
+            if ($exitCode !== 0 || ! is_file($mp3Out)) {
+                return null;
+            }
+
+            $mp3Bytes = file_get_contents($mp3Out);
+
+            return ($mp3Bytes !== false && strlen($mp3Bytes) > 64) ? $mp3Bytes : null;
+        } finally {
+            @unlink($tmpIn);
+            @unlink($mp3Out);
+        }
     }
 }

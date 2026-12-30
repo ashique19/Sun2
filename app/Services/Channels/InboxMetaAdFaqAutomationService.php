@@ -137,6 +137,23 @@ class InboxMetaAdFaqAutomationService
             ];
         }
 
+        // 5. নুপুর / পায়েল কালেকশন, ডিজাইন বা আরো ছবি দেখতে চাইলে
+        $mentionsNupurOrPayel = (bool) preg_match(
+            '/(নুপুর|নূপুর|পায়েল|পায়েল|\bnupur\b|\bpayel\b|\bpayal\b|\banklets?\b)/iu',
+            $normalized
+        );
+        $asksCollectionOrPhotos = (bool) preg_match(
+            '/(কালেকশন|ডিজাইন|ছবি|পিক|ফটো|দেখান|দেখতে|আরো|আরও|কিকি|কি\s*কি|সব|\bcollections?\b|\bdesigns?\b|\bphotos?\b|\bpics?\b|\bpictures?\b|\bimages?\b|\bmore\b|\baro\b|\bki\s*ki\b|\bshow\b)/iu',
+            $normalized
+        );
+
+        if ($mentionsNupurOrPayel && $asksCollectionOrPhotos) {
+            return [
+                'key' => 'nupur_collection_link',
+                'body' => "আমাদের সব নূপুরের ছবি ও দাম পাবেন নিচের লিংকে:\nhttps://sundoritoma.com/category/nupur-collection",
+            ];
+        }
+
         return null;
     }
 

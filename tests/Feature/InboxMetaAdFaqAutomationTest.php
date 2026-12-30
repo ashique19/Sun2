@@ -32,9 +32,26 @@ class InboxMetaAdFaqAutomationTest extends TestCase
         $this->assertStringContainsString('১২ ইঞ্চি', $q4['body']);
     }
 
+    public function test_matches_nupur_or_payel_collection_and_more_photos_queries(): void
+    {
+        foreach ([
+            'apnader kache ki ki design er nupur ba payel ache?',
+            'নুপুরের আরো ছবি দেখান',
+            'payel collection ache?',
+            'more photos of nupur please',
+            'পায়েলের কালেকশন দেখতে চাই',
+        ] as $query) {
+            $match = InboxMetaAdFaqAutomationService::matchReply($query);
+            $this->assertNotNull($match, "Expected match for: {$query}");
+            $this->assertSame('nupur_collection_link', $match['key']);
+            $this->assertStringContainsString('https://sundoritoma.com/category/nupur-collection', $match['body']);
+        }
+    }
+
     public function test_does_not_match_unrelated_queries(): void
     {
         $this->assertNull(InboxMetaAdFaqAutomationService::matchReply('ঝুমকার দাম কত?'));
         $this->assertNull(InboxMetaAdFaqAutomationService::matchReply('অর্ডার কনফার্ম করুন'));
+        $this->assertNull(InboxMetaAdFaqAutomationService::matchReply('nupur dam koto?'));
     }
 }

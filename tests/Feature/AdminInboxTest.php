@@ -581,10 +581,10 @@ class AdminInboxTest extends TestCase
 
         Livewire::withQueryParams(['unread' => '1'])
             ->test(AdminInbox::class)
-            ->assertSet('mobileFiltersOpen', true)
+            ->assertSet('mobileFiltersOpen', false)
             ->assertSet('unread', '1')
-            ->assertSeeHtml('class="inbox-mobile-filters is-open"')
-            ->assertSeeHtml('filtersOpen: true');
+            ->assertDontSeeHtml('class="inbox-mobile-filters is-open"')
+            ->assertSeeHtml('filtersOpen: false');
     }
 
     #[Test]

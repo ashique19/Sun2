@@ -371,7 +371,7 @@
 
                     <button type="button"
                         data-inbox-filter-toggle
-                        x-on:click="filtersOpen = ! filtersOpen; $wire.set('mobileFiltersOpen', filtersOpen)"
+                        x-on:click.stop="filtersOpen = ! filtersOpen; $wire.set('mobileFiltersOpen', filtersOpen)"
                         aria-expanded="{{ $mobileFiltersOpen ? 'true' : 'false' }}"
                         x-bind:aria-expanded="filtersOpen.toString()"
                         aria-label="Filters"
@@ -395,6 +395,8 @@
             data-inbox-filters
             @class(['inbox-mobile-filters', 'is-open' => $mobileFiltersOpen])
             x-bind:class="{ 'is-open': filtersOpen }"
+            x-on:click.outside="if (filtersOpen) { filtersOpen = false; $wire.set('mobileFiltersOpen', false); }"
+            x-on:keydown.escape.window="if (filtersOpen) { filtersOpen = false; $wire.set('mobileFiltersOpen', false); }"
         >
             <select wire:model.live="channel" class="rounded-lg border border-[#E0D6C2] px-2.5 py-2 xl:px-3">
                 <option value="">All channels</option>
@@ -412,12 +414,19 @@
                 <option value="">All links</option>
                 <option value="1">Linked draft/order</option>
             </select>
-            @if ($activeFilterCount > 0)
-                <button type="button" wire:click="clearFilters"
-                    class="col-span-2 rounded-full border border-[#E0D6C2] bg-[#FAF6EF] px-3 py-2 text-xs font-semibold text-[#6B6459] xl:col-span-1">
-                    Clear filters
+            <div class="col-span-2 flex items-center gap-2 xl:col-span-1">
+                @if ($activeFilterCount > 0)
+                    <button type="button" wire:click="clearFilters"
+                        class="flex-1 rounded-full border border-[#E0D6C2] bg-[#FAF6EF] px-3 py-2 text-xs font-semibold text-[#6B6459]">
+                        Clear filters
+                    </button>
+                @endif
+                <button type="button"
+                    x-on:click="filtersOpen = false; $wire.set('mobileFiltersOpen', false)"
+                    class="flex-1 rounded-full border border-[#E0D6C2] bg-white px-3 py-2 text-xs font-semibold text-[#1E1E1E] xl:hidden">
+                    Done
                 </button>
-            @endif
+            </div>
         </div>
     </div>
 

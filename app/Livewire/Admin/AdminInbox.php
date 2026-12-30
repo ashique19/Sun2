@@ -279,10 +279,6 @@ class AdminInbox extends Component
                 $this->activateConversation($conversation, $replies);
             }
         }
-
-        if ($this->channel !== '' || $this->unread !== '' || $this->window !== '' || $this->linked !== '') {
-            $this->mobileFiltersOpen = true;
-        }
     }
 
     public function selectConversation(int $conversationId, ChannelReplyService $replies): void

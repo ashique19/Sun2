@@ -16,13 +16,12 @@ class InboxCatalogSearch
         string $stock,
         string $priceMin,
         string $priceMax,
-        int $limit = 12,
+        int $limit = 100,
     ): array {
         [$min, $max] = $this->normalizedPriceRange($priceMin, $priceMax);
         $term = trim($term);
 
         return Product::query()
-            ->published()
             ->with(['images' => fn ($q) => $q->orderBy('sort_order')->limit(1)])
             ->when($term !== '', fn ($q) => $q->searchTerm($term))
             ->when($categoryId !== '', fn ($q) => $q->where('category_id', (int) $categoryId))
@@ -30,7 +29,8 @@ class InboxCatalogSearch
             ->when($stock === 'out', fn ($q) => $q->where('stock_quantity', '<=', 0))
             ->when($min !== null, fn ($q) => $q->where('price', '>=', $min))
             ->when($max !== null, fn ($q) => $q->where('price', '<=', $max))
-            ->orderBy('name')
+            ->orderBy('display_order')
+            ->orderByDesc('id')
             ->limit($limit)
             ->get()
             ->map(fn (Product $product) => [

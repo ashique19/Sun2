@@ -2136,7 +2136,12 @@
                                         class="w-full rounded-xl border border-[#E0D6C2] px-3 py-2 text-sm focus:border-[#C9A227] focus:outline-none focus:ring-1 focus:ring-[#C9A227]"
                                         aria-label="Maximum price">
                                 </div>
-                                <div class="mt-2 max-h-36 space-y-1.5 overflow-y-auto overscroll-contain sm:max-h-40">
+                                @if ($mappingProductSuggestions !== [])
+                                    <p class="mt-2 text-[11px] font-medium text-[#8C8474]">
+                                        {{ count($mappingProductSuggestions) }} {{ count($mappingProductSuggestions) === 1 ? 'product' : 'products' }} found
+                                    </p>
+                                @endif
+                                <div class="mt-1.5 max-h-60 space-y-1.5 overflow-y-auto overscroll-contain sm:max-h-64">
                                     @forelse ($mappingProductSuggestions as $suggestion)
                                         <button type="button"
                                             wire:click="chooseMappingProduct({{ $suggestion['id'] }})"

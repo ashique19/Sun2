@@ -658,6 +658,18 @@
                         @endif
                     </div>
                 @endforelse
+                @if ($hasMoreConversations ?? false)
+                    <div class="p-3 text-center">
+                        <button type="button"
+                            wire:click="loadMoreConversations"
+                            wire:loading.attr="disabled"
+                            wire:target="loadMoreConversations"
+                            class="w-full rounded-full border border-[#E0D6C2] bg-[#FAF6EF] px-4 py-2 text-xs font-semibold text-[#6B6459] hover:border-[#C9A227] hover:text-[#1E1E1E] disabled:opacity-60">
+                            <span wire:loading.remove wire:target="loadMoreConversations">Load more conversations</span>
+                            <span wire:loading wire:target="loadMoreConversations">Loading…</span>
+                        </button>
+                    </div>
+                @endif
             </div>
         </div>
 

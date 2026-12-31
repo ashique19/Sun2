@@ -284,6 +284,13 @@ class AdminInbox extends Component
 
     public int $navSeq = 0;
 
+    public int $conversationListLimit = 40;
+
+    public function loadMoreConversations(): void
+    {
+        $this->conversationListLimit = min($this->conversationListLimit + 40, 400);
+    }
+
     private function isStaleNavSeq(): bool
     {
         if ($this->navSeq <= 0 || ! auth()->id()) {
@@ -2835,7 +2842,12 @@ class AdminInbox extends Component
             $query->whereNotNull('draft_order_id');
         }
 
-        $conversations = $query->limit(40)->get();
+        $listLimit = max(40, min($this->conversationListLimit, 400));
+        $fetchedConversations = $query->limit($listLimit + 1)->get();
+        $hasMoreConversations = $fetchedConversations->count() > $listLimit;
+        $conversations = $hasMoreConversations
+            ? $fetchedConversations->take($listLimit)->values()
+            : $fetchedConversations;
 
         // Desktop convenience: sticky preview of one thread without writing ?conversation=.
         // Poll/sort must not swap the preview to whichever conversation is newest.
@@ -2999,6 +3011,7 @@ class AdminInbox extends Component
 
         return view('livewire.admin.admin-inbox', [
             'conversations' => $conversations,
+            'hasMoreConversations' => $hasMoreConversations,
             'selectedConversation' => $selectedConversation,
             'prevConversationId' => $prevConversationId,
             'nextConversationId' => $nextConversationId,

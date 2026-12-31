@@ -813,6 +813,19 @@ class InboxQuickReplyMatcher
             return false;
         }
 
+        // Pure price queries (“এটা কত”, “দাম কত”, “price koto”) must not false-match
+        // “অর্ডার প্রসেস” via loose saved-example token overlap.
+        $compact = $this->compactYa($text);
+        if (
+            $this->containsAnyCue($compact, ['কত', 'কতো', 'দাম', 'price', 'koto', 'dam', 'tk', 'টাকা'])
+            && ! $this->containsAnyCue($compact, [
+                'অর্ডার', 'আর্ডার', 'order', 'নিব', 'নিবো', 'নিতেচাই', 'কিনব', 'কিনবো', 'কিনতেচাই',
+                'nibo', 'nitechai', 'kinbo', 'kintechai', 'confirm', 'কনফার্ম',
+            ])
+        ) {
+            return false;
+        }
+
         $examples = InboxQuickReplyExample::query()
             ->whereIn('quick_reply_id', array_column($replies, 'id'))
             ->get();

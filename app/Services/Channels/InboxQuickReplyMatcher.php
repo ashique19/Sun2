@@ -801,6 +801,10 @@ class InboxQuickReplyMatcher
         }
 
         $text = trim((string) ($message->body ?? ''));
+        if ($text !== '' && mb_strlen($text, 'UTF-8') > 160) {
+            return false;
+        }
+
         if ($text !== '' && $this->isOrderDecline($text)) {
             return false;
         }

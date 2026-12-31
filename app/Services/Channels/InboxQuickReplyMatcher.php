@@ -732,6 +732,10 @@ class InboxQuickReplyMatcher
         if ($this->containsAnyCue($compact, [
             'আছেকি', 'আছেনাকি', 'আছেনা', 'পাওয়াযাবে', 'পাওয়াযাবে', 'পাবোকি', 'পাবকি',
             'acheki', 'aseki', 'achenaki', 'asenaki', 'available',
+            'কেমনআছো', 'কেমনআছেন', 'কেমনআছ', 'ভালোআছো', 'ভালোআছেন', 'ভালআছো', 'ভালআছেন',
+            'কিঅবস্থা', 'কীঅবস্থা',
+            'kemonacho', 'kemonachen', 'kemonaso', 'kemonasen', 'kmnacho', 'kmnachen',
+            'howareyou', 'kiobostha',
         ])) {
             return false;
         }

@@ -324,11 +324,13 @@ class InboxDeliveryChargeAutomationService
             return true;
         }
 
-        if (! $this->isWaitingForKobeArea($conversation) && ! $this->isFollowingGenericChargeReply($conversation)) {
+        $waiting = $this->isWaitingForKobeArea($conversation);
+        $followingCharge = ! $waiting && $this->isFollowingGenericChargeReply($conversation);
+        if (! $waiting && ! $followingCharge) {
             return false;
         }
 
-        $hit = $this->locationFromText($text, true);
+        $hit = $this->locationFromText($text, $waiting);
 
         return $hit['zone'] !== null || $hit['area'] !== null;
     }
@@ -370,7 +372,7 @@ class InboxDeliveryChargeAutomationService
 
         $location = $isKobe
             ? $this->locationFor($conversation, $message)
-            : $this->locationFromText($text, true);
+            : $this->locationFromText($text, $waiting);
 
         if ($location['zone'] !== null || (is_string($location['area']) && $location['area'] !== '')) {
             $zone = $location['zone'] ?? self::ZONE_OUTSIDE;

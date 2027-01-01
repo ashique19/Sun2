@@ -748,6 +748,30 @@ class InboxDeliveryChargeAutomationTest extends TestCase
         $this->assertSame('ডেলিভারি চার্জ ১২০ টাকা, ৩-৫ দিনের মাঝে পাবেন।', $secondReply->body);
     }
 
+    #[Test]
+    public function price_query_after_generic_delivery_charge_reply_does_not_trigger_delivery_charge_reply(): void
+    {
+        $seq = 0;
+        Http::fake([
+            'graph.facebook.com/*' => function () use (&$seq) {
+                $seq++;
+
+                return Http::response(['message_id' => 'mid.price.'.$seq], 200);
+            },
+        ]);
+
+        $conversation = $this->conversation('psid-price-after-charge');
+        $first = $this->inbound($conversation, 'ডেলিভারি চার্জ কত?');
+        $firstReply = app(InboxDeliveryChargeAutomationService::class)->reply($conversation, $first);
+        $this->assertNotNull($firstReply);
+        $this->assertSame(InboxDeliveryChargeAutomationService::BODY, $firstReply->body);
+
+        $second = $this->inbound($conversation, 'দাম কত টাকা');
+        $service = app(InboxDeliveryChargeAutomationService::class);
+        $this->assertFalse($service->shouldHandle($conversation, $second));
+        $this->assertNull($service->planReply($conversation, $second));
+    }
+
     private function conversation(string $psid): ChannelConversation
     {
         return ChannelConversation::query()->create([

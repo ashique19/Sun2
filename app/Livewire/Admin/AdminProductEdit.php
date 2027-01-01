@@ -491,7 +491,8 @@ class AdminProductEdit extends Component
                     if (! is_string($bytes) || $bytes === '') {
                         continue;
                     }
-                    $mime = (string) (Fileinfo::mimeType($abs) ?: 'image/jpeg');
+                    $info = @getimagesize($abs);
+                    $mime = is_array($info) && ! empty($info['mime']) ? (string) $info['mime'] : 'image/jpeg';
                     $payloads[] = [
                         'mime' => $mime,
                         'base64' => base64_encode($bytes),

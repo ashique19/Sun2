@@ -1059,7 +1059,15 @@
         </div>
     </div>
 
-    @includeWhen($mappingField === 'product' && $mappingMessage, 'livewire.admin.inbox._modal-tag-product')
+    @if ($mappingField === 'product' && $mappingMessage)
+        <livewire:admin.inbox.tag-product-modal
+            :key="'tag-product-modal-'.$mappingMessage->id.'-'.$mappingMode"
+            :conversation-id="$selectedConversationId"
+            :message-id="$mappingMessage->id"
+            :mapping-mode="$mappingMode"
+            :selected-text="$mappingSelectedText"
+        />
+    @endif
     @includeWhen($imageEditMessage || $composerImageEditIndex !== null, 'livewire.admin.inbox._modal-image-edit')
     @includeWhen($customerInvoicePreviewOrderId && $customerInvoicePreviewPath, 'livewire.admin.inbox._modal-invoice-preview')
     @if ($composerProductPickerOpen || $pricedSendMessage)

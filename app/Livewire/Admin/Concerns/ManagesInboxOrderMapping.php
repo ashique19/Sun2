@@ -5,7 +5,6 @@ namespace App\Livewire\Admin\Concerns;
 use App\Models\ChannelConversation;
 use App\Models\ChannelMessage;
 use App\Models\Product;
-use App\Services\Admin\InboxCatalogSearch;
 use App\Services\Admin\InboxCustomerInvoiceImageService;
 use App\Services\Admin\InboxRecentOrders;
 use App\Services\Channels\ChannelMessageImageMatchService;
@@ -13,11 +12,10 @@ use App\Services\Channels\ChannelMessageOrderMapper;
 use App\Services\Channels\ChannelOrderDraftService;
 use App\Services\Channels\ChannelReplyService;
 use App\Support\AdminAccess;
-use App\Support\Fileinfo;
 use App\Support\PublicImageUpload;
-use App\Support\StorefrontAssets;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
+use Livewire\Attributes\On;
 use Throwable;
 
 trait ManagesInboxOrderMapping
@@ -62,19 +60,33 @@ trait ManagesInboxOrderMapping
         $this->mappingField = null;
         $this->mappingMode = 'order';
         $this->taggingQuickReplyMessageId = null;
-        $this->resetMappingProductSearchState();
-        $this->clearMappingImageMatchState();
         $this->error = null;
     }
 
+    #[On('inbox-tag-product-closed')]
     public function closeMessageMapMenu(): void
     {
         $this->mappingMessageId = null;
         $this->mappingSelectedText = null;
         $this->mappingField = null;
         $this->mappingMode = 'order';
-        $this->resetMappingProductSearchState();
-        $this->clearMappingImageMatchState();
+    }
+
+    #[On('inbox-tag-product-completed')]
+    public function completeTagProductModal(
+        string $statusMessage,
+        bool $openOrderPanel = false,
+        bool $refreshMatches = false,
+    ): void {
+        if ($refreshMatches) {
+            $this->syncInboundImageMatchState();
+        }
+        if ($openOrderPanel) {
+            $this->orderPanelOpen = true;
+        }
+        $this->statusMessage = $statusMessage;
+        $this->error = null;
+        $this->closeMessageMapMenu();
     }
 
     /**
@@ -139,32 +151,11 @@ trait ManagesInboxOrderMapping
         }
 
         $this->mappingField = $field;
-        $this->clearMappingImageMatchState();
-        $suggestion = $mapper->suggest($message, $field, $this->mappingSelectedText);
 
         if ($field === ChannelMessageOrderMapper::FIELD_PRODUCT) {
-            $this->mappingProductSearch = (string) ($suggestion['value'] ?? '');
-            $this->mappingProductSuggestions = $this->enrichProductSuggestions(
-                array_map(fn (array $row) => [
-                    'id' => (int) $row['id'],
-                    'name' => (string) $row['name'],
-                    'price' => (float) $row['price'],
-                ], $suggestion['products']),
-            );
-
-            if ($this->mappingProductSearch !== '' && $this->mappingProductSuggestions === []) {
-                $this->updatedMappingProductSearch();
-            }
-
-            if ($message->isImageAttachment()) {
-                $this->loadStoredImageMatches($message);
-            }
-
             return;
         }
 
-        $this->mappingProductSuggestions = $suggestion['products'];
-        $this->mappingProductSearch = (string) ($suggestion['value'] ?? '');
         $this->applyMapField($field);
     }
 
@@ -209,177 +200,6 @@ trait ManagesInboxOrderMapping
 
         $this->orderPanelOpen = true;
         $this->statusMessage = 'Added to order '.$field.'.';
-        $this->error = null;
-        $this->closeMessageMapMenu();
-    }
-
-    public function updatedMappingProductSearch(): void
-    {
-        $this->refreshMappingProductSuggestions();
-    }
-
-    public function updatedMappingProductCategory(): void
-    {
-        $this->refreshMappingProductSuggestions();
-    }
-
-    public function updatedMappingProductStock(): void
-    {
-        $this->refreshMappingProductSuggestions();
-    }
-
-    public function updatedMappingProductPriceMin(): void
-    {
-        $this->refreshMappingProductSuggestions();
-    }
-
-    public function updatedMappingProductPriceMax(): void
-    {
-        $this->refreshMappingProductSuggestions();
-    }
-
-    public function mappingProductSearchIsActive(): bool
-    {
-        $term = trim($this->mappingProductSearch);
-        $search = app(InboxCatalogSearch::class);
-
-        return mb_strlen($term) >= 2
-            || $this->mappingProductCategory !== ''
-            || $this->mappingProductStock !== ''
-            || $search->normalizedPriceBound($this->mappingProductPriceMin) !== null
-            || $search->normalizedPriceBound($this->mappingProductPriceMax) !== null;
-    }
-
-    public function refreshMappingProductSuggestions(): void
-    {
-        if (! $this->mappingProductSearchIsActive()) {
-            $this->mappingProductSuggestions = [];
-
-            return;
-        }
-
-        $this->mappingProductSuggestions = app(InboxCatalogSearch::class)->mappingSuggestions(
-            $this->mappingProductSearch,
-            $this->mappingProductCategory,
-            $this->mappingProductStock,
-            $this->mappingProductPriceMin,
-            $this->mappingProductPriceMax,
-        );
-    }
-
-    /**
-     * Rotated crops are uploaded as pixels (the crop box no longer maps onto the original).
-     */
-    public function matchProductFromCroppedImage(ChannelMessageImageMatchService $matches): void
-    {
-        AdminAccess::ensureStaffAdmin();
-
-        $this->mappingImageMatchError = null;
-        $this->mappingImageMatches = [];
-        $this->mappingCropRegion = null;
-
-        $this->validate([
-            'mappingCroppedImage' => Fileinfo::storedImageRules(10240),
-        ]);
-
-        try {
-            $bytes = (string) file_get_contents($this->mappingCroppedImage->getRealPath());
-            $this->showCropMatches($matches->searchBinary($bytes, self::FULL_FRAME_REGION)['rows']);
-        } catch (Throwable $e) {
-            $this->mappingImageMatchError = $e->getMessage();
-        } finally {
-            $this->mappingCroppedImage = null;
-        }
-    }
-
-    /**
-     * Match the staff crop box on the original chat image: no upload, and the region
-     * is learned when staff tag the result.
-     *
-     * @param  array<string, mixed>  $region  left/top/width/height fractions of the original image
-     */
-    public function matchProductFromCropRegion(array $region, ChannelMessageImageMatchService $matches): void
-    {
-        AdminAccess::ensureStaffAdmin();
-
-        $this->mappingImageMatchError = null;
-        $this->mappingImageMatches = [];
-        $this->mappingCropRegion = null;
-
-        $fractions = $this->normalizeCropRegion($region);
-        $message = $this->mappingMessageId ? $this->inboundImageMessage($this->mappingMessageId) : null;
-
-        if ($fractions === null || $message === null) {
-            $this->mappingImageMatchError = 'Select an area of the chat image first.';
-
-            return;
-        }
-
-        try {
-            $downloaded = $matches->downloadInboundImageBytes($message);
-            if ($downloaded === null) {
-                $this->mappingImageMatchError = 'Could not load the chat image.';
-
-                return;
-            }
-
-            $this->mappingCropRegion = $fractions;
-            $this->showCropMatches($matches->searchBinary($downloaded['bytes'], $fractions)['rows']);
-        } catch (Throwable $e) {
-            $this->mappingImageMatchError = $e->getMessage();
-        }
-    }
-
-    public function selectMappingImageMatch(int $productId): void
-    {
-        $this->chooseMappingProduct($productId);
-    }
-
-    /**
-     * Confirm a product from search or crop results (tag vs add-to-order depends on mappingMode).
-     */
-    public function chooseMappingProduct(int $productId): void
-    {
-        if ($this->mappingMode === 'tag') {
-            $this->tagMatchedProduct($productId);
-
-            return;
-        }
-
-        $this->applyMapField(ChannelMessageOrderMapper::FIELD_PRODUCT, $productId);
-    }
-
-    /**
-     * Persist a catalog product tag on the inbound image message (no order change).
-     */
-    public function tagMatchedProduct(int $productId): void
-    {
-        AdminAccess::ensureStaffAdmin();
-
-        if (! $this->selectedConversationId || ! $this->mappingMessageId) {
-            return;
-        }
-
-        $message = ChannelMessage::query()
-            ->where('channel_conversation_id', $this->selectedConversationId)
-            ->whereKey($this->mappingMessageId)
-            ->first();
-
-        $product = Product::query()
-            ->whereKey($productId)
-            ->where('is_published', true)
-            ->first();
-
-        if (! $message || ! $product) {
-            $this->error = 'Message or product not found.';
-
-            return;
-        }
-
-        app(ChannelMessageImageMatchService::class)->tag($message, $product, auth()->user(), $this->mappingCropRegion);
-        $this->syncInboundImageMatchState();
-
-        $this->statusMessage = 'Tagged “'.$product->name.'” on this photo.';
         $this->error = null;
         $this->closeMessageMapMenu();
     }
@@ -678,50 +498,5 @@ trait ManagesInboxOrderMapping
         $this->mappingMessageId = null;
         $this->mappingField = null;
         $this->taggingQuickReplyMessageId = null;
-        $this->resetMappingProductSearchState();
-        $this->clearMappingImageMatchState();
-    }
-
-    private function resetMappingProductSearchState(): void
-    {
-        $this->mappingProductSearch = '';
-        $this->mappingProductCategory = '';
-        $this->mappingProductStock = '';
-        $this->mappingProductPriceMin = '';
-        $this->mappingProductPriceMax = '';
-        $this->mappingProductSuggestions = [];
-    }
-
-    /**
-     * @param  list<array{id: int, name: string, price: float}>  $rows
-     * @return list<array{id: int, name: string, price: float, sku: ?string, stock_quantity: int, image_url: ?string}>
-     */
-    private function enrichProductSuggestions(array $rows): array
-    {
-        if ($rows === []) {
-            return [];
-        }
-
-        $ids = array_values(array_unique(array_map(fn (array $row) => (int) $row['id'], $rows)));
-        $products = Product::query()
-            ->with(['images' => fn ($q) => $q->orderBy('sort_order')->limit(1)])
-            ->whereIn('id', $ids)
-            ->get()
-            ->keyBy('id');
-
-        $enriched = [];
-        foreach ($rows as $row) {
-            $product = $products->get((int) $row['id']);
-            $enriched[] = [
-                'id' => (int) $row['id'],
-                'name' => (string) $row['name'],
-                'price' => (float) $row['price'],
-                'sku' => $product?->sku,
-                'stock_quantity' => (int) ($product?->stock_quantity ?? 0),
-                'image_url' => $product ? StorefrontAssets::url($product->primaryImagePath()) : null,
-            ];
-        }
-
-        return $enriched;
     }
 }

@@ -8,7 +8,6 @@ use App\Livewire\Admin\Concerns\ManagesInboxImageTools;
 use App\Livewire\Admin\Concerns\ManagesInboxOrderMapping;
 use App\Livewire\Admin\Concerns\ManagesInboxProductPicker;
 use App\Livewire\Admin\Concerns\ManagesInboxSync;
-use App\Models\Category;
 use App\Models\ChannelConversation;
 use App\Models\ChannelMessage;
 use App\Models\Product;
@@ -17,7 +16,6 @@ use App\Services\Admin\InboxSnapshotBuilder;
 use App\Services\Channels\ChannelInboxDiagnostics;
 use App\Services\Channels\ChannelInboxPurgeService;
 use App\Services\Channels\ChannelMessageImageMatchService;
-use App\Services\Channels\ChannelMessageOrderMapper;
 use App\Services\Channels\ChannelOrderDraftCatcher;
 use App\Services\Channels\ChannelReplyService;
 use App\Services\Channels\InboxAdvanceAutomationService;
@@ -136,39 +134,6 @@ class AdminInbox extends Component
      * @var 'tag'|'order'
      */
     public string $mappingMode = 'order';
-
-    /** Product search when mapping a message to Products. */
-    public string $mappingProductSearch = '';
-
-    public string $mappingProductCategory = '';
-
-    public string $mappingProductStock = '';
-
-    public string $mappingProductPriceMin = '';
-
-    public string $mappingProductPriceMax = '';
-
-    /**
-     * @var list<array{id: int, name: string, price: float, sku?: ?string, stock_quantity?: int, image_url?: ?string}>
-     */
-    public array $mappingProductSuggestions = [];
-
-    /** Cropped JPEG uploaded from the inbox product-match cropper. */
-    public $mappingCroppedImage = null;
-
-    /**
-     * @var list<array{product_id: int, name: string, sku: ?string, price: float, stock_quantity: int, image_url: ?string, match_percent: float}>
-     */
-    public array $mappingImageMatches = [];
-
-    public ?string $mappingImageMatchError = null;
-
-    /**
-     * Staff crop on the chat image (fractions of the original), learned on tag.
-     *
-     * @var array{left: float, top: float, width: float, height: float}|null
-     */
-    public ?array $mappingCropRegion = null;
 
     /** Inbound image message currently open in the edit-and-send modal. */
     public ?int $imageEditMessageId = null;
@@ -896,10 +861,6 @@ class AdminInbox extends Component
             }
         }
 
-        $mappingProductCategories = $this->mappingField === ChannelMessageOrderMapper::FIELD_PRODUCT
-            ? Category::query()->orderBy('name')->get(['id', 'name'])
-            : collect();
-
         $categoryReplyNotes = [];
         if ($selectedConversation) {
             foreach ($selectedConversation->messages as $threadMessage) {
@@ -968,7 +929,6 @@ class AdminInbox extends Component
             'mappingMessage' => $mappingMessage,
             'imageEditMessage' => $imageEditMessage,
             'pricedSendMessage' => $pricedSendMessage,
-            'mappingProductCategories' => $mappingProductCategories,
             'composerProductPickerOpen' => $this->composerProductPickerOpen,
             'quickReplies' => $quickReplies,
             'quickReplyMatches' => $quickReplyMatches,

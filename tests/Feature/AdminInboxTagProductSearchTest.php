@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Livewire\Admin\AdminInbox;
+use App\Livewire\Admin\Inbox\TagProductModal;
 use App\Models\Category;
 use App\Models\ChannelConversation;
 use App\Models\ChannelMessage;
@@ -157,9 +158,11 @@ class AdminInboxTagProductSearchTest extends TestCase
         $conversation = $this->conversation();
         $message = $this->photoMessage($conversation, 'https://example.test/tag-filters.jpg');
 
-        Livewire::test(AdminInbox::class)
-            ->call('selectConversation', $conversation->id)
-            ->call('openTagProductOnImage', $message->id)
+        Livewire::test(TagProductModal::class, [
+            'conversationId' => $conversation->id,
+            'messageId' => $message->id,
+            'mappingMode' => 'tag',
+        ])
             ->set('mappingProductSearch', 'Gold')
             ->assertSee('Gold Ring In Range')
             ->assertSee('Gold Ring Expensive')
@@ -205,9 +208,11 @@ class AdminInboxTagProductSearchTest extends TestCase
         $conversation = $this->conversation();
         $message = $this->photoMessage($conversation, 'https://example.test/tag-filter-only.jpg');
 
-        Livewire::test(AdminInbox::class)
-            ->call('selectConversation', $conversation->id)
-            ->call('openTagProductOnImage', $message->id)
+        Livewire::test(TagProductModal::class, [
+            'conversationId' => $conversation->id,
+            'messageId' => $message->id,
+            'mappingMode' => 'tag',
+        ])
             ->set('mappingProductCategory', (string) $rings->id)
             ->assertSee('Solo Category Ring')
             ->assertSee('Budget Ring')
@@ -236,9 +241,11 @@ class AdminInboxTagProductSearchTest extends TestCase
         $conversation = $this->conversation();
         $first = $this->photoMessage($conversation, $firstUrl);
 
-        Livewire::test(AdminInbox::class)
-            ->call('selectConversation', $conversation->id)
-            ->call('openTagProductOnImage', $first->id)
+        Livewire::test(TagProductModal::class, [
+            'conversationId' => $conversation->id,
+            'messageId' => $first->id,
+            'mappingMode' => 'tag',
+        ])
             ->call('tagMatchedProduct', $product->id)
             ->assertHasNoErrors();
 
@@ -285,9 +292,11 @@ class AdminInboxTagProductSearchTest extends TestCase
         $conversation = $this->conversation();
         $message = $this->photoMessage($conversation, $url);
 
-        Livewire::test(AdminInbox::class)
-            ->call('selectConversation', $conversation->id)
-            ->call('openTagProductOnImage', $message->id)
+        Livewire::test(TagProductModal::class, [
+            'conversationId' => $conversation->id,
+            'messageId' => $message->id,
+            'mappingMode' => 'tag',
+        ])
             ->call('tagMatchedProduct', $product->id)
             ->assertHasNoErrors();
 

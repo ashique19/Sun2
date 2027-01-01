@@ -396,7 +396,7 @@ class InboxOrderProcessAutomationTest extends TestCase
     {
         $matcher = app(InboxQuickReplyMatcher::class);
 
-        foreach (['Apu nite chai', 'এটা নিতে চাই', 'eta nibo', 'kinte chai', 'want to buy'] as $phrase) {
+        foreach (['Apu nite chai', 'এটা নিতে চাই', 'eta nibo', 'kinte chai', 'want to buy', 'এটা অর্ডার কনফার্ম করেন'] as $phrase) {
             $this->assertTrue($matcher->looksLikeOrderProcess($phrase), "Expected buy intent for: {$phrase}");
         }
 

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Livewire\Admin\AdminInbox;
+use App\Livewire\Admin\Inbox\TagProductModal;
 use App\Models\ChannelConversation;
 use App\Models\ChannelMessage;
 use App\Models\Product;
@@ -94,9 +95,11 @@ class ProductImageMatchMemoryTest extends TestCase
         [$conversation, $message] = $this->inboundImageWithHashes($dhash, $dct);
         $product = $this->publishedProduct();
 
-        Livewire::test(AdminInbox::class)
-            ->call('selectConversation', $conversation->id)
-            ->call('openTagProductOnImage', $message->id)
+        Livewire::test(TagProductModal::class, [
+            'conversationId' => $conversation->id,
+            'messageId' => $message->id,
+            'mappingMode' => 'tag',
+        ])
             ->call('tagMatchedProduct', $product->id)
             ->assertHasNoErrors();
 

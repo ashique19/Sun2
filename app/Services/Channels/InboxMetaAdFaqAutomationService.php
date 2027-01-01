@@ -184,6 +184,19 @@ class InboxMetaAdFaqAutomationService
             ];
         }
 
+        // 8. পোস্ট-ডেলিভারি সমস্যা / সাইজ ছোট-বড় / ভাঙা / ভুল প্রোডাক্ট
+        $looksLikeIssue = (bool) preg_match(
+            '/(ছোট\s*হয়েছে|ছোট\s*হয়েছে|বড়\s*হয়েছে|বড়\s*হয়েছে|ভেঙে\s*গেছে|ভাঙা\s*এসেছে|ভাঙ্গা\s*এসেছে|নষ্ট\s*এসেছে|ভুল\s*(প্রোডাক্ট|প্রডাক্ট|জিনিস|পাঠিয়েছেন|পাঠিয়েছেন|এসেছে)|ছেঁড়া\s*এসেছে|ছিঁড়ে\s*গেছে|too\s*small|too\s*big|doesn\'?t\s*fit|wrong\s*(item|product)|broken\s*(item|product))/iu',
+            $normalized
+        );
+
+        if ($looksLikeIssue) {
+            return [
+                'key' => 'post_delivery_issue_hold',
+                'body' => 'দুঃখিত আপনার অসুবিধার জন্য। একটু সময় দিবেন প্লিজ, আমরা বিষয়টি চেক করে শীঘ্রই জানাচ্ছি।',
+            ];
+        }
+
         return null;
     }
 

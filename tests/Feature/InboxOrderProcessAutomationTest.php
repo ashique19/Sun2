@@ -400,7 +400,7 @@ class InboxOrderProcessAutomationTest extends TestCase
             $this->assertTrue($matcher->looksLikeOrderProcess($phrase), "Expected buy intent for: {$phrase}");
         }
 
-        foreach (['Apu nite chai na', 'নিতে চাই না', 'kinbo na', 'এটা নিবো না'] as $decline) {
+        foreach (['Apu nite chai na', 'নিতে চাই না', 'kinbo na', 'এটা নিবো না', 'নেবো না', 'নেব না', 'nebo na'] as $decline) {
             $this->assertFalse($matcher->looksLikeOrderProcess($decline), "Expected decline to be ignored: {$decline}");
         }
     }

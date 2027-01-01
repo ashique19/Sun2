@@ -847,10 +847,11 @@ class InboxQuickReplyMatcher
 
         $declineCues = [
             'নিবনা', 'নিবোনা', 'নিবেনা', 'নিবোনা',
+            'নেবনা', 'নেবোনা', 'নেবেনা', 'নেবোনা',
             'নিতেচাইনা', 'নিতেচাচ্ছিনা', 'কিনবনা', 'কিনবোনা', 'কিনতেচাইনা',
             'অর্ডারকরবনা', 'অর্ডারকরবোনা', 'অর্ডারদিবনা', 'অর্ডারদিবোনা',
             'লাগবেনা', 'দরকারনেই', 'দরকারনাই', 'বাদদেন', 'বাদদিন', 'ক্যান্সেল',
-            'nibona', 'nibenna', 'nitechaina', 'kinbona', 'kintechaina',
+            'nibona', 'nibenna', 'nebona', 'nebna', 'nebenna', 'nitechaina', 'kinbona', 'kintechaina',
             'orderkorbona', 'orderdibona',
             'lagbena', 'dorkarnei', 'dorkarnai', 'badden', 'baddin',
             'dontwant', 'notinterested', 'nothanks', 'cancelorder',
@@ -864,7 +865,7 @@ class InboxQuickReplyMatcher
 
         $normalized = $this->normalize($text);
 
-        return preg_match('/\b(nibo\s+na|nite\s+chai\s+na|kinbo\s+na|kinte\s+chai\s+na|lagbe\s+na|order\s+korbo\s+na|order\s+dibo\s+na|cancel)\b/i', $normalized) === 1;
+        return preg_match('/\b(nibo\s+na|nebo\s+na|nite\s+chai\s+na|kinbo\s+na|kinte\s+chai\s+na|lagbe\s+na|order\s+korbo\s+na|order\s+dibo\s+na|cancel)\b/i', $normalized) === 1;
     }
 
     public function looksLikeOrderProcess(string $text): bool

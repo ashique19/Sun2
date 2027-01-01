@@ -370,12 +370,14 @@ trait ManagesInboxOrderMapping
         $this->customerInvoicePreviewPath = $path;
     }
 
+    #[On('inbox-invoice-preview-closed')]
     public function closeCustomerInvoicePreview(): void
     {
         $this->customerInvoicePreviewOrderId = null;
         $this->customerInvoicePreviewPath = null;
     }
 
+    #[On('inbox-invoice-preview-send')]
     public function sendCustomerInvoiceImage(ChannelReplyService $replies): void
     {
         AdminAccess::ensureStaffAdmin();

@@ -1097,7 +1097,19 @@
             />
         @endif
     @endif
-    @includeWhen($customerInvoicePreviewOrderId && $customerInvoicePreviewPath, 'livewire.admin.inbox._modal-invoice-preview')
+    @if ($customerInvoicePreviewOrderId && $customerInvoicePreviewPath)
+        @php
+            $customerInvoicePreviewOrder = $recentConversationOrders->firstWhere('id', $customerInvoicePreviewOrderId);
+        @endphp
+        @if ($customerInvoicePreviewOrder)
+            <livewire:admin.inbox.invoice-preview-modal
+                :key="'invoice-preview-modal-'.$customerInvoicePreviewOrder->id"
+                :order-id="$customerInvoicePreviewOrder->id"
+                :order-number="$customerInvoicePreviewOrder->order_number"
+                :preview-path="$customerInvoicePreviewPath"
+            />
+        @endif
+    @endif
     @if ($composerProductPickerOpen || $pricedSendMessage)
         <livewire:admin.inbox.send-product-modal
             :key="'send-product-modal-'.($selectedConversationId ?? 0).'-'.($pricedSendMessage?->id ?? 'composer')"

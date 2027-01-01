@@ -8,9 +8,22 @@ use App\Models\Product;
 use App\Services\Channels\ChannelMessageImageMatchService;
 use App\Services\Channels\ChannelReplyService;
 use App\Support\AdminAccess;
+use Livewire\Attributes\On;
 
 trait ManagesInboxImageTools
 {
+    #[On('inbox-image-edit-closed')]
+    public function handleImageEditClosed(string $mode = 'send'): void
+    {
+        if ($mode === 'composer') {
+            $this->closeComposerImageEdit();
+
+            return;
+        }
+
+        $this->closeImageEdit();
+    }
+
     public function openComposerImageEdit(int $index): void
     {
         AdminAccess::ensureStaffAdmin();

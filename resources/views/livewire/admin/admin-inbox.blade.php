@@ -1068,7 +1068,35 @@
             :selected-text="$mappingSelectedText"
         />
     @endif
-    @includeWhen($imageEditMessage || $composerImageEditIndex !== null, 'livewire.admin.inbox._modal-image-edit')
+    @if ($imageEditMessage || $composerImageEditIndex !== null)
+        @php
+            $composerEditImage = $composerImageEditIndex !== null
+                ? ($replyImages[$composerImageEditIndex] ?? null)
+                : null;
+            $composerEditUrl = $composerEditImage ? $this->composerImagePreviewUrl($composerEditImage) : null;
+            $imageEditMode = ($imageEditMessage && $imageEditMessage->isImageAttachment())
+                ? 'send'
+                : ($composerEditUrl ? 'composer' : null);
+            $imageEditSrc = $imageEditMode === 'send'
+                ? route('admin.inbox.media', $imageEditMessage)
+                : $composerEditUrl;
+            $imageEditKey = $imageEditMode === 'send'
+                ? 'send-'.$imageEditMessage->id
+                : 'composer-'.$composerImageEditIndex.'-'.(
+                    is_object($composerEditImage) && method_exists($composerEditImage, 'getFilename')
+                        ? $composerEditImage->getFilename()
+                        : 'file'
+                );
+        @endphp
+        @if ($imageEditSrc)
+            <livewire:admin.inbox.image-edit-modal
+                :key="'image-edit-modal-'.$imageEditKey"
+                :image-edit-src="$imageEditSrc"
+                :image-edit-mode="$imageEditMode"
+                :parent-wire-id="$this->getId()"
+            />
+        @endif
+    @endif
     @includeWhen($customerInvoicePreviewOrderId && $customerInvoicePreviewPath, 'livewire.admin.inbox._modal-invoice-preview')
     @if ($composerProductPickerOpen || $pricedSendMessage)
         <livewire:admin.inbox.send-product-modal

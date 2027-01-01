@@ -189,7 +189,7 @@ class AdminInboxRecentOrdersTest extends TestCase
             ->assertSet('customerInvoicePreviewOrderId', $order->id)
             ->assertSeeHtml('data-inbox-customer-invoice-preview')
             ->assertSeeHtml('data-inbox-customer-invoice-image')
-            ->assertSeeHtml('wire:click="sendCustomerInvoiceImage"')
+            ->assertSeeHtml('wire:click="send"')
             ->assertSee('Detailed invoice for order INB-8800')
             ->assertDontSee('Open print page')
             ->assertDontSeeHtml('<iframe');

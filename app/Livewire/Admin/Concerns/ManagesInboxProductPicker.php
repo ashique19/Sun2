@@ -3,10 +3,13 @@
 namespace App\Livewire\Admin\Concerns;
 
 use App\Models\ChannelConversation;
+use App\Models\ChannelMessage;
 use App\Models\Product;
 use App\Services\Admin\InboxPricedImageSender;
 use App\Services\Admin\InboxProductReplyService;
+use App\Services\Channels\ChannelMessageImageMatchService;
 use App\Services\Channels\ChannelReplyService;
+use App\Services\Channels\InboxQuickReplyMatcher;
 use App\Support\AdminAccess;
 use Livewire\Attributes\On;
 

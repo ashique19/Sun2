@@ -8,7 +8,9 @@ use App\Models\Product;
 use App\Services\Channels\ChannelMessageImageMatchService;
 use App\Services\Channels\ChannelReplyService;
 use App\Support\AdminAccess;
+use Illuminate\Support\Facades\Log;
 use Livewire\Attributes\On;
+use Throwable;
 
 trait ManagesInboxImageTools
 {

@@ -30,11 +30,28 @@ if (typeof window !== 'undefined') {
             return;
         }
 
-        const jumped = inboxScrollToMessage(quote.getAttribute('data-inbox-quote-target'));
-        if (jumped) {
-            event.preventDefault();
-            event.stopPropagation();
+        event.preventDefault();
+        event.stopPropagation();
+
+        const targetId = Number(quote.getAttribute('data-inbox-quote-target') || '0');
+        if (! Number.isFinite(targetId) || targetId <= 0) {
+            return;
         }
+
+        if (inboxScrollToMessage(targetId)) {
+            return;
+        }
+
+        const wire = livewireFor(quote);
+        if (! wire || typeof wire.call !== 'function') {
+            return;
+        }
+
+        Promise.resolve(wire.call('loadOlderThreadHistory')).then(() => {
+            window.requestAnimationFrame(() => {
+                inboxScrollToMessage(targetId);
+            });
+        }).catch(() => {});
     });
 }
 

@@ -1283,92 +1283,106 @@
                                     <p class="inbox-msg-body whitespace-pre-wrap break-words leading-relaxed">{{ $messageRow->body }}</p>
                                 @endif
                                 @if ($messageRow->isImageAttachment())
+                                    @php
+                                        $isSticker = $messageRow->isStickerAttachment();
+                                    @endphp
                                     {{-- Not an <a>: mobile long-press / right-click on links opens the browser menu instead of map fields. --}}
                                     <div
-                                        class="relative mt-2 overflow-hidden rounded-xl {{ $isOutbound ? 'bg-black/10' : 'bg-[#FAF6EF]' }}"
+                                        class="relative mt-2 overflow-hidden rounded-xl {{ $isSticker ? '' : ($isOutbound ? 'bg-black/10' : 'bg-[#FAF6EF]') }}"
                                         @contextmenu.prevent.stop="openMenu()"
                                         @touchstart.passive="startLongPress($event)"
                                         @touchend.passive="cancelLongPress()"
                                         @touchmove.passive="onTouchMove($event)"
                                     >
-                                        <img
-                                            src="{{ $messageRow->staffMediaUrl() }}"
-                                            alt="{{ $messageRow->isStickerAttachment() ? 'Sticker' : 'Photo' }}"
-                                            class="{{ $messageRow->isStickerAttachment() ? 'max-h-28 w-auto' : 'max-h-72 w-full' }} object-contain select-none cursor-zoom-in transition hover:opacity-95"
-                                            style="cursor: zoom-in;"
-                                            data-inbox-zoom-url="{{ $messageRow->staffMediaUrl() }}"
-                                            data-inbox-zoom-message-id="{{ $messageRow->id }}"
-                                            data-inbox-no-swipe
-                                            @click.stop="$dispatch('inbox-zoom-image', { url: @js($messageRow->staffMediaUrl()), messageId: {{ $messageRow->id }} })"
-                                            draggable="false"
-                                            loading="lazy">
-                                        @if (! $isOutbound)
-                                            <div
-                                                class="absolute right-2 top-2 z-20 flex gap-1.5"
-                                                @click.stop
-                                                @mousedown.stop
-                                                @touchstart.stop
-                                                @touchend.stop
-                                                @contextmenu.stop.prevent
-                                            >
-                                                <button type="button"
-                                                    data-inbox-zoom-url="{{ $messageRow->staffMediaUrl() }}"
-                                                    data-inbox-zoom-message-id="{{ $messageRow->id }}"
-                                                    data-inbox-no-swipe
-                                                    @click.stop="$dispatch('inbox-zoom-image', { url: @js($messageRow->staffMediaUrl()), messageId: {{ $messageRow->id }} })"
-                                                    title="Zoom photo"
-                                                    aria-label="Zoom photo"
-                                                    class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white shadow hover:bg-black/70">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="pointer-events-none h-4 w-4" aria-hidden="true">
-                                                        <path d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z" clip-rule="evenodd" />
-                                                        <path d="M9 6.5a.75.75 0 01.75.75v1h1a.75.75 0 010 1.5h-1v1a.75.75 0 01-1.5 0v-1h-1a.75.75 0 010-1.5h1v-1A.75.75 0 019 6.5z" />
-                                                    </svg>
-                                                </button>
-                                                <button type="button"
-                                                    wire:click.stop="openImageEdit({{ $messageRow->id }})"
-                                                    title="Edit &amp; send"
-                                                    aria-label="Edit image and send"
-                                                    class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white shadow hover:bg-black/70">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="pointer-events-none h-4 w-4" aria-hidden="true">
-                                                        <path d="M2.695 14.763l-1.262 3.154a.5.5 0 00.65.65l3.155-1.262a4 4 0 001.343-.885L17.5 5.5a2.121 2.121 0 00-3-3L3.58 13.42a4 4 0 00-.885 1.343z"/>
-                                                    </svg>
-                                                </button>
-                                                <button type="button"
-                                                    wire:click.stop="openTagProductOnImage({{ $messageRow->id }})"
-                                                    title="Find / tag product"
-                                                    aria-label="Find and tag product"
-                                                    class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white shadow hover:bg-black/70">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="pointer-events-none h-4 w-4" aria-hidden="true">
-                                                        <path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z" clip-rule="evenodd"/>
-                                                    </svg>
-                                                </button>
-                                            </div>
+                                        @if ($isSticker)
+                                            <img
+                                                src="{{ $messageRow->staffMediaUrl() }}"
+                                                alt="Sticker"
+                                                class="h-12 w-12 object-contain select-none"
+                                                draggable="false"
+                                                loading="lazy">
                                         @else
-                                            <div
-                                                class="absolute right-2 top-2 z-20 flex gap-1.5"
-                                                @click.stop
-                                                @mousedown.stop
-                                                @touchstart.stop
-                                                @touchend.stop
-                                                @contextmenu.stop.prevent
-                                            >
-                                                <button type="button"
-                                                    data-inbox-zoom-url="{{ $messageRow->staffMediaUrl() }}"
-                                                    data-inbox-zoom-message-id="{{ $messageRow->id }}"
-                                                    data-inbox-no-swipe
-                                                    @click.stop="$dispatch('inbox-zoom-image', { url: @js($messageRow->staffMediaUrl()), messageId: {{ $messageRow->id }} })"
-                                                    title="Zoom photo"
-                                                    aria-label="Zoom photo"
-                                                    class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white shadow hover:bg-black/70">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="pointer-events-none h-4 w-4" aria-hidden="true">
-                                                        <path d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z" clip-rule="evenodd" />
-                                                        <path d="M9 6.5a.75.75 0 01.75.75v1h1a.75.75 0 010 1.5h-1v1a.75.75 0 01-1.5 0v-1h-1a.75.75 0 010-1.5h1v-1A.75.75 0 019 6.5z" />
-                                                    </svg>
-                                                </button>
-                                            </div>
+                                            <img
+                                                src="{{ $messageRow->staffMediaUrl() }}"
+                                                alt="Photo"
+                                                class="max-h-72 w-full object-contain select-none cursor-zoom-in transition hover:opacity-95"
+                                                style="cursor: zoom-in;"
+                                                data-inbox-zoom-url="{{ $messageRow->staffMediaUrl() }}"
+                                                data-inbox-zoom-message-id="{{ $messageRow->id }}"
+                                                data-inbox-no-swipe
+                                                @click.stop="$dispatch('inbox-zoom-image', { url: @js($messageRow->staffMediaUrl()), messageId: {{ $messageRow->id }} })"
+                                                draggable="false"
+                                                loading="lazy">
+                                        @endif
+                                        @if (! $isSticker)
+                                            @if (! $isOutbound)
+                                                <div
+                                                    class="absolute right-2 top-2 z-20 flex gap-1.5"
+                                                    @click.stop
+                                                    @mousedown.stop
+                                                    @touchstart.stop
+                                                    @touchend.stop
+                                                    @contextmenu.stop.prevent
+                                                >
+                                                    <button type="button"
+                                                        data-inbox-zoom-url="{{ $messageRow->staffMediaUrl() }}"
+                                                        data-inbox-zoom-message-id="{{ $messageRow->id }}"
+                                                        data-inbox-no-swipe
+                                                        @click.stop="$dispatch('inbox-zoom-image', { url: @js($messageRow->staffMediaUrl()), messageId: {{ $messageRow->id }} })"
+                                                        title="Zoom photo"
+                                                        aria-label="Zoom photo"
+                                                        class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white shadow hover:bg-black/70">
+                                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="pointer-events-none h-4 w-4" aria-hidden="true">
+                                                            <path d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z" clip-rule="evenodd" />
+                                                            <path d="M9 6.5a.75.75 0 01.75.75v1h1a.75.75 0 010 1.5h-1v1a.75.75 0 01-1.5 0v-1h-1a.75.75 0 010-1.5h1v-1A.75.75 0 019 6.5z" />
+                                                        </svg>
+                                                    </button>
+                                                    <button type="button"
+                                                        wire:click.stop="openImageEdit({{ $messageRow->id }})"
+                                                        title="Edit &amp; send"
+                                                        aria-label="Edit image and send"
+                                                        class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white shadow hover:bg-black/70">
+                                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="pointer-events-none h-4 w-4" aria-hidden="true">
+                                                            <path d="M2.695 14.763l-1.262 3.154a.5.5 0 00.65.65l3.155-1.262a4 4 0 001.343-.885L17.5 5.5a2.121 2.121 0 00-3-3L3.58 13.42a4 4 0 00-.885 1.343z"/>
+                                                        </svg>
+                                                    </button>
+                                                    <button type="button"
+                                                        wire:click.stop="openTagProductOnImage({{ $messageRow->id }})"
+                                                        title="Find / tag product"
+                                                        aria-label="Find and tag product"
+                                                        class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white shadow hover:bg-black/70">
+                                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="pointer-events-none h-4 w-4" aria-hidden="true">
+                                                            <path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z" clip-rule="evenodd"/>
+                                                        </svg>
+                                                    </button>
+                                                </div>
+                                            @else
+                                                <div
+                                                    class="absolute right-2 top-2 z-20 flex gap-1.5"
+                                                    @click.stop
+                                                    @mousedown.stop
+                                                    @touchstart.stop
+                                                    @touchend.stop
+                                                    @contextmenu.stop.prevent
+                                                >
+                                                    <button type="button"
+                                                        data-inbox-zoom-url="{{ $messageRow->staffMediaUrl() }}"
+                                                        data-inbox-zoom-message-id="{{ $messageRow->id }}"
+                                                        data-inbox-no-swipe
+                                                        @click.stop="$dispatch('inbox-zoom-image', { url: @js($messageRow->staffMediaUrl()), messageId: {{ $messageRow->id }} })"
+                                                        title="Zoom photo"
+                                                        aria-label="Zoom photo"
+                                                        class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white shadow hover:bg-black/70">
+                                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="pointer-events-none h-4 w-4" aria-hidden="true">
+                                                            <path d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z" clip-rule="evenodd" />
+                                                            <path d="M9 6.5a.75.75 0 01.75.75v1h1a.75.75 0 010 1.5h-1v1a.75.75 0 01-1.5 0v-1h-1a.75.75 0 010-1.5h1v-1A.75.75 0 019 6.5z" />
+                                                        </svg>
+                                                    </button>
+                                                </div>
+                                            @endif
                                         @endif
                                     </div>
-                                    @if (! $isOutbound)
+                                    @if (! $isOutbound && ! $isSticker)
                                         @php
                                             $imageMatchState = $inboundImageMatchState[(string) $messageRow->id]
                                                 ?? $inboundImageMatchState[$messageRow->id]

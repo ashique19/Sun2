@@ -34,6 +34,7 @@ use App\Support\AdminAccess;
 use App\Support\CategoryKnowledgeQuestions;
 use Illuminate\Support\Facades\Cache;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -235,6 +236,12 @@ class AdminInbox extends Component
     public function loadMoreConversations(): void
     {
         $this->conversationListLimit = min($this->conversationListLimit + 40, 400);
+    }
+
+    #[On('inbox-list-limit-changed')]
+    public function syncConversationListLimit(int $limit): void
+    {
+        $this->conversationListLimit = max(40, min($limit, 400));
     }
 
     private function isStaleNavSeq(): bool

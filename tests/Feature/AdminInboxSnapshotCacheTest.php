@@ -108,9 +108,13 @@ class AdminInboxSnapshotCacheTest extends TestCase
 
         Livewire::test(ConversationList::class)
             ->assertSeeHtml('data-inbox-conversation-id="'.$nextConversation->id.'"')
-            ->assertSeeHtml('data-inbox-unread="1"');
+            ->assertSeeHtml('data-inbox-unread="1"')
+            ->call('loadMoreConversations')
+            ->assertDispatched('inbox-list-limit-changed', limit: 80);
 
         Livewire::test(AdminInbox::class)
+            ->dispatch('inbox-list-limit-changed', limit: 80)
+            ->assertSet('conversationListLimit', 80)
             ->call('selectConversation', $conversation->id, 1000)
             ->assertSet('selectedConversationId', $conversation->id)
             ->assertSeeHtml('data-inbox-snapshot-root')

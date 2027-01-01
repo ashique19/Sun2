@@ -57,6 +57,7 @@ class ConversationList extends Component
     public function loadMoreConversations(): void
     {
         $this->conversationListLimit = min($this->conversationListLimit + 40, 400);
+        $this->dispatch('inbox-list-limit-changed', limit: $this->conversationListLimit);
     }
 
     public function render(ChannelInboxDiagnostics $diagnostics)

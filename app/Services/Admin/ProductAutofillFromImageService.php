@@ -47,12 +47,12 @@ class ProductAutofillFromImageService
             ->get(['id', 'name']);
 
         $tags = ProductTag::query()
-            ->orderBy('group_key')
+            ->orderBy('group')
             ->orderBy('name')
-            ->get(['id', 'name', 'group_key']);
+            ->get(['id', 'name', 'group']);
 
         $categoryList = $categories->map(fn (Category $c): string => "{$c->id}: {$c->name}")->implode("\n");
-        $tagList = $tags->map(fn (ProductTag $t): string => "{$t->id}: {$t->name} ({$t->group_key})")->implode("\n");
+        $tagList = $tags->map(fn (ProductTag $t): string => "{$t->id}: {$t->name} ({$t->group})")->implode("\n");
 
         $system = <<<'PROMPT'
 You are a Bangladeshi jewelry catalog assistant for Sundoritoma (Bangla brand name: "সুন্দরিতমা").

@@ -54,7 +54,7 @@ class AdminProductAutofillFromImageTest extends TestCase
         $brassTag = ProductTag::query()->create([
             'name' => 'পিতল',
             'slug' => 'brass',
-            'group_key' => 'material',
+            'group' => 'material',
         ]);
 
         $gemini = Mockery::mock(GeminiClient::class);

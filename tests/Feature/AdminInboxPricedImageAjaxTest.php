@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Livewire\Admin\AdminInbox;
+use App\Livewire\Admin\Inbox\SendProductModal;
 use App\Models\Category;
 use App\Models\ChannelConversation;
 use App\Models\ChannelMessage;
@@ -225,15 +225,12 @@ class AdminInboxPricedImageAjaxTest extends TestCase
         $product = $this->productWithPrimaryImage($this->makeCategory(), 'Keep Open Ring', 2200);
         app(ProductPricedImageService::class)->generate($product);
 
-        Livewire::test(AdminInbox::class)
-            ->call('selectConversation', $conversation->id)
-            ->call('openComposerProductPicker')
+        Livewire::test(SendProductModal::class, ['conversationId' => $conversation->id])
             ->assertSeeHtml('data-inbox-priced-image-send')
             ->assertSeeHtml('data-product-id="'.$product->id.'"')
             ->assertDontSeeHtml('wire:click="sendPricedProductImage('.$product->id.')"')
             ->call('sendPricedProductImage', $product->id)
             ->assertHasNoErrors()
-            ->assertSet('composerProductPickerOpen', true)
             ->assertSet('statusMessage', 'Priced image sent.');
     }
 

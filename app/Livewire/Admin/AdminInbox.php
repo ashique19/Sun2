@@ -194,21 +194,6 @@ class AdminInbox extends Component
     /** Public relative path of the generated invoice JPEG. */
     public ?string $customerInvoicePreviewPath = null;
 
-    public string $pricedSendSearch = '';
-
-    public string $pricedSendCategory = '';
-
-    public string $pricedSendPriceMin = '';
-
-    public string $pricedSendPriceMax = '';
-
-    /**
-     * @var list<array{id: int, name: string, price: float, sku: ?string, category: ?string, image_url: ?string, priced_image_url: ?string, has_priced_image: bool}>
-     */
-    public array $pricedSendResults = [];
-
-    public bool $pricedSendHasMore = false;
-
     /**
      * Product matches for inbound customer photos in the open thread, read from the
      * persisted per-photo result. "pending" photos are matched by the browser queue
@@ -695,23 +680,6 @@ class AdminInbox extends Component
         $this->mobileThreadOpen = true;
     }
 
-    private function resetPricedSendFilters(bool $refresh = false): void
-    {
-        $this->pricedSendSearch = '';
-        $this->pricedSendCategory = '';
-        $this->pricedSendPriceMin = '';
-        $this->pricedSendPriceMax = '';
-        $this->pricedSendHasMore = false;
-
-        if ($refresh) {
-            $this->refreshPricedSendResults();
-
-            return;
-        }
-
-        $this->pricedSendResults = [];
-    }
-
     /**
      * @return array{0: ChannelConversation, 1: Product, 2: ChannelMessage}|null
      */
@@ -931,13 +899,6 @@ class AdminInbox extends Component
         $mappingProductCategories = $this->mappingField === ChannelMessageOrderMapper::FIELD_PRODUCT
             ? Category::query()->orderBy('name')->get(['id', 'name'])
             : collect();
-        $pricedSendCategories = $this->isProductPickerOpen()
-            ? Category::query()
-                ->where('is_active', true)
-                ->orderBy('display_order')
-                ->orderBy('name')
-                ->get(['id', 'name', 'slug', 'thumb_image'])
-            : collect();
 
         $categoryReplyNotes = [];
         if ($selectedConversation) {
@@ -1008,7 +969,6 @@ class AdminInbox extends Component
             'imageEditMessage' => $imageEditMessage,
             'pricedSendMessage' => $pricedSendMessage,
             'mappingProductCategories' => $mappingProductCategories,
-            'pricedSendCategories' => $pricedSendCategories,
             'composerProductPickerOpen' => $this->composerProductPickerOpen,
             'quickReplies' => $quickReplies,
             'quickReplyMatches' => $quickReplyMatches,

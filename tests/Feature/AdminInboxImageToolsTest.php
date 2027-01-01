@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Livewire\Admin\AdminInbox;
+use App\Livewire\Admin\Inbox\SendProductModal;
 use App\Models\Category;
 use App\Models\ChannelConversation;
 use App\Models\ChannelMessage;
@@ -274,6 +275,12 @@ class AdminInboxImageToolsTest extends TestCase
             ->call('selectConversation', $conversation->id)
             ->call('openPricedImageSend', $inbound->id)
             ->assertSet('pricedSendMessageId', $inbound->id)
+            ->assertSee('Send priced product image');
+
+        Livewire::test(SendProductModal::class, [
+            'conversationId' => $conversation->id,
+            'pricedSendMessageId' => $inbound->id,
+        ])
             ->assertSee('Send priced product image')
             ->assertSee('Tiny Ring')
             ->assertSee('Gold Ring')
@@ -331,9 +338,10 @@ class AdminInboxImageToolsTest extends TestCase
 
         $this->assertNull($product->priced_image_path);
 
-        Livewire::test(AdminInbox::class)
-            ->call('selectConversation', $conversation->id)
-            ->call('openPricedImageSend', $inbound->id)
+        Livewire::test(SendProductModal::class, [
+            'conversationId' => $conversation->id,
+            'pricedSendMessageId' => $inbound->id,
+        ])
             ->call('sendPricedProductImage', $product->id)
             ->assertHasNoErrors()
             ->assertSet('statusMessage', 'Priced image sent.');

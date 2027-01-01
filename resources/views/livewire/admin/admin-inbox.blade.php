@@ -1062,5 +1062,13 @@
     @includeWhen($mappingField === 'product' && $mappingMessage, 'livewire.admin.inbox._modal-tag-product')
     @includeWhen($imageEditMessage || $composerImageEditIndex !== null, 'livewire.admin.inbox._modal-image-edit')
     @includeWhen($customerInvoicePreviewOrderId && $customerInvoicePreviewPath, 'livewire.admin.inbox._modal-invoice-preview')
-    @includeWhen($composerProductPickerOpen || $pricedSendMessage, 'livewire.admin.inbox._modal-product-picker')
+    @if ($composerProductPickerOpen || $pricedSendMessage)
+        <livewire:admin.inbox.send-product-modal
+            :key="'send-product-modal-'.($selectedConversationId ?? 0).'-'.($pricedSendMessage?->id ?? 'composer')"
+            :conversation-id="$selectedConversationId"
+            :reply-to-message-id="$pricedSendMessageId ?: $replyToMessageId"
+            :priced-send-message-id="$pricedSendMessage?->id"
+            :parent-wire-id="$this->getId()"
+        />
+    @endif
 </div>

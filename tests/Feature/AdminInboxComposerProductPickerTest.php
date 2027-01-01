@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Livewire\Admin\AdminInbox;
+use App\Livewire\Admin\Inbox\SendProductModal;
 use App\Models\Category;
 use App\Models\ChannelConversation;
 use App\Models\ChannelMessage;
@@ -153,9 +154,7 @@ class AdminInboxComposerProductPickerTest extends TestCase
             'sent_at' => now()->subMinute(),
         ]);
 
-        Livewire::test(AdminInbox::class)
-            ->call('selectConversation', $conversation->id)
-            ->call('openComposerProductPicker')
+        Livewire::test(SendProductModal::class, ['conversationId' => $conversation->id])
             ->assertSee('Pager Piece 1')
             ->assertSee('Pager Piece '.$pageSize)
             ->assertDontSee('Pager Piece '.($pageSize + 1))
@@ -202,14 +201,11 @@ class AdminInboxComposerProductPickerTest extends TestCase
             'sent_at' => now()->subMinute(),
         ]);
 
-        Livewire::test(AdminInbox::class)
-            ->call('selectConversation', $conversation->id)
-            ->call('openComposerProductPicker')
+        Livewire::test(SendProductModal::class, ['conversationId' => $conversation->id])
             ->assertSeeHtml('aria-label="Send Rings collection link"')
             ->assertDontSee('Archived')
             ->call('sendProductPickerCategoryLink', $rings->id)
             ->assertHasNoErrors()
-            ->assertSet('composerProductPickerOpen', true)
             ->assertSet('statusMessage', 'Queued category link to send.')
             ->call('sendProductPickerCategoryLink', $hidden->id)
             ->assertSet('error', 'Category not found.');
@@ -256,12 +252,9 @@ class AdminInboxComposerProductPickerTest extends TestCase
             'sent_at' => now()->subMinute(),
         ]);
 
-        Livewire::test(AdminInbox::class)
-            ->call('selectConversation', $conversation->id)
-            ->call('openComposerProductPicker')
+        Livewire::test(SendProductModal::class, ['conversationId' => $conversation->id])
             ->call('sendProductPickerLink', $product->id)
             ->assertHasNoErrors()
-            ->assertSet('composerProductPickerOpen', true)
             ->assertSet('statusMessage', 'Queued product link to send.');
 
         $outbound = ChannelMessage::query()
@@ -302,12 +295,9 @@ class AdminInboxComposerProductPickerTest extends TestCase
             'sent_at' => now()->subMinute(),
         ]);
 
-        Livewire::test(AdminInbox::class)
-            ->call('selectConversation', $conversation->id)
-            ->call('openComposerProductPicker')
+        Livewire::test(SendProductModal::class, ['conversationId' => $conversation->id])
             ->call('sendProductPickerPrice', $product->id)
             ->assertHasNoErrors()
-            ->assertSet('composerProductPickerOpen', true)
             ->assertSet('statusMessage', 'Queued price reply to send.');
 
         $outbound = ChannelMessage::query()
@@ -353,12 +343,9 @@ class AdminInboxComposerProductPickerTest extends TestCase
             'sent_at' => now()->subMinute(),
         ]);
 
-        Livewire::test(AdminInbox::class)
-            ->call('selectConversation', $conversation->id)
-            ->call('openComposerProductPicker')
+        Livewire::test(SendProductModal::class, ['conversationId' => $conversation->id])
             ->call('sendProductPickerAlbumImages', $product->id)
             ->assertHasNoErrors()
-            ->assertSet('composerProductPickerOpen', true)
             ->assertSet('statusMessage', 'Queued product images to send.');
 
         $this->assertSame(2, ChannelMessage::query()
@@ -367,13 +354,10 @@ class AdminInboxComposerProductPickerTest extends TestCase
             ->whereNotNull('media_url')
             ->count());
 
-        Livewire::test(AdminInbox::class)
-            ->call('selectConversation', $conversation->id)
-            ->call('openComposerProductPicker')
+        Livewire::test(SendProductModal::class, ['conversationId' => $conversation->id])
             ->call('sendPricedProductImage', $product->id)
             ->assertHasNoErrors()
-            ->assertSet('statusMessage', 'Priced image sent.')
-            ->assertSet('composerProductPickerOpen', true);
+            ->assertSet('statusMessage', 'Priced image sent.');
 
         $this->assertSame(3, ChannelMessage::query()
             ->where('channel_conversation_id', $conversation->id)

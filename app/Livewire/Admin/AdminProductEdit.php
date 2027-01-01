@@ -509,7 +509,7 @@ class AdminProductEdit extends Component
 
             if ($result['name'] !== '') {
                 $this->name = $result['name'];
-                if (! $this->product || trim($this->slug) === '') {
+                if (! $this->product || trim($this->slug) === '' || str_starts_with($this->slug, 'draft-product-')) {
                     $this->slug = Str::slug($result['name']) ?: 'product-'.Str::lower(Str::random(6));
                 }
             }
@@ -1402,6 +1402,15 @@ class AdminProductEdit extends Component
     public function uploadImages(ProductImageService $images): void
     {
         if (! $this->product) {
+            if (trim($this->name) === '') {
+                $categoryName = $this->category_id
+                    ? trim((string) Category::query()->whereKey($this->category_id)->value('name'))
+                    : '';
+                $this->name = $categoryName !== '' ? $categoryName : 'Draft Product';
+            }
+            if (trim($this->slug) === '') {
+                $this->slug = 'draft-product-'.Str::lower(Str::random(6));
+            }
             $this->ensureProductSaved();
         }
 

@@ -857,9 +857,16 @@
                         </ul>
                         <div class="flex flex-wrap items-center gap-3">
                             <button type="button"
-                                @click="uploadAll()"
-                                :disabled="uploading"
+                                @click="autofillFromQueue()"
+                                :disabled="autofilling || uploading"
                                 class="rounded-full bg-[#C9A227] px-5 py-2 text-sm font-semibold text-white hover:bg-[#b8931f] disabled:opacity-60">
+                                <span x-show="!autofilling">Autofill from photos</span>
+                                <span x-show="autofilling" x-cloak>Autofilling…</span>
+                            </button>
+                            <button type="button"
+                                @click="uploadAll()"
+                                :disabled="uploading || autofilling"
+                                class="rounded-full border border-[#C9A227] px-5 py-2 text-sm font-semibold text-[#C9A227] hover:bg-[#FAF6EF] disabled:opacity-60">
                                 <span x-show="!uploading" x-text="`Upload ${queue.length} image(s)`"></span>
                                 <span x-show="uploading" x-cloak>Uploading…</span>
                             </button>

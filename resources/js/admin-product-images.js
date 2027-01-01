@@ -55,6 +55,7 @@ const registerProductImageAlpineData = () => {
         allowOutsideClose: false,
         cropper: null,
         uploading: false,
+        autofilling: false,
         uploadProgress: 0,
         uploadStatus: '',
         uploadError: null,
@@ -380,6 +381,29 @@ const registerProductImageAlpineData = () => {
                 await this.uploadAll();
             } else {
                 await this.wire().save();
+            }
+        },
+
+        async autofillFromQueue() {
+            if (this.autofilling) {
+                return;
+            }
+            this.autofilling = true;
+            try {
+                if (this.queue.length > 0) {
+                    const files = this.queue.slice(0, 3).map((item) => item.file);
+                    await new Promise((resolve, reject) => {
+                        this.wire().uploadMultiple(
+                            'autofillImages',
+                            files,
+                            () => resolve(),
+                            (err) => reject(err || new Error('Upload failed')),
+                        );
+                    });
+                }
+                await this.wire().autofillFromImages();
+            } finally {
+                this.autofilling = false;
             }
         },
 

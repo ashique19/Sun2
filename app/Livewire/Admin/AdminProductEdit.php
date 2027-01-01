@@ -13,6 +13,7 @@ use App\Models\Product;
 use App\Models\ProductImage;
 use App\Models\ProductTag;
 use App\Services\Admin\GeminiClient;
+use App\Services\Admin\ProductAutofillFromImageService;
 use App\Services\Admin\ProductDescriptionGenerator;
 use App\Services\Admin\ProductDuplicator;
 use App\Services\Admin\ProductImageService;
@@ -96,6 +97,15 @@ class AdminProductEdit extends Component
 
     /** @var array<int, TemporaryUploadedFile> */
     public array $newImages = [];
+
+    /** @var array<int, TemporaryUploadedFile> */
+    public array $autofillImages = [];
+
+    public bool $autofillingFromImages = false;
+
+    public ?string $autofillError = null;
+
+    public ?string $autofillMessage = null;
 
     /** @var array<int, string> */
     public array $pendingAlts = [];
@@ -438,6 +448,108 @@ class AdminProductEdit extends Component
         $pricedImages->clear($this->product);
         $this->product->refresh();
         $this->message = 'Priced image deleted.';
+    }
+
+    public function autofillFromImages(ProductAutofillFromImageService $autofill): void
+    {
+        AdminAccess::ensureStaffAdmin();
+
+        $this->autofillError = null;
+        $this->autofillMessage = null;
+        $this->autofillingFromImages = true;
+
+        try {
+            $payloads = [];
+
+            $uploaded = $this->autofillImages !== [] ? $this->autofillImages : $this->newImages;
+            foreach (array_slice($uploaded, 0, 3) as $file) {
+                if (! $file instanceof TemporaryUploadedFile) {
+                    continue;
+                }
+                $realPath = $file->getRealPath();
+                if (! is_string($realPath) || ! is_file($realPath)) {
+                    continue;
+                }
+                $bytes = @file_get_contents($realPath);
+                if (! is_string($bytes) || $bytes === '') {
+                    continue;
+                }
+                $mime = (string) ($file->getMimeType() ?: 'image/jpeg');
+                $payloads[] = [
+                    'mime' => $mime,
+                    'base64' => base64_encode($bytes),
+                ];
+            }
+
+            if ($payloads === [] && $this->product) {
+                foreach ($this->product->catalogImagesExcludingPriced()->take(3) as $img) {
+                    $abs = public_path(ltrim((string) $img->path, '/'));
+                    if (! is_file($abs)) {
+                        continue;
+                    }
+                    $bytes = @file_get_contents($abs);
+                    if (! is_string($bytes) || $bytes === '') {
+                        continue;
+                    }
+                    $mime = (string) (Fileinfo::mimeType($abs) ?: 'image/jpeg');
+                    $payloads[] = [
+                        'mime' => $mime,
+                        'base64' => base64_encode($bytes),
+                    ];
+                }
+            }
+
+            if ($payloads === []) {
+                $this->autofillError = 'Choose at least one product photo first.';
+
+                return;
+            }
+
+            $result = $autofill->autofill($payloads);
+
+            if ($result['name'] !== '') {
+                $this->name = $result['name'];
+                if (! $this->product || trim($this->slug) === '') {
+                    $this->slug = Str::slug($result['name']) ?: 'product-'.Str::lower(Str::random(6));
+                }
+            }
+
+            if ($result['category_id'] !== null) {
+                $this->category_id = $result['category_id'];
+            }
+
+            if ($result['price_unit'] !== '') {
+                $this->price_unit = $result['price_unit'];
+            }
+
+            if ($result['tag_ids'] !== []) {
+                $this->selectedTagIds = $result['tag_ids'];
+            }
+
+            if ($result['description'] !== '') {
+                $this->description = $result['description'];
+            }
+
+            if ($result['description_bn'] !== '') {
+                $this->description_bn = $result['description_bn'];
+            }
+
+            if ($result['meta_title'] !== '') {
+                $this->meta_title = $result['meta_title'];
+            }
+
+            if ($result['meta_description'] !== '') {
+                $this->meta_description = $result['meta_description'];
+            }
+
+            $this->autofillMessage = 'Autofilled product details from photo. Check price & stock, then save.';
+            $this->dispatch('product-autofilled');
+        } catch (Throwable $e) {
+            $this->autofillError = $e->getMessage() ?: 'Could not autofill from photos.';
+        } finally {
+            $this->autofillImages = [];
+            $this->autofillingFromImages = false;
+        }
     }
 
     public function generateDescriptionsFromImage(ProductDescriptionGenerator $generator): void

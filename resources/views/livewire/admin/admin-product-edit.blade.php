@@ -37,7 +37,8 @@
 
     <form
         @submit.prevent="submitProduct()"
-        x-data="{ activeTab: 'basics', filtersOpen: false, headerThumbOpen: false }"
+        x-data="{ activeTab: @js($product ? 'basics' : 'media'), filtersOpen: false, headerThumbOpen: false }"
+        @product-autofilled.window="activeTab = 'basics'"
         @keydown.escape.window="headerThumbOpen = false"
         class="flex flex-col gap-3 pb-24 md:pb-6"
         data-product-edit-form>
@@ -94,16 +95,16 @@
             <div class="rounded-xl border border-[#EFE7D6] bg-white p-1 shadow-xs">
                 <div class="grid grid-cols-4 gap-1 text-[11px] sm:text-sm font-medium">
                     <button type="button"
-                        @click="activeTab = 'basics'"
-                        :class="activeTab === 'basics' ? 'bg-[#C9A227] text-white shadow-xs' : 'text-[#6B6459] hover:bg-[#FAF6EF] hover:text-[#1E1E1E]'"
-                        class="truncate rounded-lg px-1.5 py-1.5 text-center transition">
-                        Basics
-                    </button>
-                    <button type="button"
                         @click="activeTab = 'media'"
                         :class="activeTab === 'media' ? 'bg-[#C9A227] text-white shadow-xs' : 'text-[#6B6459] hover:bg-[#FAF6EF] hover:text-[#1E1E1E]'"
                         class="truncate rounded-lg px-1.5 py-1.5 text-center transition">
                         Media ({{ $product?->images?->count() ?? 0 }})
+                    </button>
+                    <button type="button"
+                        @click="activeTab = 'basics'"
+                        :class="activeTab === 'basics' ? 'bg-[#C9A227] text-white shadow-xs' : 'text-[#6B6459] hover:bg-[#FAF6EF] hover:text-[#1E1E1E]'"
+                        class="truncate rounded-lg px-1.5 py-1.5 text-center transition">
+                        Basics
                     </button>
                     <button type="button"
                         @click="activeTab = 'tags'"
@@ -498,6 +499,14 @@
                             <span x-show="collageSelected.length > 0" x-text="'(' + collageSelected.length + ')'"></span>
                         </button>
                     @endif
+                    <button type="button"
+                        data-product-autofill-btn
+                        @click="autofillFromQueue()"
+                        :disabled="autofilling || (queue.length === 0 && {{ ($product?->images->count() ?? 0) === 0 ? 'true' : 'false' }})"
+                        class="rounded-full bg-[#C9A227] px-4 py-2 text-sm font-semibold text-white hover:bg-[#b89220] disabled:cursor-not-allowed disabled:opacity-50">
+                        <span x-show="!autofilling">Autofill from photos</span>
+                        <span x-show="autofilling" x-cloak>Autofilling…</span>
+                    </button>
                     <button type="button" wire:click="openAiGenerateModal"
                         class="rounded-full border border-[#C9A227] px-4 py-2 text-sm font-medium text-[#C9A227] hover:bg-[#FAF6EF]">
                         Generate with AI
@@ -505,6 +514,12 @@
                     <p class="text-xs text-[#8C8474]">{{ $product?->images->count() ?? 0 }} saved · <span x-text="queue.length"></span> pending</p>
                 </div>
             </div>
+            @if ($autofillMessage)
+                <p class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">{{ $autofillMessage }}</p>
+            @endif
+            @if ($autofillError)
+                <p class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{{ $autofillError }}</p>
+            @endif
 
             @if ($product?->images->isNotEmpty())
                 @php

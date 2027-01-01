@@ -1171,7 +1171,14 @@ class InboxQuickReplyMatcher
             || str_contains($compact, $this->compactYa('ডেলিবারি'))
             || str_contains($compact, 'delivery')
             || str_contains($compact, 'delivary')
-            || str_contains($compact, 'dilevery');
+            || str_contains($compact, 'delivari')
+            || str_contains($compact, 'delivry')
+            || str_contains($compact, 'dilevery')
+            || str_contains($compact, 'dilevary')
+            || str_contains($compact, 'dilevari')
+            || str_contains($compact, 'delevery')
+            || str_contains($compact, 'delevary')
+            || str_contains($compact, 'delevari');
         $hasCharge = str_contains($compact, $this->compactYa('চার্জ'))
             || str_contains($compact, 'charge')
             || str_contains($compact, 'charj')
@@ -1216,6 +1223,10 @@ class InboxQuickReplyMatcher
         }
 
         if ($hasDelivery && ($hasCharge || $hasTime || $asksHowMuch)) {
+            return true;
+        }
+
+        if ($hasCharge && $asksHowMuch && ! $this->containsAnyCue($compact, ['দাম', 'dam', 'price', 'প্রাইস', 'প্রাইজ'])) {
             return true;
         }
 

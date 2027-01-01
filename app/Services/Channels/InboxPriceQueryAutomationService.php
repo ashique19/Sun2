@@ -271,6 +271,7 @@ class InboxPriceQueryAutomationService
             $this->matcher->isPriceNegotiateAsk($message)
             || $this->matcher->looksLikePriceNegotiate($text)
             || $this->matcher->looksLikeFixedPriceAsk($text)
+            || $this->matcher->looksLikeDeliveryCharge($text)
             || $this->looksLikeCombinedTotalAsk($text)
         ) {
             return false;

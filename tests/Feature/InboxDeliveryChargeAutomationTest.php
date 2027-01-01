@@ -8,6 +8,7 @@ use App\Models\ChannelMessage;
 use App\Models\City;
 use App\Services\Channels\InboxAutomationSettings;
 use App\Services\Channels\InboxDeliveryChargeAutomationService;
+use App\Services\Channels\InboxPriceQueryAutomationService;
 use App\Services\Channels\InboxQuickReplyMatcher;
 use App\Services\Channels\InboxQuickReplyService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -770,6 +771,23 @@ class InboxDeliveryChargeAutomationTest extends TestCase
         $service = app(InboxDeliveryChargeAutomationService::class);
         $this->assertFalse($service->shouldHandle($conversation, $second));
         $this->assertNull($service->planReply($conversation, $second));
+    }
+
+    #[Test]
+    public function charge_koto_and_delivari_charge_koto_match_delivery_charge_not_price_ask(): void
+    {
+        $matcher = app(InboxQuickReplyMatcher::class);
+        $priceService = app(InboxPriceQueryAutomationService::class);
+
+        foreach (['Charge koto', 'Delivari charge koto', 'চার্জ কত'] as $text) {
+            $message = new ChannelMessage([
+                'direction' => ChannelMessage::DIRECTION_INBOUND,
+                'body' => $text,
+            ]);
+
+            $this->assertTrue($matcher->looksLikeDeliveryCharge($text), "Expected delivery charge for: {$text}");
+            $this->assertFalse($priceService->isPriceAsk($message), "Expected not price ask for: {$text}");
+        }
     }
 
     private function conversation(string $psid): ChannelConversation

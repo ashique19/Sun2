@@ -111,7 +111,7 @@
                                         @if ($prevConversationId)
                                             data-inbox-conversation-id="{{ $prevConversationId }}"
                                             data-inbox-nav-target="prev"
-                                            @click="window.__inboxNavSeq = (window.__inboxNavSeq || 0) + 1; $wire.navSeq = window.__inboxNavSeq; typeof window.__inboxPrepareThreadHistory === 'function' && window.__inboxPrepareThreadHistory($wire.mobileThreadOpen, {{ $prevConversationId }}); $wire.selectConversation({{ $prevConversationId }})"
+                                            @click="window.__inboxNavSeq = Math.max(Date.now(), (window.__inboxNavSeq || 0) + 1); typeof window.__inboxPrepareThreadHistory === 'function' && window.__inboxPrepareThreadHistory($wire.mobileThreadOpen, {{ $prevConversationId }}); $wire.selectConversation({{ $prevConversationId }}, window.__inboxNavSeq)"
                                         @endif
                                         class="inline-flex h-full w-9 items-center justify-center text-[#4B453C] transition hover:bg-[#FAF6EF] hover:text-[#C9A227] active:bg-[#F3EBDC] disabled:pointer-events-none disabled:opacity-30"
                                         title="Previous conversation"
@@ -125,7 +125,7 @@
                                         @if ($nextConversationId)
                                             data-inbox-conversation-id="{{ $nextConversationId }}"
                                             data-inbox-nav-target="next"
-                                            @click="window.__inboxNavSeq = (window.__inboxNavSeq || 0) + 1; $wire.navSeq = window.__inboxNavSeq; typeof window.__inboxPrepareThreadHistory === 'function' && window.__inboxPrepareThreadHistory($wire.mobileThreadOpen, {{ $nextConversationId }}); $wire.selectConversation({{ $nextConversationId }})"
+                                            @click="window.__inboxNavSeq = Math.max(Date.now(), (window.__inboxNavSeq || 0) + 1); typeof window.__inboxPrepareThreadHistory === 'function' && window.__inboxPrepareThreadHistory($wire.mobileThreadOpen, {{ $nextConversationId }}); $wire.selectConversation({{ $nextConversationId }}, window.__inboxNavSeq)"
                                         @endif
                                         class="inline-flex h-full w-9 items-center justify-center text-[#4B453C] transition hover:bg-[#FAF6EF] hover:text-[#C9A227] active:bg-[#F3EBDC] disabled:pointer-events-none disabled:opacity-30"
                                         title="Next conversation"

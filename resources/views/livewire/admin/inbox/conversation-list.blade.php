@@ -25,7 +25,7 @@
                 data-inbox-latest-message-id="{{ $latest?->id ?? 0 }}"
                 data-inbox-unread="{{ $conversation->isUnread() ? '1' : '0' }}"
                 style="content-visibility: auto; contain-intrinsic-size: auto 68px;"
-                @click="window.__inboxNavSeq = (window.__inboxNavSeq || 0) + 1; $wire.$parent.navSeq = window.__inboxNavSeq; typeof window.__inboxPrepareThreadHistory === 'function' && window.__inboxPrepareThreadHistory($wire.$parent.mobileThreadOpen, {{ $conversation->id }}); $wire.$parent.selectConversation({{ $conversation->id }})"
+                @click="window.__inboxNavSeq = Math.max(Date.now(), (window.__inboxNavSeq || 0) + 1); typeof window.__inboxPrepareThreadHistory === 'function' && window.__inboxPrepareThreadHistory(document.querySelector('[data-inbox-mobile-thread-sheet]')?.getAttribute('data-inbox-mobile-open') === '1', {{ $conversation->id }}); $wire.$parent.selectConversation({{ $conversation->id }}, window.__inboxNavSeq)"
                 @class([
                     'block w-full px-4 py-3 text-left transition',
                     $selected ? 'bg-[#FAF6EF]' : 'active:bg-[#FAF6EF] hover:bg-[#FAF6EF]/60',

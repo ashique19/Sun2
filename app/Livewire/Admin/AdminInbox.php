@@ -254,8 +254,12 @@ class AdminInbox extends Component
         return false;
     }
 
-    public function selectConversation(int $conversationId, ChannelReplyService $replies): void
+    public function selectConversation(int $conversationId, ChannelReplyService $replies, int $navSeq = 0): void
     {
+        if ($navSeq > 0) {
+            $this->navSeq = $navSeq;
+        }
+
         if ($this->isStaleNavSeq()) {
             $this->skipRender();
 

@@ -106,8 +106,13 @@ class AdminInboxSnapshotCacheTest extends TestCase
             'sent_at' => now()->subMinute(),
         ]);
 
+        Livewire::test(ConversationList::class)
+            ->assertSeeHtml('data-inbox-conversation-id="'.$nextConversation->id.'"')
+            ->assertSeeHtml('data-inbox-unread="1"');
+
         Livewire::test(AdminInbox::class)
-            ->call('selectConversation', $conversation->id)
+            ->call('selectConversation', $conversation->id, 1000)
+            ->assertSet('selectedConversationId', $conversation->id)
             ->assertSeeHtml('data-inbox-snapshot-root')
             ->assertSeeHtml('data-inbox-snapshot-url="'.e(route('admin.inbox.snapshot')).'"')
             ->assertSeeHtml('data-inbox-conversation-id="'.$nextConversation->id.'"')
@@ -115,11 +120,11 @@ class AdminInboxSnapshotCacheTest extends TestCase
             ->assertSeeHtml('data-inbox-cache-thread')
             ->assertSeeHtml('data-inbox-opening-overlay')
             ->assertSee('Hello from snapshot')
-            ->assertSeeHtml('data-inbox-open-thread="');
-
-        Livewire::test(ConversationList::class)
-            ->assertSeeHtml('data-inbox-conversation-id="'.$conversation->id.'"')
-            ->assertSeeHtml('data-inbox-unread="1"');
+            ->assertSeeHtml('data-inbox-open-thread="')
+            ->call('selectConversation', $nextConversation->id, 500)
+            ->assertSet('selectedConversationId', $conversation->id)
+            ->call('selectConversation', $nextConversation->id, 2000)
+            ->assertSet('selectedConversationId', $nextConversation->id);
     }
 
     #[Test]

@@ -167,6 +167,23 @@ class InboxMetaAdFaqAutomationService
             ];
         }
 
+        // 7. সিলভার / অক্সি কালার কিসের তৈরি?
+        $mentionsSilverOrOxy = (bool) preg_match(
+            '/(সিলভার|অক্সি|\bsilver\b|\boxy\b|\boxidized\b)/iu',
+            $normalized
+        );
+        $asksMaterial = (bool) preg_match(
+            '/(কিসের\s*তৈরি|কি\s*দিয়ে\s*তৈরি|কি\s*দিয়ে\s*তৈরি|কিসের|ম্যাটেরিয়াল|ম্যাটেরিয়াল|মেটেরিয়াল|মেটেরিয়াল|\bkiser\s*toiri\b|\bki\s*diye\s*toiri\b|\bmaterial\b)/iu',
+            $normalized
+        );
+
+        if ($mentionsSilverOrOxy && $asksMaterial) {
+            return [
+                'key' => 'silver_material',
+                'body' => 'অরিজিনাল পিতলের উপর অক্সি সিলভার ফিনিশিং দেয়া।',
+            ];
+        }
+
         return null;
     }
 

@@ -127,14 +127,18 @@ class InboxOrderProcessAutomationService
             return null;
         }
 
-        $body = $this->replyBody();
-        if ($body === null || $body === '') {
+        $savedBody = $this->replyBody();
+        if ($savedBody === null || $savedBody === '') {
             return null;
         }
 
+        $askForPhotoFirst = $this->isStandaloneHowToOrderAsk($message)
+            && ! $this->hasProductPhotoInConversation($conversation, $message);
+        $body = $askForPhotoFirst ? 'প্রডাক্টের ছবি দিবেন প্লিজ।' : $savedBody;
+
         return InboxPriceQueryAutomationService::withConversationLock(
             (int) $conversation->id,
-            function () use ($conversation, $message, $body): ?ChannelMessage {
+            function () use ($conversation, $message, $body, $askForPhotoFirst): ?ChannelMessage {
                 if ($this->alreadyReplied($conversation, $message, $body)) {
                     return null;
                 }
@@ -159,7 +163,9 @@ class InboxOrderProcessAutomationService
                 $payload[self::RAW_FLAG] = true;
                 $stored->forceFill(['raw_payload' => $payload])->save();
 
-                $this->sendCompanions($conversation, $message);
+                if (! $askForPhotoFirst) {
+                    $this->sendCompanions($conversation, $message);
+                }
 
                 return $stored->fresh();
             },
@@ -171,6 +177,45 @@ class InboxOrderProcessAutomationService
         $reply = $this->savedReply();
 
         return $reply['body'] ?? null;
+    }
+
+    private function isStandaloneHowToOrderAsk(ChannelMessage $message): bool
+    {
+        $compact = preg_replace('/[\s\p{P}]+/u', '', mb_strtolower(trim((string) ($message->body ?? '')), 'UTF-8')) ?? '';
+
+        return in_array($compact, [
+            'কিভাবেঅর্ডারকরতেহয়',
+            'কিভাবেঅর্ডারকরতেহয়',
+            'কীভাবেঅর্ডারকরতেহয়',
+            'কীভাবেঅর্ডারকরতেহয়',
+            'কিভাবেঅর্ডারকরতেপারি',
+            'কীভাবেঅর্ডারকরতেপারি',
+            'কিভাবেঅর্ডারকরব',
+            'কিভাবেঅর্ডারকরবো',
+            'কীভাবেঅর্ডারকরব',
+            'কীভাবেঅর্ডারকরবো',
+        ], true);
+    }
+
+    private function hasProductPhotoInConversation(ChannelConversation $conversation, ChannelMessage $message): bool
+    {
+        $recent = ChannelMessage::query()
+            ->where('channel_conversation_id', $conversation->id)
+            ->where('id', '<=', $message->id)
+            ->orderByDesc('id')
+            ->limit(30)
+            ->get(['id', 'direction', 'media_url', 'media_path', 'media_mime', 'raw_payload', 'matched_product_id']);
+
+        foreach ($recent as $row) {
+            if ($row->matched_product_id !== null) {
+                return true;
+            }
+            if ($row->direction === ChannelMessage::DIRECTION_INBOUND && $row->isImageAttachment() && ! $row->isStickerAttachment()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function sendCompanions(ChannelConversation $conversation, ChannelMessage $message): void

@@ -55,6 +55,14 @@ class InboxOrderProcessAutomationTest extends TestCase
         ]);
 
         $conversation = $this->conversation('psid-order-'.md5($text));
+        ChannelMessage::query()->create([
+            'channel_conversation_id' => $conversation->id,
+            'external_message_id' => 'm_photo_'.md5($text),
+            'direction' => ChannelMessage::DIRECTION_INBOUND,
+            'media_url' => 'https://example.test/product.jpg',
+            'media_mime' => 'image/jpeg',
+            'sent_at' => now()->subMinute(),
+        ]);
         $inbound = $this->inbound($conversation, $text);
 
         $sent = app(InboxOrderProcessAutomationService::class)
@@ -65,6 +73,26 @@ class InboxOrderProcessAutomationTest extends TestCase
         $this->assertTrue($sent->raw_payload[InboxOrderProcessAutomationService::RAW_FLAG] ?? false);
         $this->assertSame($inbound->id, $sent->reply_to_message_id);
         $this->assertSame(1, Http::recorded()->count());
+    }
+
+    #[Test]
+    public function standalone_how_to_order_without_photo_asks_for_product_photo(): void
+    {
+        Http::fake([
+            'https://graph.facebook.com/*' => Http::response([
+                'message_id' => 'm_auto_order_photo_ask',
+                'recipient_id' => 'psid-order',
+            ], 200),
+        ]);
+
+        $conversation = $this->conversation('psid-order-no-photo');
+        $inbound = $this->inbound($conversation, 'কিভাবে অর্ডার করতে হয়?');
+
+        $sent = app(InboxOrderProcessAutomationService::class)
+            ->reply($conversation, $inbound);
+
+        $this->assertNotNull($sent);
+        $this->assertSame('প্রডাক্টের ছবি দিবেন প্লিজ।', $sent->body);
     }
 
     /**

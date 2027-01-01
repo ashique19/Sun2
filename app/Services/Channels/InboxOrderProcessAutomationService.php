@@ -143,7 +143,14 @@ class InboxOrderProcessAutomationService
                     return null;
                 }
 
-                if (! app(InboxAutoReplyContextGate::class)->approveOrHold($conversation, $message, $body, 'order_process')) {
+                if ($askForPhotoFirst) {
+                    if (InboxAutoReplyContextGate::isHumanActive((int) $conversation->id)) {
+                        return null;
+                    }
+                    if (! InboxAutoReplyContextGate::claimInboundMessage((int) $message->id)) {
+                        return null;
+                    }
+                } elseif (! app(InboxAutoReplyContextGate::class)->approveOrHold($conversation, $message, $body, 'order_process')) {
                     return null;
                 }
 

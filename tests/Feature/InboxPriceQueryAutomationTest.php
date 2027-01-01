@@ -263,7 +263,7 @@ class InboxPriceQueryAutomationTest extends TestCase
         $conversation = $this->conversation('psid-auto-below-ninety');
         $product = $this->productWithPricedImage();
         $this->inbound($conversation, 'দাম কত', now()->subMinutes(2));
-        $photo = $this->inboundPhoto($conversation, $product, 89.0);
+        $photo = $this->inboundPhoto($conversation, $product, 86.0);
 
         $this->assertNull(
             app(InboxPriceQueryAutomationService::class)

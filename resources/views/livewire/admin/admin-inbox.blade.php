@@ -440,9 +440,9 @@
         </div>
     </div>
 
-    @if ($conversations->isEmpty() || $diagnostics['severity'] !== 'ok')
+    @if ($conversationCount === 0 || $diagnostics['severity'] !== 'ok')
         @php
-            $isEmptyInboxStatus = $conversations->isEmpty();
+            $isEmptyInboxStatus = $conversationCount === 0;
             $messengerNotesStorageKey = 'admin-inbox-messenger-notes:'.$diagnostics['severity'];
             $box = match ($diagnostics['severity']) {
                 'error' => 'border-rose-200 bg-rose-50 text-rose-900',
@@ -474,7 +474,7 @@
             @class([
                 'shrink-0 mx-4 mt-2 max-h-40 overflow-y-auto rounded-xl border p-3 sm:p-4 xl:mx-0 xl:mt-0 xl:max-h-48 xl:p-5',
                 $box,
-                'hidden xl:block' => $mobileThreadOpen && $conversations->isNotEmpty(),
+                'hidden xl:block' => $mobileThreadOpen && $conversationCount > 0,
             ])
         >
             <div class="flex flex-wrap items-start justify-between gap-3">
@@ -539,13 +539,13 @@
         </div>
     @endif
 
-    @if ($diagnostics['filters_active'] && $conversations->count() !== $diagnostics['total_conversations'])
+    @if ($diagnostics['filters_active'] && $conversationCount !== $diagnostics['total_conversations'])
         <div @class([
             'shrink-0 mx-4 mt-2 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-950 xl:mx-0 xl:mt-0 xl:px-4 xl:py-3',
             'hidden xl:flex' => $mobileThreadOpen,
         ])>
             <p>
-                Showing {{ $conversations->count() }} of {{ $diagnostics['total_conversations'] }} conversations
+                Showing {{ $conversationCount }} of {{ $diagnostics['total_conversations'] }} conversations
                 because filters are active.
             </p>
             <button type="button" wire:click="clearFilters"
@@ -562,7 +562,23 @@
         $mobileThreadOpen ? 'mt-0' : 'mt-2 xl:mt-0',
     ])>
         {{-- Conversation list --}}
-        @include('livewire.admin.inbox._conversation-list')
+        <div
+            data-inbox-conversation-list
+            @class([
+                'flex min-h-0 flex-col overflow-hidden bg-white',
+                'border-y border-[#EFE7D6] xl:rounded-2xl xl:border',
+                'h-full max-h-full',
+                $mobileThreadOpen ? 'hidden xl:flex' : 'flex',
+            ])>
+            <livewire:admin.inbox.conversation-list
+                :channel="$channel"
+                :unread="$unread"
+                :window="$window"
+                :linked="$linked"
+                :selected-conversation-id="$selectedConversation?->id"
+                :conversation-list-limit="$conversationListLimit"
+            />
+        </div>
 
         {{-- Thread: fullscreen messenger sheet on mobile --}}
         <div
@@ -1049,7 +1065,7 @@
                 </div>
             @else
                 <div class="flex flex-1 items-center justify-center bg-white px-4 py-16 text-center text-sm text-[#8C8474] xl:rounded-2xl">
-                    @if ($conversations->isEmpty())
+                    @if ($conversationCount === 0)
                         Once a Messenger webhook arrives, conversations will appear in the list.
                     @else
                         Select a conversation to read and reply.

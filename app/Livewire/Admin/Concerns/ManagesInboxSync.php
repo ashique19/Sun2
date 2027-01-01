@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Concerns;
 
+use App\Livewire\Admin\Inbox\ConversationList;
 use App\Models\ChannelConversation;
 use App\Models\ChannelMessage;
 use App\Services\Channels\ChannelReplyService;
@@ -170,6 +171,7 @@ trait ManagesInboxSync
 
         $previousId = $this->lastSeenMessageId;
         $this->lastSeenMessageId = $latestId;
+        $this->dispatch('inbox-list-refresh')->to(ConversationList::class);
 
         if ($this->selectedConversationId) {
             $hasNewInOpenThread = ChannelMessage::query()

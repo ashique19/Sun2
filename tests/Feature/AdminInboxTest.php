@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Livewire\Admin\AdminInbox;
+use App\Livewire\Admin\Inbox\ConversationList;
 use App\Models\ChannelConversation;
 use App\Models\ChannelMessage;
 use App\Models\User;
@@ -411,8 +412,8 @@ class AdminInboxTest extends TestCase
 
         Livewire::test(AdminInbox::class)
             ->assertSeeHtml("typeof window.__inboxPrepareThreadHistory === 'function' && window.__inboxPrepareThreadHistory")
-            ->assertSeeHtml('$wire.mobileThreadOpen, '.$conversation->id.')')
-            ->assertSeeHtml('$wire.selectConversation('.$conversation->id.')')
+            ->assertSeeHtml('$wire.$parent.mobileThreadOpen, '.$conversation->id.')')
+            ->assertSeeHtml('$wire.$parent.selectConversation('.$conversation->id.')')
             ->assertSeeHtml('history.pushState')
             ->assertSeeHtml('inboxPane')
             ->assertSeeHtml('installInboxThreadHistory($wire)')
@@ -1678,10 +1679,16 @@ class AdminInboxTest extends TestCase
 
         Livewire::test(AdminInbox::class)
             ->set('unread', '1')
-            ->assertSee('Visible Unread')
-            ->assertDontSee('Already Read')
             ->assertSee('Showing 1 of 2 conversations')
             ->call('clearFilters')
+            ->assertSet('unread', '');
+
+        Livewire::test(ConversationList::class, ['unread' => '1'])
+            ->assertSee('Visible Unread')
+            ->assertDontSee('Already Read')
+            ->assertSee('1 shown');
+
+        Livewire::test(ConversationList::class)
             ->assertSee('Visible Unread')
             ->assertSee('Already Read')
             ->assertSee('2 shown');

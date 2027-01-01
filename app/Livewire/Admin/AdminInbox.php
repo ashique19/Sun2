@@ -711,20 +711,6 @@ class AdminInbox extends Component
     public function render(ChannelInboxDiagnostics $diagnostics)
     {
         $query = ChannelConversation::query()
-            ->with([
-                'draftOrder:id,order_number,status,name,phone,address,total',
-                'latestMessage' => fn ($q) => $q->select([
-                    'channel_messages.id',
-                    'channel_messages.channel_conversation_id',
-                    'channel_messages.direction',
-                    'channel_messages.body',
-                    'channel_messages.media_url',
-                    'channel_messages.media_path',
-                    'channel_messages.media_mime',
-                    'channel_messages.raw_payload',
-                    'channel_messages.sent_at',
-                ]),
-            ])
             ->orderByRaw('COALESCE(last_inbound_at, last_outbound_at, created_at) desc');
 
         if ($this->channel !== '') {
@@ -748,25 +734,19 @@ class AdminInbox extends Component
         }
 
         $listLimit = max(40, min($this->conversationListLimit, 400));
-        $fetchedConversations = $query->limit($listLimit + 1)->get();
-        $hasMoreConversations = $fetchedConversations->count() > $listLimit;
-        $conversations = $hasMoreConversations
-            ? $fetchedConversations->take($listLimit)->values()
-            : $fetchedConversations;
+        $conversationIds = $query->limit($listLimit)->pluck('id')->map(fn ($id): int => (int) $id)->values()->all();
 
         // Desktop convenience: sticky preview of one thread without writing ?conversation=.
         // Poll/sort must not swap the preview to whichever conversation is newest.
         $displayConversationId = $this->selectedConversationId;
-        if ($displayConversationId === null && $conversations->isNotEmpty() && ! $this->mobileThreadOpen && ! $this->skipDesktopPreviewOnce) {
+        if ($displayConversationId === null && $conversationIds !== [] && ! $this->mobileThreadOpen && ! $this->skipDesktopPreviewOnce) {
             $previewStillListed = $this->desktopPreviewConversationId !== null
-                && $conversations->contains(
-                    fn (ChannelConversation $conversation): bool => (int) $conversation->id === (int) $this->desktopPreviewConversationId
-                );
+                && in_array((int) $this->desktopPreviewConversationId, $conversationIds, true);
 
             if ($previewStillListed) {
                 $displayConversationId = (int) $this->desktopPreviewConversationId;
             } else {
-                $displayConversationId = (int) $conversations->first()->id;
+                $displayConversationId = $conversationIds[0];
                 $this->desktopPreviewConversationId = $displayConversationId;
             }
         }
@@ -891,7 +871,6 @@ class AdminInbox extends Component
         $prevConversationId = null;
         $nextConversationId = null;
         if ($selectedConversation) {
-            $conversationIds = $conversations->pluck('id')->map(fn ($id): int => (int) $id)->values()->all();
             $currentIndex = array_search((int) $selectedConversation->id, $conversationIds, true);
             if ($currentIndex !== false) {
                 $prevConversationId = $currentIndex > 0 ? $conversationIds[$currentIndex - 1] : null;
@@ -904,8 +883,7 @@ class AdminInbox extends Component
         $this->lastSeenMessageId = (int) (ChannelMessage::query()->max('id') ?? 0);
 
         return view('livewire.admin.admin-inbox', [
-            'conversations' => $conversations,
-            'hasMoreConversations' => $hasMoreConversations,
+            'conversationCount' => count($conversationIds),
             'selectedConversation' => $selectedConversation,
             'prevConversationId' => $prevConversationId,
             'nextConversationId' => $nextConversationId,

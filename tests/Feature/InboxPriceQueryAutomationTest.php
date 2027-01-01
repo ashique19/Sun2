@@ -440,6 +440,49 @@ class InboxPriceQueryAutomationTest extends TestCase
     }
 
     #[Test]
+    public function does_not_send_priced_reminder_when_a_fresh_priced_image_was_just_sent(): void
+    {
+        $seq = 0;
+        Http::fake(function () use (&$seq) {
+            $seq++;
+
+            return Http::response([
+                'recipient_id' => 'psid-fresh-priced',
+                'message_id' => 'mid.fresh.'.$seq,
+            ], 200);
+        });
+
+        app(InboxAutomationSettings::class)->save([
+            InboxAutomationSettings::PHOTO_REQUEST => false,
+            InboxAutomationSettings::PRICED_IMAGE => true,
+            InboxAutomationSettings::LOW_MATCH_WAIT => false,
+        ]);
+
+        $conversation = $this->conversation('psid-fresh-priced');
+        $product1 = $this->productWithPricedImage();
+        $product2 = $this->productWithPricedImage();
+
+        // Earlier priced image in the same session (>2 min ago).
+        $this->inbound($conversation, 'dam koto?', now()->subMinutes(10));
+        $photo1 = $this->inboundPhoto($conversation, $product1, 92.0, sentAt: now()->subMinutes(10));
+        $service = app(InboxPriceQueryAutomationService::class);
+        $olderReply = $service->handleMatchedPhoto($conversation->fresh('messages'), $photo1);
+        $this->assertNotNull($olderReply);
+        $olderReply->forceFill(['sent_at' => now()->subMinutes(9)])->save();
+
+        // New photo + price ask right now; photo match sends fresh priced image first.
+        $photo2 = $this->inboundPhoto($conversation, $product2, 92.0, sentAt: now()->subSeconds(5));
+        $freshAsk = $this->inbound($conversation, 'দাম কত', now());
+        $freshReply = $service->handleMatchedPhoto($conversation->fresh('messages'), $photo2);
+        $this->assertNotNull($freshReply);
+
+        // handlePriceAsk runs on the same "দাম কত" — must NOT send PRICED_REMINDER_BODY.
+        $service->handlePriceAsk($conversation->fresh('messages'), $freshAsk);
+
+        $this->assertSame(2, $this->outboundCount($conversation));
+    }
+
+    #[Test]
     public function two_session_photos_of_the_same_product_send_priced_image_once(): void
     {
         Http::fake(function () {

@@ -554,22 +554,25 @@ class InboxPriceQueryAutomationService
     private function hasEarlierPricedImageInSession(ChannelConversation $conversation, ChannelMessage $inbound): bool
     {
         $threshold = ($inbound->sent_at ?? now())->copy()->subMinutes(2);
+        $hasEarlier = false;
 
         foreach ($this->sessionOutbounds($conversation) as $row) {
             $payload = is_array($row->raw_payload) ? $row->raw_payload : [];
             $isPriced = ($payload[self::RAW_PRICED_IMAGE] ?? false) === true
                 || ! empty($payload['priced_image_product_id']);
 
-            if (! $isPriced) {
+            if (! $isPriced || $row->sent_at === null) {
                 continue;
             }
 
-            if ($row->sent_at !== null && $row->sent_at->lte($threshold)) {
-                return true;
+            if ($row->sent_at->gt($threshold)) {
+                return false;
             }
+
+            $hasEarlier = true;
         }
 
-        return false;
+        return $hasEarlier;
     }
 
     private function alreadySentPricedReminder(ChannelConversation $conversation): bool

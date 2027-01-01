@@ -1,4 +1,4 @@
-import { csrfToken } from './inbox-dom.js';
+import { csrfToken, livewireFor } from './inbox-dom.js';
 import { inboxDesiredConversationId, shouldKeepCachedThread } from './inbox-thread-history.js';
 
 /**
@@ -393,15 +393,73 @@ const showOverlay = (thread) => {
         host?.setAttribute('data-inbox-pending-id', String(paintedConversationId));
     }
 
+    setOverlayStatus(el, { failed: false });
+    startOverlayWatchdog(el);
+
+    return true;
+};
+
+const setOverlayStatus = (el, { failed = false } = {}) => {
+    const statusEl = el.querySelector('[data-inbox-cache-thread-status]');
+    const retryBtn = el.querySelector('[data-inbox-cache-thread-retry]');
+    const dismissBtn = el.querySelector('[data-inbox-cache-thread-dismiss]');
+
+    if (statusEl) {
+        statusEl.textContent = failed
+            ? 'Failed to load this conversation from server.'
+            : 'Updating from server…';
+        statusEl.classList.toggle('text-rose-700', failed);
+        statusEl.classList.toggle('font-medium', failed);
+        statusEl.classList.toggle('text-[#8C8474]', ! failed);
+    }
+
+    if (retryBtn) {
+        retryBtn.hidden = ! failed;
+    }
+    if (dismissBtn) {
+        dismissBtn.hidden = ! failed;
+    }
+};
+
+const startOverlayWatchdog = (el) => {
     if (overlayWatchdog !== null) {
         window.clearTimeout(overlayWatchdog);
     }
     overlayWatchdog = window.setTimeout(() => {
         overlayWatchdog = null;
-        hideOverlay({ force: true, instant: true });
+        if (! el.hidden) {
+            setOverlayStatus(el, { failed: true });
+        }
     }, 6000);
+};
 
-    return true;
+const onOverlayActionClick = (event) => {
+    const retryBtn = event.target?.closest?.('[data-inbox-cache-thread-retry]');
+    if (retryBtn) {
+        event.preventDefault();
+        event.stopPropagation();
+        const el = overlay();
+        const conversationId = paintedConversationId;
+        if (! el || ! conversationId) {
+            return;
+        }
+        setOverlayStatus(el, { failed: false });
+        startOverlayWatchdog(el);
+        window.__inboxNavSeq = Math.max(Date.now(), (window.__inboxNavSeq || 0) + 1);
+        const wire = livewireFor(root());
+        if (wire && typeof wire.call === 'function') {
+            wire.call('selectConversation', conversationId, window.__inboxNavSeq);
+        }
+
+        return;
+    }
+
+    const dismissBtn = event.target?.closest?.('[data-inbox-cache-thread-dismiss]');
+    if (dismissBtn) {
+        event.preventDefault();
+        event.stopPropagation();
+        hideOverlay({ force: true, instant: true });
+    }
 };
 
 const persistFromDom = () => {
@@ -674,6 +732,7 @@ const boot = () => {
 };
 
 if (typeof document !== 'undefined') {
+    document.addEventListener('click', onOverlayActionClick, true);
     document.addEventListener('click', onConversationClick, true);
     document.addEventListener('pointerover', onConversationPointerOver, { passive: true });
     document.addEventListener('touchstart', onConversationTouchStart, { passive: true });

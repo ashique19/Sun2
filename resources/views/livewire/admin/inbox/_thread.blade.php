@@ -31,7 +31,23 @@
                     <p data-inbox-cache-thread-window class="mt-0.5 truncate text-[11px] text-[#8C8474]"></p>
                 </div>
                 <div data-inbox-cache-thread-messages class="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 py-3 xl:px-4 xl:py-4"></div>
-                <p class="shrink-0 border-t border-[#E7DFCF] px-3 py-2 text-[11px] text-[#8C8474]">Updating from server…</p>
+                <div class="flex shrink-0 items-center justify-between gap-2 border-t border-[#E7DFCF] bg-white px-3 py-2">
+                    <p data-inbox-cache-thread-status class="text-[11px] text-[#8C8474]">Updating from server…</p>
+                    <div class="flex shrink-0 items-center gap-1.5">
+                        <button type="button"
+                            data-inbox-cache-thread-retry
+                            hidden
+                            class="rounded-full bg-[#C9A227] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#b89220]">
+                            Retry
+                        </button>
+                        <button type="button"
+                            data-inbox-cache-thread-dismiss
+                            hidden
+                            class="rounded-full border border-[#E0D6C2] px-2.5 py-1 text-[11px] font-medium text-[#6B6459] hover:bg-[#FAF6EF]">
+                            Close
+                        </button>
+                    </div>
+                </div>
             </div>
 
             @if ($selectedConversation)

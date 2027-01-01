@@ -29,6 +29,8 @@ class InboxDeliveryChargeAutomationService
 
     public const KIND_CHARGE = 'charge';
 
+    public const KIND_CHARGE_AREA = 'charge_area';
+
     public const KIND_KOBE_ASK = 'kobe_ask';
 
     public const KIND_KOBE_DAYS = 'kobe_days';
@@ -322,7 +324,7 @@ class InboxDeliveryChargeAutomationService
             return true;
         }
 
-        if (! $this->isWaitingForKobeArea($conversation)) {
+        if (! $this->isWaitingForKobeArea($conversation) && ! $this->isFollowingGenericChargeReply($conversation)) {
             return false;
         }
 
@@ -332,23 +334,37 @@ class InboxDeliveryChargeAutomationService
     }
 
     /**
-     * @return array{kind: self::KIND_CHARGE|self::KIND_KOBE_ASK|self::KIND_KOBE_DAYS, body: string}|null
+     * @return array{kind: self::KIND_CHARGE|self::KIND_CHARGE_AREA|self::KIND_KOBE_ASK|self::KIND_KOBE_DAYS, body: string}|null
      */
     public function planReply(ChannelConversation $conversation, ChannelMessage $message): ?array
     {
         $text = (string) ($message->body ?? '');
         $isKobe = $this->matcher->looksLikeKobePabo($text);
         $isCharge = $this->matcher->isDeliveryChargeAsk($message) && ! $isKobe;
+        $followingCharge = $this->isFollowingGenericChargeReply($conversation);
 
         if ($isCharge) {
+            $location = $this->locationFor($conversation, $message);
+            if ($followingCharge && ($location['zone'] !== null || (is_string($location['area']) && $location['area'] !== ''))) {
+                $zone = $location['zone'] ?? self::ZONE_OUTSIDE;
+
+                return [
+                    'kind' => self::KIND_CHARGE_AREA,
+                    'body' => $zone === self::ZONE_DHAKA
+                        ? 'ডেলিভারি চার্জ ৮০ টাকা, সময় ২-৪ দিন।'
+                        : 'ডেলিভারি চার্জ ১২০ টাকা, ৩-৫ দিনের মাঝে পাবেন।',
+                ];
+            }
+
             return [
                 'kind' => self::KIND_CHARGE,
-                'body' => $this->bodyForLocation($this->locationFor($conversation, $message)),
+                'body' => $this->bodyForLocation($location),
             ];
         }
 
         $waiting = $this->isWaitingForKobeArea($conversation);
-        if (! $isKobe && ! $waiting) {
+        $followingCharge = ! $waiting && $followingCharge;
+        if (! $isKobe && ! $waiting && ! $followingCharge) {
             return null;
         }
 
@@ -358,6 +374,15 @@ class InboxDeliveryChargeAutomationService
 
         if ($location['zone'] !== null || (is_string($location['area']) && $location['area'] !== '')) {
             $zone = $location['zone'] ?? self::ZONE_OUTSIDE;
+
+            if ($followingCharge) {
+                return [
+                    'kind' => self::KIND_CHARGE_AREA,
+                    'body' => $zone === self::ZONE_DHAKA
+                        ? 'ডেলিভারি চার্জ ৮০ টাকা, সময় ২-৪ দিন।'
+                        : 'ডেলিভারি চার্জ ১২০ টাকা, ৩-৫ দিনের মাঝে পাবেন।',
+                ];
+            }
 
             return [
                 'kind' => self::KIND_KOBE_DAYS,
@@ -1035,6 +1060,31 @@ class InboxDeliveryChargeAutomationService
             }
 
             return $kind === self::KIND_KOBE_ASK;
+        }
+
+        return false;
+    }
+
+    private function isFollowingGenericChargeReply(ChannelConversation $conversation): bool
+    {
+        $cutoff = InboxPriceQueryAutomationService::sessionCutoff();
+
+        foreach (ChannelMessage::query()
+            ->where('channel_conversation_id', $conversation->id)
+            ->where('direction', ChannelMessage::DIRECTION_OUTBOUND)
+            ->orderByDesc('sent_at')
+            ->orderByDesc('id')
+            ->get() as $row) {
+            if ($row->sent_at !== null && $row->sent_at->lt($cutoff)) {
+                continue;
+            }
+
+            $kind = $this->autoKind($row);
+            if ($kind === null) {
+                continue;
+            }
+
+            return $kind === self::KIND_CHARGE && trim((string) $row->body) === self::BODY;
         }
 
         return false;

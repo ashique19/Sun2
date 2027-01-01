@@ -724,6 +724,30 @@ class InboxDeliveryChargeAutomationTest extends TestCase
         $this->assertSame(InboxDeliveryChargeAutomationService::BODY, $sent->body);
     }
 
+    #[Test]
+    public function location_follow_up_after_generic_delivery_charge_reply_sends_zone_specific_reply(): void
+    {
+        $seq = 0;
+        Http::fake([
+            'graph.facebook.com/*' => function () use (&$seq) {
+                $seq++;
+
+                return Http::response(['message_id' => 'mid.ctg.'.$seq], 200);
+            },
+        ]);
+
+        $conversation = $this->conversation('psid-ctg-followup');
+        $first = $this->inbound($conversation, 'অর্ডার করার পরে কয়দিন পরে পাবো..?');
+        $firstReply = app(InboxDeliveryChargeAutomationService::class)->reply($conversation, $first);
+        $this->assertNotNull($firstReply);
+        $this->assertSame(InboxDeliveryChargeAutomationService::BODY, $firstReply->body);
+
+        $second = $this->inbound($conversation, 'আমি আছি চট্টগ্রামে');
+        $secondReply = app(InboxDeliveryChargeAutomationService::class)->reply($conversation, $second);
+        $this->assertNotNull($secondReply);
+        $this->assertSame('ডেলিভারি চার্জ ১২০ টাকা, ৩-৫ দিনের মাঝে পাবেন।', $secondReply->body);
+    }
+
     private function conversation(string $psid): ChannelConversation
     {
         return ChannelConversation::query()->create([

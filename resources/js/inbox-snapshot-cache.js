@@ -430,7 +430,7 @@ const startOverlayWatchdog = (el) => {
         if (! el.hidden) {
             setOverlayStatus(el, { failed: true });
         }
-    }, 6000);
+    }, 10000);
 };
 
 const onOverlayActionClick = (event) => {
@@ -747,6 +747,18 @@ if (typeof document !== 'undefined') {
     document.addEventListener('livewire:init', () => {
         window.Livewire?.hook?.('commit', ({ succeed }) => {
             succeed(() => queueMicrotask(boot));
+        });
+        window.Livewire?.hook?.('request', ({ fail }) => {
+            fail(() => {
+                const el = overlay();
+                if (el && ! el.hidden && paintedConversationId > 0) {
+                    if (overlayWatchdog !== null) {
+                        window.clearTimeout(overlayWatchdog);
+                        overlayWatchdog = null;
+                    }
+                    setOverlayStatus(el, { failed: true });
+                }
+            });
         });
     });
 }

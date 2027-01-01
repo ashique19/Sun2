@@ -30,6 +30,11 @@ class AdminInboxSnapshotController extends Controller
         $ids = array_values(array_filter($ids, fn (int $id) => $id > 0));
         $ids = array_slice($ids, 0, 8);
 
+        $userId = (int) auth()->id();
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+
         $conversations = ChannelConversation::query()
             ->whereIn('id', $ids)
             ->get()
@@ -46,7 +51,7 @@ class AdminInboxSnapshotController extends Controller
         }
 
         return response()->json([
-            'user_id' => (int) auth()->id(),
+            'user_id' => $userId,
             'threads' => $threads,
         ]);
     }

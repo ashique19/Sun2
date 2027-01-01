@@ -300,7 +300,13 @@ trait ManagesInboxSync
             return;
         }
 
-        $this->js('queueMicrotask(() => $wire.retryMessengerSeen())');
+        $conversationId = (int) $conversation->id;
+        dispatch(function () use ($conversationId): void {
+            $fresh = ChannelConversation::query()->find($conversationId);
+            if ($fresh && $fresh->needsMessengerSeenSync()) {
+                app(ChannelReplyService::class)->markSeen($fresh);
+            }
+        })->afterResponse();
     }
 
     /**

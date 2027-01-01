@@ -220,7 +220,7 @@
                                             <img
                                                 src="{{ $messageRow->staffMediaUrl() }}"
                                                 alt="Sticker"
-                                                class="h-12 w-12 object-contain select-none"
+                                                class="h-6 w-6 sm:h-12 sm:w-12 object-contain select-none"
                                                 draggable="false"
                                                 loading="lazy">
                                         @else

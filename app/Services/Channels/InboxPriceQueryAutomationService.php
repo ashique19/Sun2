@@ -337,12 +337,26 @@ class InboxPriceQueryAutomationService
                 continue;
             }
 
-            if ($this->isPriceAsk($message)) {
+            if ($this->isPriceAsk($message) || $this->isOutboundPhotoPrompt($message)) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    private function isOutboundPhotoPrompt(ChannelMessage $message): bool
+    {
+        if ($message->direction !== ChannelMessage::DIRECTION_OUTBOUND) {
+            return false;
+        }
+
+        $body = trim((string) ($message->body ?? ''));
+        if ($body === '') {
+            return false;
+        }
+
+        return preg_match('/(?:দাম\s*জানতে|অর্ডার\s*করতে|প্রো?ডাক্টের\s*ছবি|ছবি\s*(?:পাঠিয়ে|পাঠিয়ে|পাঠান|দিবেন|দিন))/u', $body) === 1;
     }
 
     private function isSessionProductImage(ChannelConversation $conversation, ChannelMessage $photo): bool

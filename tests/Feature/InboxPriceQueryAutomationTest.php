@@ -483,6 +483,41 @@ class InboxPriceQueryAutomationTest extends TestCase
     }
 
     #[Test]
+    public function photo_after_greeting_photo_prompt_fires_priced_image(): void
+    {
+        Http::fake([
+            'graph.facebook.com/*' => Http::response([
+                'recipient_id' => 'psid-greeting-photo',
+                'message_id' => 'mid.greeting.priced',
+            ], 200),
+        ]);
+
+        app(InboxAutomationSettings::class)->save([
+            InboxAutomationSettings::PHOTO_REQUEST => false,
+            InboxAutomationSettings::PRICED_IMAGE => true,
+            InboxAutomationSettings::LOW_MATCH_WAIT => false,
+        ]);
+
+        $conversation = $this->conversation('psid-greeting-photo');
+        $product = $this->productWithPricedImage();
+
+        $this->inbound($conversation, 'Hi', now()->subMinutes(2));
+        ChannelMessage::query()->create([
+            'channel_conversation_id' => $conversation->id,
+            'direction' => ChannelMessage::DIRECTION_OUTBOUND,
+            'body' => 'হ্যালো, সুন্দরিতমায় স্বাগতম! কোনো প্রোডাক্টের দাম জানতে বা অর্ডার করতে ছবি পাঠিয়ে দিন 😊',
+            'sent_at' => now()->subMinute(),
+        ]);
+
+        $photo = $this->inboundPhoto($conversation, $product, 93.0, sentAt: now());
+
+        $reply = app(InboxPriceQueryAutomationService::class)->handleMatchedPhoto($conversation->fresh('messages'), $photo);
+
+        $this->assertNotNull($reply);
+        $this->assertTrue($reply->fresh()->raw_payload[InboxPriceQueryAutomationService::RAW_PRICED_IMAGE] ?? false);
+    }
+
+    #[Test]
     public function two_session_photos_of_the_same_product_send_priced_image_once(): void
     {
         Http::fake(function () {

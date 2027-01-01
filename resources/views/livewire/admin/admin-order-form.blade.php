@@ -471,36 +471,45 @@
                         <p class="text-sm text-[#8C8474]">No products match your search.</p>
                     @else
                         <div id="admin-order-product-search-results">
-                            <div class="divide-y divide-[#E7DFCF] border border-[#E7DFCF] rounded-lg overflow-hidden">
+                            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                                 @foreach ($searchResults as $product)
-                                    <div wire:key="search-product-{{ $product->id }}" class="flex items-center gap-3 p-3 hover:bg-[#FAF6EF]/60">
+                                    <div wire:key="search-product-{{ $product->id }}" class="flex items-center gap-3 rounded-xl border border-[#E7DFCF] bg-white p-2.5 transition hover:border-[#C9A227]/60 hover:bg-[#FAF6EF]/50 sm:flex-col sm:items-stretch sm:gap-2.5 sm:p-3">
                                         @php $thumb = $product->images->first()?->path @endphp
                                         <a href="{{ route('admin.products.edit', $product) }}"
                                             wire:navigate
                                             title="Open {{ $product->name }} in admin"
-                                            class="shrink-0 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A227]">
+                                            class="shrink-0 overflow-hidden rounded-lg bg-[#FAF6EF] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A227] sm:block sm:w-full">
                                             @if ($thumb)
-                                                <img src="{{ \App\Support\StorefrontAssets::url($thumb) }}" alt="" class="w-10 h-10 rounded object-cover bg-[#FAF6EF] hover:opacity-90">
+                                                <img src="{{ \App\Support\StorefrontAssets::url($thumb) }}" alt="" class="h-16 w-16 object-cover transition hover:opacity-95 sm:aspect-square sm:h-auto sm:w-full">
                                             @else
-                                                <div class="w-10 h-10 rounded border border-[#E7DFCF] bg-[#FAF6EF] flex items-center justify-center text-[10px] text-[#8C8474]">No img</div>
+                                                <div class="flex h-16 w-16 items-center justify-center rounded-lg border border-[#E7DFCF] bg-[#FAF6EF] text-[10px] text-[#8C8474] sm:aspect-square sm:h-auto sm:w-full sm:text-xs">No img</div>
                                             @endif
                                         </a>
-                                        <div class="flex-1 min-w-0">
-                                            <a href="{{ route('admin.products.edit', $product) }}"
-                                                wire:navigate
-                                                class="font-medium text-sm text-[#C9A227] hover:underline truncate block"
-                                                title="{{ $product->name }}">
-                                                {{ $product->name }}
-                                            </a>
-                                            <p class="text-xs text-[#8C8474]">
-                                                {{ $product->sku ?: $product->slug }}
-                                                &middot; &#2547; {{ number_format($product->price, 0) }}
-                                                &middot; Stock: {{ $product->stock_quantity }}
-                                            </p>
+                                        <div class="min-w-0 flex-1 sm:flex sm:flex-col sm:justify-between sm:gap-2">
+                                            <div class="min-w-0">
+                                                <a href="{{ route('admin.products.edit', $product) }}"
+                                                    wire:navigate
+                                                    class="block truncate text-sm font-medium text-[#C9A227] hover:underline"
+                                                    title="{{ $product->name }}">
+                                                    {{ $product->name }}
+                                                </a>
+                                                <p class="mt-0.5 truncate text-xs text-[#8C8474]">
+                                                    {{ $product->sku ?: $product->slug }}
+                                                </p>
+                                                <p class="mt-0.5 text-xs font-medium text-[#1E1E1E]">
+                                                    &#2547; {{ number_format($product->price, 0) }}
+                                                    <span class="font-normal text-[#8C8474]">&middot; Stock: {{ $product->stock_quantity }}</span>
+                                                </p>
+                                            </div>
+                                            <button type="button" wire:click="addProduct({{ $product->id }})"
+                                                @disabled($product->stock_quantity <= 0 && ! isset($lines[$product->id]))
+                                                class="hidden w-full rounded-lg bg-[#C9A227] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#b89220] disabled:opacity-40 sm:inline-flex sm:items-center sm:justify-center">
+                                                Add
+                                            </button>
                                         </div>
                                         <button type="button" wire:click="addProduct({{ $product->id }})"
                                             @disabled($product->stock_quantity <= 0 && ! isset($lines[$product->id]))
-                                            class="shrink-0 rounded-lg bg-[#C9A227] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#b89220] disabled:opacity-40">
+                                            class="shrink-0 rounded-lg bg-[#C9A227] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#b89220] disabled:opacity-40 sm:hidden">
                                             Add
                                         </button>
                                     </div>

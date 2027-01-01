@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Livewire\Admin\AdminInbox;
+use App\Livewire\Admin\Inbox\ConversationList;
 use App\Models\ChannelConversation;
 use App\Models\ChannelMessage;
 use App\Models\User;
@@ -95,7 +96,8 @@ class AdminInboxSnapshotCacheTest extends TestCase
     public function inbox_html_includes_snapshot_hooks_and_open_thread_payload(): void
     {
         $this->actingAs($this->adminUser());
-        $conversation = $this->conversation();
+        $conversation = $this->conversation(['last_inbound_at' => now()->subMinute()]);
+        $nextConversation = $this->conversation(['external_user_id' => 'psid_next', 'last_inbound_at' => now()->subMinutes(2)]);
         ChannelMessage::query()->create([
             'channel_conversation_id' => $conversation->id,
             'external_message_id' => 'm_open',
@@ -108,22 +110,29 @@ class AdminInboxSnapshotCacheTest extends TestCase
             ->call('selectConversation', $conversation->id)
             ->assertSeeHtml('data-inbox-snapshot-root')
             ->assertSeeHtml('data-inbox-snapshot-url="'.e(route('admin.inbox.snapshot')).'"')
-            ->assertSeeHtml('data-inbox-conversation-id="'.$conversation->id.'"')
+            ->assertSeeHtml('data-inbox-conversation-id="'.$nextConversation->id.'"')
+            ->assertSeeHtml('data-inbox-nav-target="next"')
             ->assertSeeHtml('data-inbox-cache-thread')
             ->assertSeeHtml('data-inbox-opening-overlay')
             ->assertSee('Hello from snapshot')
             ->assertSeeHtml('data-inbox-open-thread="');
+
+        Livewire::test(ConversationList::class)
+            ->assertSeeHtml('data-inbox-conversation-id="'.$conversation->id.'"')
+            ->assertSeeHtml('data-inbox-unread="1"');
     }
 
     #[Test]
-    public function inbox_snapshot_js_reads_local_storage_and_prefetches(): void
+    public function inbox_snapshot_js_uses_indexed_db_and_priority_prefetches(): void
     {
         $source = file_get_contents(resource_path('js/inbox-snapshot-cache.js'));
         $boot = file_get_contents(resource_path('js/inbox-image-match.js'));
 
         $this->assertIsString($source);
-        $this->assertStringContainsString('localStorage', $source);
-        $this->assertStringContainsString('sun-inbox-cache:v', $source);
+        $this->assertStringContainsString('indexedDB', $source);
+        $this->assertStringContainsString('sun-inbox-cache-v1', $source);
+        $this->assertStringContainsString('data-inbox-unread', $source);
+        $this->assertStringContainsString('data-inbox-nav-target', $source);
         $this->assertStringContainsString('data-inbox-cache-thread', $source);
         $this->assertStringContainsString('data-inbox-skip-opening', $source);
         $this->assertStringContainsString('data-inbox-pending-id', $source);

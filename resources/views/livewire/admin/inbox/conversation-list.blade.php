@@ -23,6 +23,7 @@
                 data-inbox-conversation-id="{{ $conversation->id }}"
                 data-inbox-conversation-name="{{ $displayName }}"
                 data-inbox-latest-message-id="{{ $latest?->id ?? 0 }}"
+                data-inbox-unread="{{ $conversation->isUnread() ? '1' : '0' }}"
                 style="content-visibility: auto; contain-intrinsic-size: auto 68px;"
                 @click="window.__inboxNavSeq = (window.__inboxNavSeq || 0) + 1; $wire.$parent.navSeq = window.__inboxNavSeq; typeof window.__inboxPrepareThreadHistory === 'function' && window.__inboxPrepareThreadHistory($wire.$parent.mobileThreadOpen, {{ $conversation->id }}); $wire.$parent.selectConversation({{ $conversation->id }})"
                 @class([

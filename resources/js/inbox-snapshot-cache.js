@@ -2,34 +2,200 @@ import { csrfToken } from './inbox-dom.js';
 import { inboxDesiredConversationId, shouldKeepCachedThread } from './inbox-thread-history.js';
 
 /**
- * Inbox conversation cache.
+ * Inbox conversation cache (IndexedDB + in-memory mirror).
  *
- * While /admin/inbox is open, recent threads are stored in localStorage.
- * The next click paints those messages immediately; Livewire still loads
- * the authoritative thread and replaces this overlay.
+ * While /admin/inbox is open, unread, adjacent (prev/next), and recent threads
+ * are prefetched in the background into IndexedDB and mirrored in memory.
+ * Clicking a conversation or pressing Prev/Next paints from memory on frame 0;
+ * Livewire still loads the authoritative thread and reconciles the DOM.
  */
 
-const VERSION = 2;
-const MAX_THREADS = 40;
-const MAX_BYTES = 3_500_000;
-const PREFETCH_BATCH = 12;
+const IDB_NAME = 'sun-inbox-cache-v1';
+const IDB_STORE = 'threads';
+const IDB_VERSION = 1;
+const LEGACY_STORAGE_PREFIX = 'sun-inbox-cache:v2:';
+const MAX_THREADS = 150;
+const PREFETCH_BATCH = 8;
 const PREFETCH_GAP_MS = 8000;
+const PRIORITY_PREFETCH_DEBOUNCE_MS = 80;
 const HOVER_PREFETCH_DELAY_MS = 80;
 const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 let paintedConversationId = 0;
 let prefetchTimer = null;
+let priorityPrefetchTimer = null;
 let hoverPrefetchTimer = null;
-let flushTimer = null;
 let lastPrefetchAt = 0;
 let memoryCache = null;
+let idbPromise = null;
+let hydratedUserId = 0;
 const inFlightPrefetch = new Set();
 
 const root = () => document.querySelector('[data-inbox-snapshot-root]');
 
-const storageKey = (userId) => `sun-inbox-cache:v${VERSION}:${userId}`;
-
 const emptyCache = (userId) => ({ userId, savedAt: 0, list: [], threads: {} });
+
+const threadKey = (userId, conversationId) => `${userId}:${conversationId}`;
+
+const openDb = () => {
+    if (idbPromise) {
+        return idbPromise;
+    }
+
+    if (typeof indexedDB === 'undefined') {
+        return Promise.resolve(null);
+    }
+
+    idbPromise = new Promise((resolve) => {
+        try {
+            const request = indexedDB.open(IDB_NAME, IDB_VERSION);
+            request.onupgradeneeded = () => {
+                const db = request.result;
+                if (! db.objectStoreNames.contains(IDB_STORE)) {
+                    const store = db.createObjectStore(IDB_STORE, { keyPath: 'key' });
+                    store.createIndex('by_user', 'userId', { unique: false });
+                    store.createIndex('by_saved_at', 'savedAt', { unique: false });
+                }
+            };
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => resolve(null);
+        } catch {
+            resolve(null);
+        }
+    });
+
+    return idbPromise;
+};
+
+const idbPutThreads = async (userId, threads) => {
+    if (! userId || ! threads.length) {
+        return;
+    }
+
+    const db = await openDb();
+    if (! db) {
+        return;
+    }
+
+    try {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        const store = tx.objectStore(IDB_STORE);
+        threads.forEach((thread) => {
+            if (! thread?.id) {
+                return;
+            }
+            store.put({
+                key: threadKey(userId, thread.id),
+                userId,
+                conversationId: Number(thread.id),
+                savedAt: Number(thread.savedAt) || Date.now(),
+                thread,
+            });
+        });
+    } catch {
+        // Quota or private mode — in-memory cache still works.
+    }
+};
+
+const idbDeleteThread = async (userId, conversationId) => {
+    if (! userId || ! conversationId) {
+        return;
+    }
+
+    const db = await openDb();
+    if (! db) {
+        return;
+    }
+
+    try {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).delete(threadKey(userId, conversationId));
+    } catch {
+        // Ignore storage errors.
+    }
+};
+
+const idbPruneUser = async (userId) => {
+    const db = await openDb();
+    if (! db) {
+        return;
+    }
+
+    try {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        const store = tx.objectStore(IDB_STORE);
+        const index = store.index('by_user');
+        const req = index.getAll(userId);
+        req.onsuccess = () => {
+            const rows = Array.isArray(req.result) ? req.result : [];
+            const now = Date.now();
+            const valid = [];
+
+            rows.forEach((row) => {
+                if (! row?.savedAt || now - Number(row.savedAt) > CACHE_TTL_MS) {
+                    store.delete(row.key);
+                } else {
+                    valid.push(row);
+                }
+            });
+
+            if (valid.length > MAX_THREADS) {
+                valid.sort((a, b) => Number(a.savedAt) - Number(b.savedAt));
+                valid.slice(0, valid.length - MAX_THREADS).forEach((row) => {
+                    store.delete(row.key);
+                });
+            }
+        };
+    } catch {
+        // Ignore storage errors.
+    }
+};
+
+const hydrateFromIdb = async (userId) => {
+    if (! userId || hydratedUserId === userId) {
+        return;
+    }
+    hydratedUserId = userId;
+
+    // Clean up legacy localStorage entry if present.
+    try {
+        localStorage.removeItem(`${LEGACY_STORAGE_PREFIX}${userId}`);
+    } catch {
+        // Ignore.
+    }
+
+    const db = await openDb();
+    if (! db) {
+        return;
+    }
+
+    try {
+        const rows = await new Promise((resolve) => {
+            const tx = db.transaction(IDB_STORE, 'readonly');
+            const req = tx.objectStore(IDB_STORE).index('by_user').getAll(userId);
+            req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+            req.onerror = () => resolve([]);
+        });
+
+        const cache = readCache(userId);
+        const now = Date.now();
+        rows.forEach((row) => {
+            const id = Number(row?.conversationId || row?.thread?.id || 0);
+            if (! id || ! row?.thread) {
+                return;
+            }
+            if (row.savedAt && now - Number(row.savedAt) > CACHE_TTL_MS) {
+                return;
+            }
+            const existing = cache.threads[String(id)];
+            if (! existing || Number(row.savedAt) > Number(existing.savedAt || 0)) {
+                cache.threads[String(id)] = { ...row.thread, savedAt: Number(row.savedAt) || now };
+            }
+        });
+    } catch {
+        // Ignore storage errors.
+    }
+};
 
 const readCache = (userId) => {
     if (! userId) {
@@ -40,67 +206,12 @@ const readCache = (userId) => {
         return memoryCache;
     }
 
-    try {
-        const raw = localStorage.getItem(storageKey(userId));
-        if (! raw) {
-            memoryCache = emptyCache(userId);
+    memoryCache = emptyCache(userId);
 
-            return memoryCache;
-        }
-
-        const parsed = JSON.parse(raw);
-        if (! parsed || parsed.userId !== userId || typeof parsed.threads !== 'object') {
-            memoryCache = emptyCache(userId);
-
-            return memoryCache;
-        }
-
-        if (parsed.savedAt && Date.now() - Number(parsed.savedAt) > CACHE_TTL_MS) {
-            localStorage.removeItem(storageKey(userId));
-            memoryCache = emptyCache(userId);
-
-            return memoryCache;
-        }
-
-        memoryCache = {
-            userId,
-            savedAt: Number(parsed.savedAt) || 0,
-            list: Array.isArray(parsed.list) ? parsed.list : [],
-            threads: parsed.threads && typeof parsed.threads === 'object' ? parsed.threads : {},
-        };
-
-        return memoryCache;
-    } catch {
-        memoryCache = emptyCache(userId);
-
-        return memoryCache;
-    }
+    return memoryCache;
 };
 
-const flushCacheToStorage = (cache) => {
-    if (! cache?.userId) {
-        return;
-    }
-
-    try {
-        let payload = JSON.stringify(cache);
-        while (payload.length > MAX_BYTES) {
-            const oldest = Object.keys(cache.threads)
-                .map((id) => ({ id, at: Number(cache.threads[id]?.savedAt) || 0 }))
-                .sort((a, b) => a.at - b.at)[0];
-            if (! oldest) {
-                break;
-            }
-            delete cache.threads[oldest.id];
-            payload = JSON.stringify(cache);
-        }
-        localStorage.setItem(storageKey(cache.userId), payload);
-    } catch {
-        // Quota or private mode — skip cache; Livewire still works.
-    }
-};
-
-const writeCache = (cache) => {
+const writeCache = (cache, dirtyThreads = []) => {
     if (! cache?.userId) {
         return;
     }
@@ -118,21 +229,8 @@ const writeCache = (cache) => {
     cache.savedAt = Date.now();
     memoryCache = cache;
 
-    if (flushTimer !== null) {
-        return;
-    }
-
-    const run = () => {
-        flushTimer = null;
-        if (memoryCache) {
-            flushCacheToStorage(memoryCache);
-        }
-    };
-
-    if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
-        flushTimer = window.requestIdleCallback(run, { timeout: 1000 });
-    } else {
-        flushTimer = setTimeout(run, 0);
+    if (dirtyThreads.length > 0) {
+        idbPutThreads(cache.userId, dirtyThreads).then(() => idbPruneUser(cache.userId));
     }
 };
 
@@ -319,20 +417,51 @@ const persistFromDom = () => {
         return;
     }
 
+    if (hydratedUserId !== userId) {
+        hydrateFromIdb(userId).then(() => {
+            if (root()) {
+                persistFromDom();
+            }
+        });
+    }
+
     const cache = readCache(userId);
+    const seenListIds = new Set();
+    const unreadIds = [];
+    const navTargetIds = [];
+    const dirtyThreads = [];
+
     cache.list = [];
     host.querySelectorAll('[data-inbox-conversation-id]').forEach((button) => {
         const id = Number(button.getAttribute('data-inbox-conversation-id') || '0');
-        if (id > 0) {
-            const latestMessageId = Number(button.getAttribute('data-inbox-latest-message-id') || '0');
-            const cachedThread = cache.threads[String(id)];
-            if (latestMessageId > 0 && cachedThread && Array.isArray(cachedThread.messages)) {
-                const cachedLastId = Number(cachedThread.messages[cachedThread.messages.length - 1]?.id || '0');
-                if (latestMessageId > cachedLastId) {
-                    delete cache.threads[String(id)];
-                }
+        if (id <= 0) {
+            return;
+        }
+
+        if (button.hasAttribute('data-inbox-nav-target')) {
+            if (! navTargetIds.includes(id)) {
+                navTargetIds.push(id);
             }
 
+            return;
+        }
+
+        const latestMessageId = Number(button.getAttribute('data-inbox-latest-message-id') || '0');
+        const cachedThread = cache.threads[String(id)];
+        if (latestMessageId > 0 && cachedThread && Array.isArray(cachedThread.messages)) {
+            const cachedLastId = Number(cachedThread.messages[cachedThread.messages.length - 1]?.id || '0');
+            if (latestMessageId > cachedLastId) {
+                delete cache.threads[String(id)];
+                idbDeleteThread(userId, id);
+            }
+        }
+
+        if (button.getAttribute('data-inbox-unread') === '1' && ! unreadIds.includes(id)) {
+            unreadIds.push(id);
+        }
+
+        if (! seenListIds.has(id)) {
+            seenListIds.add(id);
             cache.list.push({
                 id,
                 name: (button.getAttribute('data-inbox-conversation-name') || button.textContent || '').trim(),
@@ -345,7 +474,9 @@ const persistFromDom = () => {
         try {
             const thread = JSON.parse(payloadRaw);
             if (thread?.id) {
-                cache.threads[String(thread.id)] = { ...thread, savedAt: Date.now() };
+                const stamped = { ...thread, savedAt: Date.now() };
+                cache.threads[String(thread.id)] = stamped;
+                dirtyThreads.push(stamped);
                 const liveId = Number(thread.id);
                 const pending = Number(sheet()?.getAttribute('data-inbox-pending-id') || '0');
                 const desired = inboxDesiredConversationId();
@@ -369,19 +500,37 @@ const persistFromDom = () => {
         }
     }
 
-    writeCache(cache);
-    schedulePrefetch(host, cache);
+    writeCache(cache, dirtyThreads);
+    schedulePrefetch(host, cache, { unreadIds, navTargetIds });
 };
 
-const schedulePrefetch = (host, cache) => {
+const schedulePrefetch = (host, cache, { unreadIds = [], navTargetIds = [] } = {}) => {
     const url = host.getAttribute('data-inbox-snapshot-url') || '';
     if (! url) {
         return;
     }
 
+    const isMissing = (id) => id > 0 && ! cache.threads[String(id)]?.messages && ! inFlightPrefetch.has(id);
+
+    const priorityIds = [];
+    [...navTargetIds, ...unreadIds].forEach((id) => {
+        if (isMissing(id) && ! priorityIds.includes(id)) {
+            priorityIds.push(id);
+        }
+    });
+
+    if (priorityIds.length > 0) {
+        const batch = priorityIds.slice(0, PREFETCH_BATCH);
+        clearTimeout(priorityPrefetchTimer);
+        priorityPrefetchTimer = setTimeout(() => {
+            prefetch(url, batch, cache.userId, { immediate: true });
+        }, PRIORITY_PREFETCH_DEBOUNCE_MS);
+    }
+
+    const prioritySet = new Set(priorityIds);
     const missing = cache.list
         .map((row) => Number(row.id))
-        .filter((id) => id > 0 && ! cache.threads[String(id)] && ! inFlightPrefetch.has(id))
+        .filter((id) => isMissing(id) && ! prioritySet.has(id))
         .slice(0, PREFETCH_BATCH);
 
     if (missing.length === 0) {
@@ -393,7 +542,7 @@ const schedulePrefetch = (host, cache) => {
 };
 
 const prefetch = async (url, ids, userId, { immediate = false } = {}) => {
-    const pendingIds = ids.filter((id) => id > 0 && ! inFlightPrefetch.has(id));
+    const pendingIds = ids.filter((id) => id > 0 && ! inFlightPrefetch.has(id)).slice(0, PREFETCH_BATCH);
     if (pendingIds.length === 0) {
         return;
     }
@@ -432,15 +581,18 @@ const prefetch = async (url, ids, userId, { immediate = false } = {}) => {
         }
 
         const cache = readCache(userId);
+        const dirtyThreads = [];
         body.threads.forEach((thread) => {
             if (thread?.id) {
-                cache.threads[String(thread.id)] = { ...thread, savedAt: Date.now() };
+                const stamped = { ...thread, savedAt: Date.now() };
+                cache.threads[String(thread.id)] = stamped;
+                dirtyThreads.push(stamped);
                 if (paintedConversationId === Number(thread.id) && overlay() && ! overlay().hidden) {
                     showOverlay(thread);
                 }
             }
         });
-        writeCache(cache);
+        writeCache(cache, dirtyThreads);
     } catch {
         // Prefetch is optional.
     } finally {
@@ -500,14 +652,16 @@ const onConversationClick = (event) => {
         return;
     }
 
-    const thread = readCache(userId).threads[String(conversationId)];
+    const cache = readCache(userId);
+    const thread = cache.threads[String(conversationId)];
     if (thread?.messages) {
         showOverlay(thread);
 
         return;
     }
 
-    const name = (button.getAttribute('data-inbox-conversation-name') || '').trim() || 'Conversation';
+    const listMatch = cache.list.find((row) => Number(row.id) === conversationId);
+    const name = (button.getAttribute('data-inbox-conversation-name') || listMatch?.name || '').trim() || 'Conversation';
     showOverlay({ id: conversationId, name, messages: null });
 };
 

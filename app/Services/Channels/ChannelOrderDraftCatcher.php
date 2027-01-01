@@ -133,6 +133,8 @@ class ChannelOrderDraftCatcher
             && ! $alreadySentAck
             && $phone !== ''
             && $conversation->isWithinMessagingWindow()
+            && $this->hasRecentInboundPhone($conversation)
+            && ! $this->latestInboundLooksLikeComplaint($conversation)
         ) {
             try {
                 $result = app(ChannelReplyService::class)->sendText(
@@ -370,5 +372,54 @@ class ChannelOrderDraftCatcher
             'label' => $status === 'dispatched' ? 'Dispatched' : 'New',
             'show_url' => route('admin.orders.show', $order),
         ];
+    }
+
+    private function hasRecentInboundPhone(ChannelConversation $conversation): bool
+    {
+        $cutoff = now()->subHours(2);
+
+        $recent = ChannelMessage::query()
+            ->where('channel_conversation_id', $conversation->id)
+            ->where('direction', ChannelMessage::DIRECTION_INBOUND)
+            ->where(function ($q) use ($cutoff): void {
+                $q->where('sent_at', '>=', $cutoff)
+                    ->orWhere(function ($q2) use ($cutoff): void {
+                        $q2->whereNull('sent_at')->where('created_at', '>=', $cutoff);
+                    });
+            })
+            ->pluck('body');
+
+        foreach ($recent as $body) {
+            $normalized = strtr((string) $body, [
+                '০' => '0', '১' => '1', '২' => '2', '৩' => '3', '৪' => '4',
+                '৫' => '5', '৬' => '6', '৭' => '7', '৮' => '8', '৯' => '9',
+            ]);
+            $digits = preg_replace('/[^\d]/', '', $normalized) ?? '';
+            if (preg_match('/(?:88)?01[3-9]\d{8}/', $digits) === 1) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function latestInboundLooksLikeComplaint(ChannelConversation $conversation): bool
+    {
+        $latest = ChannelMessage::query()
+            ->where('channel_conversation_id', $conversation->id)
+            ->where('direction', ChannelMessage::DIRECTION_INBOUND)
+            ->orderByDesc('sent_at')
+            ->orderByDesc('id')
+            ->value('body');
+
+        $text = mb_strtolower(trim((string) $latest), 'UTF-8');
+        if ($text === '') {
+            return false;
+        }
+
+        return (bool) preg_match(
+            '/(ছোট\s*হয়েছে|ছোট\s*হয়েছে|বড়\s*হয়েছে|বড়\s*হয়েছে|ভেঙে|ভাঙা|ভাঙ্গা|নষ্ট|ভুল\s*(প্রোডাক্ট|প্রডাক্ট|জিনিস|পাঠিয়েছেন|পাঠিয়েছেন|এসেছে)|পাল্টা|রিটার্ন|এক্সচেঞ্জ|কমপ্লেইন|ছেঁড়া|ছিঁড়ে|রঙ\s*উঠে|রং\s*উঠে|কালো\s*হয়ে|কালো\s*হয়ে|\bdamaged\b|\bbroken\b|\bwrong\b|\breturn\b|\bexchange\b|\brefund\b|too\s*small|too\s*big|doesn\'?t\s*fit)/iu',
+            $text
+        );
     }
 }

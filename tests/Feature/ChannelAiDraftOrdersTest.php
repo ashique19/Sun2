@@ -853,4 +853,35 @@ class ChannelAiDraftOrdersTest extends TestCase
         $this->assertNull($conversation->fresh()->draft_order_id);
         $this->assertSame(8, $product->fresh()->stock_quantity);
     }
+
+    public function test_bulk_discard_selected_ai_drafts_in_admin_orders(): void
+    {
+        $this->actingAs($this->adminUser());
+
+        $draftA = $this->baseOrder([
+            'status' => Order::STATUS_DRAFT,
+            'order_number' => '5101',
+            'placed_via' => Order::PLACED_VIA_MESSENGER,
+        ]);
+        $draftB = $this->baseOrder([
+            'status' => Order::STATUS_DRAFT,
+            'order_number' => '5102',
+            'placed_via' => Order::PLACED_VIA_MESSENGER,
+        ]);
+        $draftKeep = $this->baseOrder([
+            'status' => Order::STATUS_DRAFT,
+            'order_number' => '5103',
+            'placed_via' => Order::PLACED_VIA_MESSENGER,
+        ]);
+
+        Livewire::test(AdminOrders::class, ['segment' => 'draft-ai'])
+            ->set('selected', [$draftA->id, $draftB->id])
+            ->assertSeeHtml('wire:click="discardSelectedDrafts"')
+            ->call('discardSelectedDrafts')
+            ->assertSet('selected', []);
+
+        $this->assertNull(Order::query()->find($draftA->id));
+        $this->assertNull(Order::query()->find($draftB->id));
+        $this->assertNotNull(Order::query()->find($draftKeep->id));
+    }
 }

@@ -694,6 +694,16 @@
                                 Dispatch
                             </button>
                         @endif
+                        @if ($segment === 'draft-ai')
+                            <button type="button"
+                                wire:click="discardSelectedDrafts"
+                                wire:confirm="Discard {{ $selectedCount }} selected AI draft order(s)?"
+                                wire:loading.attr="disabled"
+                                wire:target="discardSelectedDrafts"
+                                class="rounded-full bg-rose-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-60">
+                                Discard
+                            </button>
+                        @endif
                         @if ($segment === 'dispatched')
                             <button type="button" wire:click="openSendTo"
                                 class="rounded-full bg-[#C9A227] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#b8931f]">

@@ -307,6 +307,34 @@ class AdminOrders extends Component
         $this->selected = array_values(array_diff($this->selected, [(int) $orderId]));
     }
 
+    public function discardSelectedDrafts(AdminOrderService $orders): void
+    {
+        AdminAccess::ensureStaffAdmin();
+
+        if ($this->segment !== 'draft-ai' || $this->selected === []) {
+            return;
+        }
+
+        $selectedIds = array_values(array_unique(array_map('intval', $this->selected)));
+        $drafts = Order::query()
+            ->whereIn('id', $selectedIds)
+            ->get()
+            ->filter(fn (Order $order): bool => $order->isAiDraft());
+
+        $discarded = 0;
+        foreach ($drafts as $draft) {
+            $orders->delete($draft);
+            $discarded++;
+        }
+
+        $this->selected = [];
+        $this->listRevision++;
+
+        if ($discarded > 0) {
+            session()->flash('status', "Discarded {$discarded} AI draft order(s).");
+        }
+    }
+
     public function confirmDraft(int $orderId, ChannelOrderDraftService $drafts): void
     {
         AdminAccess::ensureStaffAdmin();
